@@ -6,6 +6,14 @@
  * IMPORTANT: This content is a professional starting draft. It must be reviewed by an
  * Ontario / Quebec licensed lawyer before publication. Tekmadev is responsible for
  * accuracy of facts referenced (registered office, Privacy Officer name, sub-processors).
+ *
+ * Tekmadev 3.5 changed the Terms: the performance guarantee is closed to new
+ * engagements (Section 4 keeps its number and id for the clients who kept it),
+ * the pay-later sentence in Section 5 is gone, and Section 7 now says what the
+ * Client owns. The text clients accepted before that, the version dated
+ * 2026-10-06, is archived at docs/3.5/archive/legal-2026-10-06.ts.txt (git
+ * 9c610c9). Every change is listed in docs/3.5/LEGAL_CHANGES.md. Never renumber
+ * the Terms sections: Section 4 and the cross references depend on the numbers.
  */
 import { business, portal } from "@/config/site";
 
@@ -39,6 +47,33 @@ const legalEmail = business.legalEmail;
 const phone = business.phone.pretty;
 /** The private mobile app our team uses (Android and iPhone). */
 const staffApp = `${business.name} Admin`;
+/**
+ * The day the performance guarantee closed to new engagements (Terms, Section 4).
+ * Set it once, in the same commit that moves `legalDates.termsLastUpdated` for the
+ * 3.5 Terms, to that same day, written the way the page prints "Last updated" (the
+ * 2026-10-06 version prints as October 6, 2026). Never point it at termsLastUpdated
+ * and never move it again: a later Terms update must not shift this date.
+ * Typed as string so the release guard below still compiles once it is set.
+ */
+const guaranteeClosedOn: string = "[RETIREMENT DATE]";
+
+/**
+ * Release guard (Tekmadev 3.5, owner decision D7). The 3.5 Terms text in this
+ * file must never go live with the placeholder above or under the previous
+ * version id: /terms would print "[RETIREMENT DATE]" in Section 4, the page
+ * would say "Last updated October 6, 2026" over text that differs from that
+ * version, and every portal acceptance would be recorded as 2026-10-06, the
+ * version that carried the guarantee (config/agreements.ts uses the date as
+ * the agreement version). So a production build stops here until both values
+ * are set, together, to the go-live day. Previews and local builds are not
+ * stopped, so the text can still be reviewed. Delete this block once both are set.
+ */
+const termsVersion: string = business.legalDates.termsLastUpdated;
+if (process.env.VERCEL_ENV === "production" && (guaranteeClosedOn === "[RETIREMENT DATE]" || termsVersion === "2026-10-06")) {
+  throw new Error(
+    "config/legal: set guaranteeClosedOn (config/legal.ts) and business.legalDates.termsLastUpdated (config/site.ts) to the Tekmadev 3.5 go-live day, in the same commit, before a production deploy (owner decision D7).",
+  );
+}
 
 export const privacyPolicy: LegalDoc = {
   slug: "privacy",
@@ -511,7 +546,6 @@ export const termsOfService: LegalDoc = {
           items: [
             "'Growth System' means the productized, done-for-you AI and automation system operated by Tekmadev that answers calls, replies to leads, runs follow-up sequences, and books appointments on behalf of the Client.",
             "'Order Form' means the written or electronic acceptance of a Tekmadev proposal that describes the scope, timeline, and any specific deliverables and fees for an engagement.",
-            "'Qualified Booking' means an appointment scheduled on the Client's calendar through the Growth System, whether a sales call, a quote, a consultation, a site visit or a service booking, that meets the qualification criteria mutually defined in the Order Form (industry fit, decision-maker, minimum budget, and verified intent). Disputed bookings are resolved under Section 4.",
             "'Client Data' means data, content, recordings, contact information, and other materials provided by the Client or generated through the Growth System operating on behalf of the Client.",
             "'Tekmadev IP' means Tekmadev's proprietary methodologies, software, configurations, prompts, scripts, templates, dashboards, and the Growth System itself, including all enhancements made over time.",
           ],
@@ -556,51 +590,25 @@ export const termsOfService: LegalDoc = {
       ],
     },
     {
+      // Closed to new engagements in Tekmadev 3.5. Keep the id "guarantee" and the
+      // number 4: clients who kept the guarantee rely on this Section, and later
+      // sections refer to each other by number. The full text they accepted is in
+      // docs/3.5/archive/legal-2026-10-06.ts.txt. Do not restate its numbers,
+      // conditions or exclusions here: a paraphrase could change their terms.
       id: "guarantee",
-      title: "4. Performance guarantee",
+      title: "4. Performance guarantee (closed to new engagements)",
       blocks: [
         {
           type: "p",
-          text: "Tekmadev offers a performance guarantee: if we do not deliver the number of Qualified Bookings set out in the Order Form (target floor: 30) within 60 days of go-live, the Client will not be invoiced for additional Qualified Booking fees until we reach that number, and we will continue to operate the system at no additional charge until we do.",
+          text: `Tekmadev no longer offers a performance guarantee. No engagement whose Order Form or checkout is accepted on or after ${guaranteeClosedOn} includes one.`,
         },
         {
           type: "p",
-          text: "The guarantee comes only with the Growth System plans that include it, as shown on our pricing page and in the Order Form, bought at our standard setup fee (\"Build & Install\") and our standard monthly fee.",
+          text: `A Client whose Order Form or checkout was accepted before ${guaranteeClosedOn} keeps any performance guarantee that applied to that engagement under the version of these Terms, or the Order Form, that the Client accepted, for that engagement only. The guarantee continues on every term, condition, remedy and exclusion that version and that Order Form set for it, wherever in that version they appear (including its Fees section), and the defined terms that version uses for it, including 'Qualified Booking' or 'Qualified Booked Call', keep the meaning that version gives them. For a Client who accepted the version marked 'Last updated October 6, 2026', that is the text that carried that date, which Tekmadev keeps on file. Tekmadev will send the Client a copy of the version it accepted on request.`,
         },
         {
           type: "p",
-          text: "What voids the guarantee. The guarantee does not apply to an engagement, and the Client has no claim under it, if any of the following is true:",
-        },
-        {
-          type: "ul",
-          items: [
-            "Discounted fees. The setup fee, the monthly fee, or both were reduced in any way: a coupon or promotion code, a deal link, a waived or reduced setup fee, a free or discounted month, a credit, or a negotiated price below our standard fees, whether applied at checkout, on an invoice, or in an Order Form. This applies even when the discount covers only one of the two fees or only one billing period. The only exception is an Order Form that states in writing that the guarantee still applies despite the discount.",
-            "Unmet conditions. The Client does not meet one or more of the conditions listed below.",
-            "Unpaid fees. An invoice for the engagement is more than 15 days past due at any point during the 60-day period.",
-            "Changed plan. The Client pauses or cancels the plan, or moves to a plan without the guarantee, before the 60-day period ends.",
-          ],
-        },
-        {
-          type: "p",
-          text: "Bonuses included with a plan at no extra charge, such as a website included with every plan during a launch offer, are not discounts and do not affect the guarantee. When the guarantee does not apply, the Client still receives the Growth System described in the Order Form at the fees agreed: only the guarantee in this Section falls away.",
-        },
-        {
-          type: "p",
-          text: "The guarantee is also conditioned on the Client:",
-        },
-        {
-          type: "ul",
-          items: [
-            "Cooperating in good faith with onboarding, including providing access to existing systems, authorizing required integrations, and reviewing scripts within agreed timelines.",
-            "Promptly following up on calls and appointments delivered to the Client's calendar.",
-            "Not pausing, deactivating, or materially altering the installed system without our written agreement.",
-            "Meeting the qualification criteria defined in the Order Form (industry, geography, average deal value, monthly revenue floor).",
-            "Maintaining lead generation activities and lead supply at the levels agreed in the Order Form.",
-          ],
-        },
-        {
-          type: "p",
-          text: "Disputes about whether a booking is a 'Qualified Booking' will be resolved in good faith. If a dispute cannot be resolved within 10 business days, the parties will follow the dispute resolution procedure in Section 19.",
+          text: "Where that version refers a dispute about the guarantee to Section 19, the reference means the dispute resolution procedure in Section 18.",
         },
       ],
     },
@@ -616,9 +624,9 @@ export const termsOfService: LegalDoc = {
           type: "ul",
           items: [
             "A one-time setup fee (shown on our pricing page and at checkout as \"Build & Install\") and a recurring monthly fee, as set out in the Order Form. The setup fee covers the design, build, and installation of the growth system and the assets delivered to the Client, which the Client retains, and is non-refundable.",
-            "A performance guarantee, on plans that include it and are bought at standard fees: if the system does not produce 30 Qualified Bookings within 60 days of go-live, Tekmadev will not invoice further fees for that period and will continue to operate the system at no additional charge until the target is reached, as set out in Section 4 and the Order Form. Any discount on the setup fee or the monthly fee voids the guarantee (Section 4).",
+            "No performance guarantee applies to the fees, except for an engagement that kept one under Section 4.",
             "Fees are quoted in Canadian dollars (CAD) unless otherwise stated and are exclusive of applicable taxes (HST, GST, QST), which will be added where applicable.",
-            "Website packages (Section 5A) have a build fee paid in full at checkout and, where stated, a required monthly hosting and care plan billed to the Client's card. Where a buy-now-pay-later option (such as Afterpay, Klarna, or Affirm) is offered at checkout, the instalment agreement covers the build fee only, is between the Client and that provider, and is subject to the provider's terms and approval; Tekmadev receives the full build fee at checkout.",
+            "Website packages (Section 5A) have a build fee paid in full, in one payment, by card at checkout and, where stated, a required monthly hosting and care plan billed to the Client's card.",
           ],
         },
         {
@@ -657,7 +665,7 @@ export const termsOfService: LegalDoc = {
         },
         {
           type: "p",
-          text: "Exclusions. The build fee and Webline Care do not include domain registration or renewal, paid stock imagery, third-party software subscriptions, logo design, additional pages, integrations, or marketing services. Any of these may be quoted separately in writing before work starts. The performance guarantee in Section 4 does not apply to one-time website packages.",
+          text: "Exclusions. The build fee and Webline Care do not include domain registration or renewal, paid stock imagery, third-party software subscriptions, logo design, additional pages, integrations, or marketing services. Any of these may be quoted separately in writing before work starts.",
         },
       ],
     },
@@ -697,7 +705,11 @@ export const termsOfService: LegalDoc = {
         },
         {
           type: "p",
-          text: "On termination, Tekmadev will, on the Client's written request and at the Client's cost where applicable, export Client Data in a commonly used format. Tekmadev may retain anonymized, aggregated information derived from operation of the system for analytics, benchmarking, and service improvement.",
+          text: "The Client owns its domain names, its advertising accounts, Client Data and, subject to Section 5A for website packages, the content of its website. Tekmadev holds no ownership in them, apart from any Tekmadev IP embedded in them. Tekmadev's access to the Client's domain, hosting and advertising accounts ends when the engagement ends, except as needed to complete an export or transfer the Client asks for under these Terms. Client Data is handled on termination as Section 11 and the Privacy Policy describe.",
+        },
+        {
+          type: "p",
+          text: "On termination, Tekmadev will, on the Client's written request and at the Client's cost where applicable, export Client Data and the content of the Client's website in a commonly used format. Tekmadev may retain anonymized, aggregated information derived from operation of the system for analytics, benchmarking, and service improvement.",
         },
       ],
     },
@@ -755,7 +767,7 @@ export const termsOfService: LegalDoc = {
         },
         {
           type: "p",
-          text: "EXCEPT AS EXPRESSLY SET OUT IN THESE TERMS, THE GROWTH SYSTEM AND ALL SERVICES ARE PROVIDED 'AS IS' AND 'AS AVAILABLE'. TO THE FULLEST EXTENT PERMITTED BY LAW, TEKMADEV DISCLAIMS ALL OTHER WARRANTIES, EXPRESS, IMPLIED, OR STATUTORY, INCLUDING WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE, NON-INFRINGEMENT, ACCURACY, AND UNINTERRUPTED OR ERROR-FREE OPERATION. TEKMADEV DOES NOT WARRANT ANY SPECIFIC REVENUE, CONVERSION, OR BUSINESS OUTCOME OTHER THAN THE LIMITED PERFORMANCE GUARANTEE IN SECTION 4.",
+          text: "EXCEPT AS EXPRESSLY SET OUT IN THESE TERMS, THE GROWTH SYSTEM AND ALL SERVICES ARE PROVIDED 'AS IS' AND 'AS AVAILABLE'. TO THE FULLEST EXTENT PERMITTED BY LAW, TEKMADEV DISCLAIMS ALL OTHER WARRANTIES, EXPRESS, IMPLIED, OR STATUTORY, INCLUDING WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE, NON-INFRINGEMENT, ACCURACY, AND UNINTERRUPTED OR ERROR-FREE OPERATION. TEKMADEV DOES NOT WARRANT ANY SPECIFIC REVENUE, CONVERSION, OR BUSINESS OUTCOME OTHER THAN A PERFORMANCE GUARANTEE THAT CONTINUES FOR AN EXISTING ENGAGEMENT UNDER SECTION 4.",
         },
       ],
     },

@@ -24,7 +24,7 @@ export default async function AgreementsPage() {
         subtitle={
           isProductPlan(client.plan_id)
             ? "What we build, what you get, and when it goes live. In writing."
-            : "What we deliver, what counts as a booked appointment, and when your guarantee starts. In writing."
+            : "Your agreement sets out, in writing, what we deliver, what you own and how either side can end it."
         }
       />
 
