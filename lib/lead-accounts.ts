@@ -148,7 +148,7 @@ export async function ensureLeadAccount(user: User): Promise<MembershipWithClien
       member_id: member.id,
       template_key: "lead_welcome",
       subject: `Welcome to Tekmadev, ${client.business_name}`,
-      body: "Tell us about your business and we can show you exactly what a booked-call system looks like for you. No card, no commitment.",
+      body: "Tell us about your business and we can show you exactly what the system would look like for your business. No card, no commitment.",
       action_url: "/intake",
       email: { to: email, html: mail.html, subject: mail.subject, tags: mail.tags },
     });

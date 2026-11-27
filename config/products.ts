@@ -1,14 +1,20 @@
 /**
- * Fixed-scope products (a one-time fee at checkout, plus an optional required
+ * Fixed-scope products (a one-time build fee at checkout, plus a required
  * monthly care plan), as opposed to the subscription tiers in
  * config/pricing.ts. Like tiers, this file holds METADATA only: the live
  * prices live in the `products` table and are edited from the admin
  * dashboard, which also keeps Stripe in sync.
  *
- * The one-time fee and the care plan are two separate checkouts on purpose.
- * Afterpay and Affirm cannot pay for subscriptions, and Klarna in Canada only
- * offers pay in 4 on one-time payments, so putting the monthly line in the
- * first checkout would remove pay-in-4 from the offer.
+ * The build fee and the care plan are two separate checkouts. The build fee is
+ * a one-time payment, paid once, in full, by card. The care plan is a
+ * subscription that starts {days} days later from a card the client adds in
+ * the portal, and the site is not launched until it is set up (Terms, Section
+ * 5A). A one-time payment and a subscription like that run as separate Stripe
+ * sessions, which is why the two stay apart.
+ *
+ * Tekmadev 3.5 reverses the earlier owner rule (2026-09-12) that kept the two
+ * checkouts apart so a payment plan could cover the build fee. No payment plan
+ * of any kind is offered, named or hinted at.
  *
  * A product id doubles as a `clients.plan_id`, so onboarding templates,
  * the portal, and the admin all treat "webline" the same way they treat
@@ -35,7 +41,7 @@ export type ProductMeta = {
   /** Cents. Seeds the `products` row; after that the DB is the source of truth. */
   defaultAmount: number;
   currency: "cad";
-  /** No booked-call guarantee on one-time products. */
+  /** One-time products carry no results guarantee. */
   guarantee: false;
   onboarding: {
     /** Whether the checklist includes a kickoff call the client must book. */
@@ -79,11 +85,12 @@ export const productMeta: ProductMeta[] = [
     id: "webline",
     name: "Webline",
     path: "/webline",
-    tagline: "Startup website, built fast and launched on your domain. SEO, GEO, and AEO ready.",
+    tagline: "Custom website launched on your domain, with SEO, GEO, and AEO built in.",
     stripe: {
       name: "Webline",
+      // Reaches Stripe only when the owner saves the product in Admin, Pricing (lib/product-sync.ts).
       description:
-        "Custom-designed startup website with the SEO, GEO, and AEO foundation built in. Up to 5 pages, copy written for you, built fast and launched on your domain. You own everything.",
+        "Custom-designed website with the SEO, GEO, and AEO foundation built in. Up to 5 pages, copy written for you, launched on your domain. You own the site, its design and its copy.",
       statementDescriptor: "TEKMADEV WEBLINE",
     },
     // Only shown if the products table cannot be read. Keep it equal to the live price (Admin, Pricing).
@@ -95,12 +102,14 @@ export const productMeta: ProductMeta[] = [
       successPath: "/webline?checkout=success",
       cancelPath: "/webline?checkout=cancelled",
       submitMessage:
-        "Your build starts the moment payment clears. Your client portal invite lands in your inbox within minutes.",
+        "Your client portal invite lands in your inbox right after payment. Your site is live as soon as your onboarding is finished.",
     },
     care: {
       name: "Webline Care",
+      // Written to Stripe only when the care product is first created; the live
+      // Stripe copy is edited by hand until the product sync covers it (owner checklist).
       description:
-        "Hosting and maintenance for your Webline site: fast hosting with SSL, security updates, uptime monitoring, backups, and small content edits. Cancel anytime.",
+        "Hosting and maintenance for your Webline site: secure hosting with SSL, security updates, uptime monitoring, backups and small content edits. Webline Care is required for as long as we host your site, and it is month to month.",
       statementDescriptor: "TEKMADEV CARE",
       includes: [
         "Fast, secure hosting with SSL",
@@ -113,7 +122,7 @@ export const productMeta: ProductMeta[] = [
       defaultTrialDays: 30,
       taskKey: "webline.welcome.care_plan",
       checkoutNote:
-        "Includes Webline Care, hosting and maintenance at {monthly}/month starting {days} days from today. You add a card for it in your portal; nothing more is charged today. Cancel anytime.",
+        "Includes Webline Care, hosting and maintenance at {monthly} a month, starting {days} days from today. You add a card for it in your portal; nothing more is charged today. Webline Care is required while we host your site and is month to month.",
     },
   },
 ];
@@ -131,9 +140,4 @@ export function isProductPlan(id: string | null | undefined): boolean {
 export function offerName(id: string | null | undefined): string | null {
   if (!id) return null;
   return tierMeta.find((t) => t.id === id)?.name ?? getProductMeta(id)?.name ?? null;
-}
-
-/** Pay-in-4 instalment (cents). Afterpay and Klarna split the total into four equal payments. */
-export function installmentAmount(totalCents: number): number {
-  return Math.ceil(totalCents / 4);
 }

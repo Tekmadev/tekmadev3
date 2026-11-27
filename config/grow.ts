@@ -19,7 +19,7 @@
 export const GROW_PATH = "/grow";
 export const GROW_WELCOME_PATH = "/grow/welcome";
 /**
- * Length of the strategy call, in the copy on /grow, the welcome page and the
+ * Length of the call, in the copy on /grow, the welcome page and the
  * reply email. Must match the Cal event at business.booking
  * (cal.com/tekmadev/start), which prints its own length right beside this copy.
  */

@@ -46,11 +46,11 @@ export function revenueLeakReportEmail(opts: {
     ? [
         {
           title: `You reply ${replyLabel(answers.replyBand).toLowerCase()} and chase ${followUpLabel(answers.followUpBand).toLowerCase()} times`,
-          body: "That is better than almost every service business we audit. There is very little left to recover in the pipeline you already have.",
+          body: "That is already a fast, thorough process. There is very little left to recover in the pipeline you already have.",
         },
         {
-          title: "Your money is in lead volume, not lead handling",
-          body: "More of the right inquiries into a process that already converts them. That is a different problem, and a cheaper one to fix than most people expect.",
+          title: "Your next gain is more of the right leads",
+          body: "More of the right inquiries into a process that already converts them. That is a different problem, and the call is where we size it.",
         },
       ]
     : [
@@ -60,15 +60,15 @@ export function revenueLeakReportEmail(opts: {
         },
         {
           title: `Calls nobody answers: ${formatDollars(result.missedCallLoss)} a month`,
-          body: `${answers.missedCallsPerWeek} calls a week ring out. We count four in ten of those as a real prospect, and six in ten of those never ring back: they call the next name on the list.`,
+          body: `${answers.missedCallsPerWeek} calls a week ring out. We assume four in ten of those are real prospects, and that six in ten of those do not call back.`,
         },
         {
           title: `Follow-up that stops early: ${formatDollars(result.followUpLoss)} a month`,
-          body: `You chase a quiet lead ${followUpLabel(answers.followUpBand).toLowerCase()} times. Most deals that need chasing close after the fifth attempt.`,
+          body: `You chase a quiet lead ${followUpLabel(answers.followUpBand).toLowerCase()} times. Many leads need several follow-ups before they book.`,
         },
         {
           title: `Fix all three: ${result.recoveredCloseRate}% close rate`,
-          body: `Up from ${answers.closeRate}% today. That is ${result.extraDealsPerMonth} more jobs a month and about ${result.extraAppointmentsPerMonth} more appointments to close them, from leads you have already paid for.`,
+          body: `Up from ${answers.closeRate}% today. That is ${result.extraDealsPerMonth} more jobs a month and about ${result.extraAppointmentsPerMonth} more bookings to close them, from leads you have already paid for.`,
         },
       ];
 
@@ -95,8 +95,8 @@ export function revenueLeakReportEmail(opts: {
             "None of it is a lead problem. Every dollar below comes from leads that already found you.",
           ],
       steps,
-      cta: { label: "Book the 30-minute audit", url: `${business.url}/#book` },
-      note: `We map your pipeline live and show you the leak in your own numbers. No deck, no pressure, and if it is not a fit we say so. The figures above are estimates built from your answers and the assumptions listed on ${business.domain}/tools/revenue-leak-calculator, not a projection of results.`,
+      cta: { label: "Book a call", url: `${business.url}/#book` },
+      note: `On a 30-minute call we show you the leak in your own numbers, and if it is not a fit we say so. The figures above are estimates built from your answers and the assumptions listed on ${business.domain}/tools/revenue-leak-calculator, not a projection of results.`,
       footerNote: "You are receiving this because you asked for your Revenue Leak breakdown.",
     }),
   };

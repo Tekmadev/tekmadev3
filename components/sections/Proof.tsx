@@ -1,22 +1,23 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import {
-  animate,
-  motion,
-  useInView,
-  useScroll,
-  useTransform,
-  type MotionValue,
-} from "motion/react";
-import { ArrowRight } from "lucide-react";
+import { useRef } from "react";
+import { motion, useScroll, useTransform, type MotionValue } from "motion/react";
+import { ArrowRight, ArrowUpRight } from "lucide-react";
+import { cn } from "@/lib/cn";
 import { Section, Eyebrow } from "@/components/Section";
-import { proofWins as wins, aggregateStats, type ProofWin as Win } from "@/config/site";
+import { proofWins as wins, type ProofWin as Win } from "@/config/site";
 import { CASE_STUDIES_PATH, publishedCaseStudies } from "@/config/case-studies";
 
 /** The newest full write-up gets a band under the cards. */
 const featured = publishedCaseStudies()[0];
 
+/**
+ * The results on the homepage, straight from proofWins (spec section 6). Each
+ * card prints the result the way it was told, in words, with the three facts
+ * that make it honest: what we built, what the owner did himself, and who the
+ * business is to us. No count-up and no computed percentage: a result is text,
+ * and the server HTML carries it exactly as a person reads it.
+ */
 export function Proof() {
   const ref = useRef<HTMLDivElement>(null);
   const { scrollYProgress } = useScroll({
@@ -31,18 +32,19 @@ export function Proof() {
           <div>
             <Eyebrow>Receipts</Eyebrow>
             <h2 className="display-xl mt-6 max-w-3xl text-balance text-5xl sm:text-6xl lg:text-7xl">
-              Operators who stopped <span className="gold-gradient-text">losing leads.</span>
+              What happened after we built their{" "}
+              <span className="gold-gradient-text">websites.</span>
             </h2>
           </div>
           <p className="max-w-sm text-base leading-relaxed text-ink-2">
-            Three of the forty-plus installs. Real businesses, real before and after numbers. Not
-            cherry-picked screenshots.
+            Three businesses we built for. Each one shows what we built, what the owner did
+            himself, and who they are to us.
           </p>
         </div>
 
         <div className="mt-16 grid grid-cols-1 gap-px overflow-hidden rounded-3xl border border-line bg-line md:grid-cols-3">
           {wins.map((w, i) => (
-            <Card key={w.company} win={w} progress={scrollYProgress} index={i} />
+            <Card key={w.id} win={w} progress={scrollYProgress} index={i} />
           ))}
         </div>
 
@@ -71,19 +73,9 @@ export function Proof() {
             </span>
           </a>
         )}
-
-        <div className="mt-16 grid grid-cols-3 gap-x-6 gap-y-10 border-t border-line pt-10 sm:gap-x-8">
-          {aggregateStats.map((s) => (
-            <Agg key={s.label} label={s.label} value={s.value} />
-          ))}
-        </div>
       </div>
     </Section>
   );
-}
-
-function formatMetric(val: number) {
-  return Math.round(val).toLocaleString("en-US");
 }
 
 function Card({
@@ -96,26 +88,6 @@ function Card({
   index: number;
 }) {
   const start = 0.15 + index * 0.08;
-  const end = start + 0.25;
-  // The server and any crawler get the real figure. It used to start at 0 and
-  // count up with the scroll position, so Google and AI engines read "+0%" for
-  // every result on this page. Now the number is in the HTML, and a person
-  // scrolling gets a one-shot count-up that starts just before the card enters
-  // view (so the reset to zero happens off screen) and always ends on the truth.
-  const numberRef = useRef<HTMLParagraphElement>(null);
-  const inView = useInView(numberRef, { once: true, margin: "0px 0px 160px 0px" });
-  const [val, setVal] = useState(win.metric);
-  useEffect(() => {
-    if (!inView) return;
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const controls = animate(0, win.metric, {
-      duration: 1.4,
-      delay: index * 0.12,
-      ease: [0.22, 0.61, 0.36, 1],
-      onUpdate: setVal,
-    });
-    return () => controls.stop();
-  }, [inView, win.metric, index]);
 
   const opacity = useTransform(progress, [start - 0.05, start + 0.05], [0.55, 1]);
   const y = useTransform(progress, [start - 0.05, start + 0.1], [16, 0]);
@@ -126,54 +98,74 @@ function Card({
       className="relative flex flex-col justify-between gap-10 bg-surface p-8 sm:p-10"
     >
       <div>
-        <div className="flex items-start justify-between gap-3">
-          <div>
-            <p className="eyebrow">{win.industry}</p>
-            {win.url ? (
-              <a
-                href={win.url}
-                target="_blank"
-                rel="noopener"
-                className="mt-2 inline-block text-base font-medium text-ink-2 underline decoration-line-strong underline-offset-4 transition-colors hover:text-gold hover:decoration-gold"
-              >
-                {win.company}
-              </a>
-            ) : (
-              <p className="mt-2 text-base font-medium text-ink-2">{win.company}</p>
-            )}
-          </div>
-          <span className="font-mono text-[10px] uppercase tracking-[0.22em] text-ink-4">
-            {win.note}
-          </span>
-        </div>
+        <p className="eyebrow">{win.industry}</p>
+        {win.url ? (
+          <a
+            href={win.url}
+            target="_blank"
+            rel="noopener"
+            className="mt-2 inline-block text-base font-medium text-ink-2 underline decoration-line-strong underline-offset-4 transition-colors hover:text-gold hover:decoration-gold"
+          >
+            {win.company}
+          </a>
+        ) : (
+          <p className="mt-2 text-base font-medium text-ink-2">{win.company}</p>
+        )}
 
-        <p ref={numberRef} className="display-xxl number-tabular mt-10 text-6xl text-ink sm:text-7xl">
-          {win.prefix}
-          {formatMetric(val)}
-          {win.suffix}
+        {/* Words, not a number: "50+ a week", "$31K a month". Sized to fit a third of the row at md. */}
+        <p className="display-xxl mt-10 text-balance text-5xl text-ink md:text-4xl xl:text-5xl">
+          {win.headline}
         </p>
         <p className="mt-3 text-sm text-ink-3">{win.framing}</p>
       </div>
 
-      <dl className="grid grid-cols-2 gap-3 border-t border-line pt-6 text-xs">
-        <div>
-          <dt className="eyebrow">Before</dt>
-          <dd className="mt-1.5 text-sm text-ink-3 line-through decoration-signal/50">{win.before}</dd>
-        </div>
-        <div>
-          <dt className="eyebrow text-gold">After</dt>
-          <dd className="mt-1.5 text-sm font-semibold text-ink">{win.after}</dd>
-        </div>
-      </dl>
+      <div>
+        <dl
+          className={cn(
+            "grid gap-3 border-t border-line pt-6 text-xs",
+            win.before ? "grid-cols-2 md:grid-cols-1 lg:grid-cols-2" : "grid-cols-1",
+          )}
+        >
+          {win.before && (
+            <div>
+              <dt className="eyebrow">Before</dt>
+              <dd className="mt-1.5 break-words text-sm text-ink-3 line-through decoration-signal/50">
+                {win.before}
+              </dd>
+            </div>
+          )}
+          <div>
+            <dt className="eyebrow text-gold">{win.before ? "After" : "Now"}</dt>
+            <dd className="mt-1.5 break-words text-sm font-semibold text-ink">{win.after}</dd>
+          </div>
+        </dl>
+
+        {/* The three facts every result carries (spec section 6). */}
+        <dl className="mt-6 space-y-3 border-t border-line pt-6">
+          <Fact label="What we built" value={win.basis.built} />
+          <Fact label="What the owner did" value={win.basis.ownerDid} />
+          <Fact label="Relationship" value={win.basis.relationship} />
+        </dl>
+
+        {win.caseStudy && (
+          <a
+            href={win.caseStudy}
+            className="mt-6 inline-flex items-center gap-1 font-mono text-[11px] uppercase tracking-[0.18em] text-gold underline decoration-gold/30 underline-offset-4 transition-colors hover:decoration-gold"
+          >
+            Read the case study
+            <ArrowUpRight aria-hidden className="h-3 w-3" />
+          </a>
+        )}
+      </div>
     </motion.article>
   );
 }
 
-function Agg({ label, value }: { label: string; value: string }) {
+function Fact({ label, value }: { label: string; value: string }) {
   return (
     <div>
-      <p className="display-m number-tabular text-3xl text-ink sm:text-4xl">{value}</p>
-      <p className="mt-2 text-xs leading-snug text-ink-3">{label}</p>
+      <dt className="eyebrow">{label}</dt>
+      <dd className="mt-1 text-sm leading-snug text-ink-2">{value}</dd>
     </div>
   );
 }

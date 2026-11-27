@@ -48,14 +48,12 @@ function MobileSystem() {
       <div className="mx-auto w-full max-w-6xl px-5 py-24 sm:px-8 sm:py-28">
         <Eyebrow>The system</Eyebrow>
         <h2 className="display-xl mt-4 text-balance text-4xl sm:mt-6 sm:text-5xl">
-          Four steps.{" "}
-          <span className="gold-gradient-text">Done for you.</span>{" "}
-          Then it runs itself.
+          How a stranger becomes a{" "}
+          <span className="gold-gradient-text">booked customer.</span>
         </h2>
         <p className="mt-5 max-w-md text-base leading-relaxed text-ink-2 sm:mt-7">
-          One productized system. Six moving parts. Engineered to answer every call,
-          follow up with every lead, and book appointments, without you adding a single
-          headcount.
+          Four steps, each feeding the next. More reviews lift your ranking, which brings in the
+          next customer.
         </p>
 
         <div className="mt-10 space-y-5">
@@ -109,14 +107,12 @@ function DesktopSystem({ ref, active, scrollYProgress }: DesktopProps) {
             <div className="col-span-5">
               <Eyebrow>The system</Eyebrow>
               <h2 className="display-xl mt-6 text-balance text-7xl">
-                Four steps.{" "}
-                <span className="gold-gradient-text">Done for you.</span>{" "}
-                Then it runs itself.
+                How a stranger becomes a{" "}
+                <span className="gold-gradient-text">booked customer.</span>
               </h2>
               <p className="mt-7 max-w-md text-base leading-relaxed text-ink-2">
-                One productized system. Six moving parts. Engineered to answer every call,
-                follow up with every lead, and book appointments, without you adding a single
-                headcount.
+                Four steps, each feeding the next. More reviews lift your ranking, which brings in
+                the next customer.
               </p>
 
               <div className="mt-10 flex items-center gap-4">

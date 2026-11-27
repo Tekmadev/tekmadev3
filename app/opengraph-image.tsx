@@ -1,9 +1,21 @@
 import { ImageResponse } from "next/og";
 import { brand, business, theme } from "@/config/site";
 
-export const alt = `${business.name}. ${brand.slogan} ${brand.subhead}`;
+export const alt = `${business.name}. ${brand.slogan}`;
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
+
+/**
+ * The slogan, broken onto three lines for the card. It is one sentence, so it
+ * reads as one: never three separate fragments. The check below fails the
+ * build if brand.slogan changes and these lines do not, so the share card can
+ * never drift from the slogan again (it carried the retired guarantee until
+ * Tekmadev 3.5).
+ */
+const HEADLINE = ["More customers", "who are ready", "to book."];
+if (HEADLINE.join(" ") !== brand.slogan) {
+  throw new Error(`app/opengraph-image: HEADLINE no longer matches brand.slogan ("${brand.slogan}")`);
+}
 
 export default async function Image() {
   return new ImageResponse(
@@ -56,7 +68,7 @@ export default async function Image() {
               fontWeight: 500,
             }}
           >
-            Performance-based
+            Built by developers
           </div>
         </div>
 
@@ -70,7 +82,7 @@ export default async function Image() {
               color: theme.ink,
             }}
           >
-            30 Appointments.
+            {HEADLINE[0]}
           </div>
           <div
             style={{
@@ -81,7 +93,7 @@ export default async function Image() {
               color: theme.ink,
             }}
           >
-            60 Days.
+            {HEADLINE[1]}
           </div>
           <div
             style={{
@@ -95,7 +107,7 @@ export default async function Image() {
               marginTop: 6,
             }}
           >
-            Or You Don&apos;t Pay.
+            {HEADLINE[2]}
           </div>
         </div>
 
@@ -108,7 +120,7 @@ export default async function Image() {
             fontSize: 22,
           }}
         >
-          <span>Done-for-you AI + automation growth system for B2B service businesses</span>
+          <span>We build websites that get found, and the system that books every lead.</span>
           <span style={{ color: theme.goldDeep }}>{business.domain}</span>
         </div>
       </div>

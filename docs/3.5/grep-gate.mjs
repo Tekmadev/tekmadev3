@@ -46,7 +46,14 @@ const BINARY_EXT = /\.(png|jpe?g|webp|gif|avif|ico|svg|mp4|mov|webm|woff2?|ttf|o
  * none of it is ever shown to a buyer.
  */
 const LEDGER = new Set([
-  // filled in during Phase 1, one line per file, each with its reason
+  // paymentMethodLabel(): decodes orders.payment_method_type for the admin
+  // Subscriptions list, the order notification and the client's own Billing row.
+  "lib/orders-data.ts",
+  // Admin app API: PAYMENT_METHODS and paidWith() map stored Stripe types for
+  // past orders; the values are part of the Android app's schema.
+  "lib/admin-api/billing/index.ts",
+  // Admin app API: billingPaymentMethods labels for filtering past orders by method.
+  "lib/admin-api/meta/billing.ts",
 ]);
 
 /** [label, pattern, options]. Patterns run per line. `ledgerOk` skips the ledger files. */

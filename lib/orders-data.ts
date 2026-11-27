@@ -28,7 +28,12 @@ export type OrderRow = {
   amount_total: number | null;
   amount_refunded: number;
   currency: string | null;
-  /** card, klarna, afterpay_clearpay, affirm, link, ... as reported by Stripe. */
+  /**
+   * card, link, ... as reported by Stripe. Checkout is card only since Tekmadev
+   * 3.5; an order from before that may hold a pay-later provider's type
+   * (klarna, afterpay_clearpay, affirm). It is the accounting record of how
+   * that order was paid, so it is never rewritten.
+   */
   payment_method_type: string | null;
   promotion_code: string | null;
   utm_source: string | null;
@@ -175,7 +180,14 @@ export async function listOrders(limit = 200): Promise<OrderRow[]> {
   return (data ?? []) as OrderRow[];
 }
 
-/** Human label for how they paid, for admin lists and the portal. */
+/**
+ * Human label for how a PAST order was paid, for admin lists, the admin
+ * notification and the client's own Billing page. This is a ledger, not an
+ * offer: checkout is card only since Tekmadev 3.5 (lib/checkout.ts), and the
+ * pay-later provider names below stay only so orders taken before that still
+ * read correctly. The grep gate allows them in this file for that reason
+ * (LEDGER in docs/3.5/grep-gate.mjs). Never reuse these labels in copy.
+ */
 export function paymentMethodLabel(type: string | null | undefined): string {
   switch (type) {
     case "klarna":
@@ -194,4 +206,14 @@ export function paymentMethodLabel(type: string | null | undefined): string {
     default:
       return type.replace(/_/g, " ");
   }
+}
+
+/**
+ * True when a past order was paid through a pay-later provider, so the client's
+ * Billing page can point them to that provider for anything still owed. Card,
+ * Link and every other method answer false (a Link payer was once told Link
+ * held a payment schedule for them, which was never true).
+ */
+export function paidThroughProvider(type: string | null | undefined): boolean {
+  return type === "klarna" || type === "afterpay_clearpay" || type === "afterpay" || type === "affirm";
 }

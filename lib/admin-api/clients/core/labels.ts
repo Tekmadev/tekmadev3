@@ -112,9 +112,6 @@ export const planOptions: PlanOption[] = [
   ...productMeta.map((p): PlanOption => ({ id: p.id, name: p.name, kind: "product", guarantee: false, needsCarePlan: Boolean(p.care) })),
 ];
 
-/** Whether a plan id carries the booked-call guarantee. */
-export const planHasGuarantee = (planId: string | null | undefined): boolean => planOptions.find((p) => p.id === planId)?.guarantee ?? false;
-
 /**
  * Labels for the activity events the account, onboarding and intake write to
  * `client_activity` (the website's events and this API's). The sections add

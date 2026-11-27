@@ -16,6 +16,15 @@ export type TierMeta = {
   blurb: string;
   highlighted?: boolean;
   badge?: string;
+  /**
+   * The bookings guarantee was retired on 2026-11-27 (Tekmadev 3.5). Kept as a
+   * field because provisioning (lib/client-provisioning.ts) and the admin plan
+   * options (lib/admin-api/clients/core/labels.ts) read it; it stays false on
+   * every tier so new buyers are never marked guarantee-eligible. A plan change
+   * in the admin no longer recomputes eligibility from it. Clients already
+   * marked eligible keep their portal tracker: that machinery reads
+   * clients.guarantee_eligible, not this.
+   */
   guarantee: boolean;
   features: string[];
   /** Higher-tier items this plan does NOT get. Shown as a "what you give up" list
@@ -37,10 +46,14 @@ export type TierMeta = {
  */
 export const INSTALL_NAME = "Build & Install";
 
-/** Optional promo banner (the "free website on every tier" launch offer). */
+/**
+ * Optional banner above the plan cards on /start and the portal Plans page.
+ * Tekmadev 3.5: it states scope (every plan includes the website), never a
+ * "free" launch offer, which is not an offer spec section 5 makes.
+ */
 export const PROMO = {
   active: true,
-  text: "Launch offer: a free professional website (built for SEO/GEO) is included on every plan.",
+  text: "Every plan includes your website, built to be found on Google and AI search.",
 };
 
 export const tierMeta: TierMeta[] = [
@@ -51,20 +64,19 @@ export const tierMeta: TierMeta[] = [
       "The capture-and-convert system. Stop losing leads to missed calls and slow replies. Every inquiry answered, qualified, and booked, automatically.",
     guarantee: false,
     features: [
-      "Every call answered in seconds, 24/7, so no job ever goes to voicemail",
+      "Every call answered around the clock and every message replied to in under a minute, so no job goes to voicemail",
       "Missed calls get an instant text back, before they try your competitor",
       "Calls, texts, emails, and web chat in one inbox, nothing slips through",
       "Leads book themselves onto your calendar, no phone tag",
       "12 automatic follow-ups chase every lead so none go cold on you",
       "Every lead and deal on one pipeline board, nothing forgotten",
-      "Reviews asked for automatically after every happy customer",
-      "One dashboard shows exactly where each booked appointment came from",
-      "A professional website, built for you free (launch offer)",
+      "Every customer asked for a review automatically after the job",
+      "One dashboard shows where each booking came from",
+      "Your website, built to be found on Google and AI search",
     ],
     missing: [
-      "The 30 booked appointments in 60 days guarantee, on Convert the risk stays on you",
-      "Google and Meta ads filling the top of your funnel with new leads",
-      "Funnels and landing pages that turn clicks into booked appointments",
+      "Google and Meta ads built and run for you. You pay the ad spend directly to Google and Meta.",
+      "Landing pages that turn clicks into bookings",
       "Email and SMS campaigns that turn old leads into new revenue",
       "A dedicated strategist on your account, plus front-of-line support",
     ],
@@ -72,7 +84,7 @@ export const tierMeta: TierMeta[] = [
       "A full audit of how leads reach you today, and exactly where they leak",
       "Your AI receptionist built and trained on your business, your services, your answers",
       "Missed-call text back, one shared inbox, and online booking wired to your calendar",
-      "12 follow-up messages written for your offer, not a template",
+      "12 follow-up messages written for your offer",
       "Your pipeline and dashboard set up and wired to every channel",
       "Your professional website, built to be found on Google and AI search",
       "Testing, launch, and training for you and your team",
@@ -83,16 +95,16 @@ export const tierMeta: TierMeta[] = [
     id: "grow",
     name: "Grow",
     blurb:
-      "The full done-for-you growth engine. Everything that captures and converts, plus the marketing that fills the top of the funnel. We run all of it.",
+      "The full done-for-you growth engine. Everything that captures and converts, plus the marketing that fills the top of the funnel. We run all of it. Ad spend is separate, and you pay it directly to Google and Meta.",
     highlighted: true,
-    badge: "Most popular",
-    guarantee: true,
+    badge: "Flagship",
+    guarantee: false,
     features: [
       "Everything in Convert, plus:",
-      "A website built to get you found on Google and AI search, free",
-      "Google and Meta ads built and run for you to fill the top of your funnel",
-      "Funnels and landing pages that turn clicks into booked appointments",
-      "Your reviews and reputation actively managed, not just requested",
+      "A website built to get you found on Google and AI search",
+      "Google and Meta ads built and run for you. You pay the ad spend directly to Google and Meta.",
+      "Landing pages that turn clicks into bookings",
+      "Review requests after every job, and your reviews looked after",
       "Email and SMS campaigns that turn old leads into new revenue",
       "Payments and invoicing built in, get paid without the back-and-forth",
       "A dedicated strategist on your account, plus front-of-line support",
@@ -113,7 +125,7 @@ export const tierMeta: TierMeta[] = [
     name: "Let's Talk",
     blurb:
       "Custom, enterprise-grade growth for multi-location brands and teams that need the best of everything, scoped one-to-one.",
-    guarantee: true,
+    guarantee: false,
     features: [
       "Everything in Grow, plus:",
       "Multi-location / multi-brand rollout",
@@ -121,7 +133,6 @@ export const tierMeta: TierMeta[] = [
       "Memberships, communities & courses",
       "A dedicated growth team",
       "Custom SLAs & reporting",
-      "Performance guarantee, scoped to your goals",
     ],
     cta: { type: "contact", label: "Book a call", href: "/#book" },
   },

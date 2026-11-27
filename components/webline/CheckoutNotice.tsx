@@ -17,7 +17,7 @@ export function CheckoutNotice({ productId }: { productId: string }) {
     if (status === "success") {
       setBanner({
         kind: "success",
-        text: "Payment received. Your client portal invite is on its way to your inbox (give it a few minutes). Set your password, fill in the 15-minute intake, and your build starts today.",
+        text: "Payment received. Your client portal invite is on its way to your inbox (give it a few minutes). Set your password and fill in the 15-minute intake. Your site is live as soon as your onboarding is finished.",
       });
       captureEvent("checkout_success", { product: productId, ...attributionProps(getAttribution()) });
     } else if (status === "cancelled") {

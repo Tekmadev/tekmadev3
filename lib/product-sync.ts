@@ -10,7 +10,7 @@ import type { ProductMeta } from "@/config/products";
 /**
  * Bring the Stripe product's checkout name and description in line with
  * config/products.ts. Stripe holds its own copy, written once when the product
- * was created, so a wording change on the site (say, a shorter delivery time)
+ * was created, so a wording change on the site (say, a change to what the package includes)
  * would otherwise leave the old promise on the payment page. Runs whenever the
  * owner saves the product in Admin, Pricing. Returns true when Stripe changed.
  */

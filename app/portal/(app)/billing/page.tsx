@@ -3,7 +3,7 @@ import { getTierMeta } from "@/config/pricing";
 import { getProductMeta } from "@/config/products";
 import { requireClient } from "@/lib/portal-auth";
 import { careIsSetUp, getCareSubscriptionForClient, getLatestSubscriptionForClient, subscriptionEndsAt } from "@/lib/clients-data";
-import { getLatestOrderForClient, paymentMethodLabel } from "@/lib/orders-data";
+import { getLatestOrderForClient, paidThroughProvider, paymentMethodLabel } from "@/lib/orders-data";
 import { listInvoicesForClient } from "@/lib/portal-invoices";
 import { getPlan } from "@/lib/pricing-data";
 import { getDisplayProduct } from "@/lib/products-data";
@@ -16,9 +16,10 @@ import { billingPortalAction, startCarePlanAction } from "../actions";
 
 export const dynamic = "force-dynamic";
 
+/** Every amount on this page says its currency ("$997 CAD"), Tekmadev 3.5. */
 function money(cents: number | null | undefined, currency: string | null | undefined) {
   if (cents == null) return "-";
-  return new Intl.NumberFormat("en-CA", { style: "currency", currency: (currency || "cad").toUpperCase(), maximumFractionDigits: 0 }).format(cents / 100);
+  return formatMoney(cents, currency || "CAD", { code: true });
 }
 
 const SUB_TONE: Record<string, Tone> = {
@@ -113,7 +114,7 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
               </ul>
             </div>
             <dl className="divide-y divide-line">
-              <Row label="Monthly">{formatMoney(monthly.amount, display?.currency ?? "CAD")} / month</Row>
+              <Row label="Monthly">{formatMoney(monthly.amount, display?.currency ?? "CAD", { code: true })} a month</Row>
               <Row label={careEnds ? "Ends" : care?.status === "trialing" || !careReady ? "First charge" : "Next renewal"}>
                 {careEnds
                   ? fmtDate(careEnds)
@@ -121,10 +122,13 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
                     ? fmtDate(care.current_period_end)
                     : `${monthly.trialDays} days after your purchase`}
               </Row>
-              <Row label="Cancel">
+              {/* One true statement about the plan (Tekmadev 3.5, Terms "Webline Care"): required
+                  while we host the site, month to month, and the site moves to the client's own
+                  hosting on request within 30 days after the final period. */}
+              <Row label={careEnds ? "Cancelled" : "Terms"}>
                 {careEnds
-                  ? `Done. Nothing more is charged, and hosting runs until ${fmtDate(careEnds)}. Renew from Manage billing before then to keep your site up.`
-                  : "Anytime, from Manage billing"}
+                  ? `Done. Nothing more is charged, and hosting runs until ${fmtDate(careEnds)}. To move the site to hosting in your name, ask us within 30 days after that date. Renew from Manage billing before then to keep it with us.`
+                  : "Required while we host your site. Month to month. Cancel from Manage billing, and we move the site to hosting in your name when you ask."}
               </Row>
             </dl>
           </div>
@@ -163,9 +167,11 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
               </Row>
               <Row label="Monthly">{product.care ? `${product.care.name}, see above` : "None. One-time purchase."}</Row>
             </dl>
-            {order?.payment_method_type && order.payment_method_type !== "card" && (
+            {/* Only for an order paid through a pay-later provider before checkout went card only
+                (Tekmadev 3.5). Card, Link and everything else show nothing extra. */}
+            {order && paidThroughProvider(order.payment_method_type) && (
               <p className="mt-4 text-xs text-ink-4">
-                Your instalments are managed by {paymentMethodLabel(order.payment_method_type)}. Log in to their app to see your schedule.
+                This purchase was paid through {paymentMethodLabel(order.payment_method_type)}. Their app shows anything still owed to them.
               </p>
             )}
           </Panel>
@@ -173,7 +179,7 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
           <Panel title="Plan" action={tier ? <Badge tone="gold">{tier.name}</Badge> : undefined}>
             <dl className="divide-y divide-line">
               <Row label="Plan">{tier?.name ?? humanize(client.plan_id) ?? "Custom"}</Row>
-              <Row label="Monthly">{plan ? `${money(plan.monthly_amount, plan.currency)} / month` : "Custom"}</Row>
+              <Row label="Monthly">{plan ? `${money(plan.monthly_amount, plan.currency)} a month` : "Custom"}</Row>
               <Row label="Status">
                 {planEnds ? (
                   <Badge tone="warn">Ending</Badge>
@@ -186,12 +192,14 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
               <Row label={planEnds ? "Ends" : status === "trialing" ? "First monthly charge" : "Next renewal"}>
                 {planEnds ? fmtDate(planEnds) : sub?.current_period_end ? fmtDate(sub.current_period_end) : "-"}
               </Row>
-              <Row label="Guarantee">{client.guarantee_eligible ? `${client.guarantee_target} booked appointments in ${client.guarantee_window_days} days` : "Not included on this plan"}</Row>
+              {/* Only a client who already holds the retired guarantee sees this row (owner
+                  decision D4, Tekmadev 3.5). Nobody else is told a guarantee exists. */}
+              {client.guarantee_eligible && (
+                <Row label="Guarantee">{`${client.guarantee_target} booked appointments in ${client.guarantee_window_days} days`}</Row>
+              )}
             </dl>
             {status === "trialing" && !planEnds && (
-              <p className="mt-4 text-xs text-ink-4">
-                Your monthly starts about 30 days after setup, so the build happens on a month you are not paying for.
-              </p>
+              <p className="mt-4 text-xs text-ink-4">Your first monthly charge is about 30 days after you paid the setup fee.</p>
             )}
             {planEnds && (
               <p className="mt-4 text-xs text-ink-4">
@@ -222,8 +230,8 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
           )}
           <p className="mt-4 text-sm text-ink-3">
             {product
-              ? "Want booked appointments on autopilot next? The Convert and Grow systems plug straight into your Webline site. Ask us anytime."
-              : "Cancel any month. No long-term contract. If the system stops booking, we stop billing."}
+              ? "Want more bookings next? The Convert and Grow systems plug straight into your Webline site. Ask us anytime."
+              : "Month to month. Either side can end it with 30 days' written notice. You keep your domain, your website content, your ad accounts and your customer data."}
           </p>
         </Panel>
       </div>

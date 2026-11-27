@@ -77,7 +77,6 @@ export function CampaignForm() {
         <option value="nurture-1" />
         <option value="nurture-2" />
         <option value="nurture-3" />
-        <option value="promo" />
         <option value="reengage" />
       </datalist>
 

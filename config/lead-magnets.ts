@@ -9,7 +9,19 @@
  *
  * `published: false` keeps a magnet out of the hub, the sitemap and llms.txt
  * while its page is still being written.
+ *
+ * Tools show no Tekmadev stats. A calculator states every assumption its maths
+ * uses, with the numbers read from the constants, so the page can never
+ * disagree with the model.
  */
+
+import {
+  APPOINTMENTS_PER_DEAL,
+  FOLLOW_UP_MULTIPLIER,
+  MAX_CLOSE_RATE,
+  SPEED_MULTIPLIER,
+  WEEKS_PER_MONTH,
+} from "@/lib/revenue-leak";
 
 export type LeadMagnetKind = "calculator" | "download" | "report";
 
@@ -17,7 +29,7 @@ export type LeadMagnet = {
   /** URL segment under /tools and the value stored in lead_magnet_submissions.magnet. */
   slug: string;
   kind: LeadMagnetKind;
-  /** Short name, used in lists, email subjects and GHL tags. */
+  /** Short name, used in lists, email subjects and CRM tags. */
   name: string;
   /** What someone gets, in one line, on the hub card. */
   cardBlurb: string;
@@ -70,7 +82,7 @@ export const revenueLeakCopy = {
   eyebrow: "Free tool · 60 seconds · No card",
   headline: "Find the money already sitting in",
   headlineAccent: "your pipeline.",
-  sub: "Most service businesses do not have a lead problem. They have a response problem. Answer six questions and see, in dollars, what slow replies, unanswered calls and follow-up that stops early are costing you every month.",
+  sub: "Answer six questions and see, in dollars, what slow replies, unanswered calls and follow-up that stops early are costing you every month.",
 
   fields: {
     leadsPerMonth: {
@@ -106,7 +118,7 @@ export const revenueLeakCopy = {
     },
     followUpBand: {
       label: "Times you chase a lead that goes quiet",
-      help: "Most deals that need chasing close after the fifth attempt.",
+      help: "Many leads that go quiet answer on a later attempt.",
       options: [
         { value: "six_plus", label: "Six or more" },
         { value: "three_five", label: "Three to five" },
@@ -130,7 +142,7 @@ export const revenueLeakCopy = {
   gate: {
     eyebrow: "The breakdown",
     heading: "See exactly where it is going.",
-    body: "Three line items, your recovered close rate, and the 60-day plan to get it back. Straight to your inbox, and on this page the second you submit.",
+    body: "Three line items, your recovered close rate, and what we would do about it. Straight to your inbox, and on this page the second you submit.",
     emailLabel: "Work email",
     nameLabel: "First name",
     companyLabel: "Business name",
@@ -158,7 +170,8 @@ export const revenueLeakCopy = {
     rateNow: "Your close rate today",
     rateFixed: "With speed and follow-up fixed",
     extra: "more jobs a month, from leads you already have",
-    appointments: "more appointments a month to close them",
+    // The unit is a booking (3.5). Sized by APPOINTMENTS_PER_DEAL, which the assumptions list states.
+    appointments: "more bookings a month to close them",
   },
 
   plan: {
@@ -166,7 +179,7 @@ export const revenueLeakCopy = {
     heading: "This is exactly the leak we install against.",
     steps: [
       {
-        title: "Every lead answered in seconds",
+        title: "Every lead gets a reply in under a minute",
         body: "AI voice and text pick up the moment an inquiry lands, day or night, and qualify it before it goes cold.",
       },
       {
@@ -174,34 +187,39 @@ export const revenueLeakCopy = {
         body: "Missed calls get an instant text back, so the caller is in a conversation with you instead of dialling your competitor.",
       },
       {
-        title: "Twelve touches, automatically",
+        title: "Follow-up on a schedule, automatically",
         body: "Every lead that goes quiet is chased on a schedule written for your industry until they book or tell you to stop.",
       },
       {
-        title: "Booked, not just replied to",
-        body: "The system puts real appointments on your calendar and shows you where each one came from.",
+        title: "Booked on your calendar",
+        body: "The system puts real bookings on your calendar and shows you where each one came from.",
       },
     ],
-    cta: "Book the 30-minute audit",
+    cta: "Book a call",
     ctaHref: "/#book",
-    ctaNote: "We map your pipeline live and show you the leak in your own numbers. If it is not a fit, we say so.",
+    ctaNote: "A 30-minute call. We map your pipeline live and show you the leak in your own numbers. If it is not a fit, we say so.",
   },
 
+  /**
+   * Every assumption lib/revenue-leak.ts uses, in plain words. The numbers come
+   * from its constants; keep the count in `body` in step with `items`.
+   */
   assumptions: {
     heading: "How this is calculated",
-    body: "This is an estimate built from your answers and four stated assumptions. Nothing here is a projection of what Tekmadev will deliver for you, and your real numbers will differ.",
+    body: "This is an estimate built from your answers and five stated assumptions. Nothing here is a projection of what Tekmadev will deliver for you, and your real numbers will differ.",
     items: [
-      "Replying faster lifts your close rate by a multiplier tied to your current response band. We use a conservative fraction of what the published lead response research reports, because that research measures the odds of qualifying a lead, not of closing one.",
-      "Chasing a quiet lead more than five times lifts your close rate again. A business already doing six or more touches gets no credit here.",
-      "Four in ten unanswered calls are a new prospect rather than a supplier, a wrong number, a robocall or an existing customer, and six in ten of those prospects never call back. The figure usually quoted for callers who never ring back is closer to eight and a half in ten.",
-      "The recovered close rate is capped at 60%, and can never fall below what you already do.",
+      `Replying faster lifts your close rate by a multiplier tied to your current response band: none if you already reply in under 5 minutes, ${SPEED_MULTIPLIER.under_30m} times at 5 to 30 minutes, ${SPEED_MULTIPLIER.under_2h} times at 30 minutes to 2 hours, ${SPEED_MULTIPLIER.under_24h} times at 2 to 24 hours, and ${SPEED_MULTIPLIER.over_24h} times at next day or later. That is a conservative fraction of what the published lead response research reports, because that research measures the odds of qualifying a lead, not of closing one.`,
+      `Chasing a quiet lead more often lifts your close rate again: ${FOLLOW_UP_MULTIPLIER.three_five} times at three to five attempts, ${FOLLOW_UP_MULTIPLIER.one_two} times at one or two, and ${FOLLOW_UP_MULTIPLIER.none} times if you do not chase at all. A business already doing six or more touches gets no credit here. These values are our own assumption.`,
+      `Four in ten unanswered calls are a new prospect rather than a supplier, a wrong number, a robocall or an existing customer, and six in ten of those prospects never call back. The figure usually quoted for callers who never ring back is closer to eight and a half in ten. Each lost caller is valued at your recovered close rate, and a month counts as ${WEEKS_PER_MONTH} weeks.`,
+      `The recovered close rate is capped at ${MAX_CLOSE_RATE}%, and can never fall below what you already do.`,
+      `It takes about ${APPOINTMENTS_PER_DEAL} bookings to close one job. This only sizes the line about extra bookings; it changes no dollar figure.`,
     ],
   },
 
   faqs: [
     {
       q: "Is this just a lead magnet?",
-      a: "Yes, and it is also the real model we use. The assumptions are listed on the page, the maths is the same maths we walk through on an audit call, and the headline number is free whether or not you give us an email.",
+      a: "Yes, and it is also the real model we use. The assumptions are listed on the page, the maths is the same maths we walk through on a call, and the headline number is free whether or not you give us an email.",
     },
     {
       q: "Why do you need my email to see the breakdown?",
@@ -209,7 +227,7 @@ export const revenueLeakCopy = {
     },
     {
       q: "What if my numbers say I have almost no leak?",
-      a: "Then we will tell you that, which is the point of showing the headline number for free. A tight response process means your money is in lead volume, not lead handling, and we will say so rather than sell you a system you do not need.",
+      a: "Then we will tell you that, which is the point of showing the headline number for free. A tight response process means your money is in getting more leads, and we will say so instead of selling you a system you do not need.",
     },
   ],
 };

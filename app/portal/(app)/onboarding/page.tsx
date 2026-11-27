@@ -23,7 +23,7 @@ export default async function OnboardingPage() {
         title="Onboarding"
         // Never a date or a number of days: how long it takes depends on the
         // business (config/webline-delivery.ts).
-        subtitle="Every step from payment to live. We move fast, so the sooner the items marked You are done, the sooner you launch."
+        subtitle="Every step from payment to live. You are live as soon as your onboarding is finished, so the sooner the items marked You are done, the sooner you launch."
       />
 
       {client.status === "lead" ? (

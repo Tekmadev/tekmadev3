@@ -178,7 +178,7 @@ export function Nav() {
                   onClick={() => setOpen(false)}
                   className="inline-flex items-center justify-center gap-2 rounded-full bg-ink px-6 py-4 text-base font-medium text-bg"
                 >
-                  Book your call
+                  Book a call
                 </a>
               </div>
             </div>

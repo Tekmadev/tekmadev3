@@ -64,7 +64,7 @@ export const INTAKE_SECTIONS: IntakeSection[] = [
       { key: "services", label: "Services you offer", type: "textarea", required: true, help: "One per line." },
       { key: "hero_service", label: "The one service you want more of", type: "text", required: true, help: "The job you would take every day if you could." },
       { key: "average_job_value", label: "Average job value (CAD)", type: "number", required: true },
-      { key: "service_area", label: "Service area", type: "textarea", required: true, help: "Cities, regions, or a radius. This defines what counts as a qualified booked call." },
+      { key: "service_area", label: "Service area", type: "textarea", required: true, help: "Cities, regions, or a radius. This defines what counts as a qualified booking." },
       { key: "hours", label: "Business hours", type: "textarea", help: "Example: Mon to Fri 8am to 6pm, Sat 9am to 2pm." },
       { key: "ideal_customer", label: "Your ideal customer", type: "textarea", required: true, help: "Who they are, what they need, what they are worried about." },
       { key: "differentiator", label: "Why customers choose you", type: "textarea", required: true, help: "Speed, quality, warranty, price, reviews. Be specific." },

@@ -5,12 +5,26 @@ import { CheckoutButton } from "@/components/webline/CheckoutButton";
 import { CanadianBadge } from "@/components/CanadianBadge";
 import { fillWebline, webline, type WeblineCompareValue, type WeblineMoney } from "@/config/webline";
 import { getProductMeta } from "@/config/products";
-import { business, proofWins, aggregateStats } from "@/config/site";
-import { formatMoney } from "@/lib/money";
+import { business, heroStat, portfolioBuilds, proofResultSentence, proofWins } from "@/config/site";
 import { cn } from "@/lib/cn";
 
 type Money = WeblineMoney;
 type Buy = { productId: string; purchasable: boolean };
+
+/**
+ * A big price figure. Prices arrive formatted with the currency code ("$997
+ * CAD"); the amount stays large and the code sits small beside it, so the
+ * figure fits a narrow card and still says CAD.
+ */
+function BigPrice({ text, className }: { text: string; className?: string }) {
+  const m = /^(.*\S)\s+([A-Z]{3})$/.exec(text);
+  return (
+    <p className={className}>
+      {m ? m[1] : text}
+      {m && <span className="ml-2 text-[0.35em] font-medium tracking-normal text-ink-3">{m[2]}</span>}
+    </p>
+  );
+}
 
 /* ------------------------------------------------------------------------ */
 /* The three bad options                                                    */
@@ -50,7 +64,6 @@ export function Problem() {
 
 export function Stack({ money, buy }: { money: Money; buy: Buy }) {
   const s = webline.stack;
-  const total = s.items.reduce((sum, it) => sum + it.worth, 0);
 
   return (
     <Section id="included" className="border-t border-line bg-bg-2 py-24 sm:py-32">
@@ -63,13 +76,8 @@ export function Stack({ money, buy }: { money: Money; buy: Buy }) {
           </Reveal>
 
           <Reveal delay={0.1} className="mt-10 rounded-3xl border border-line-strong bg-surface p-7">
-            <p className="text-sm text-ink-3">{s.totalLabel}</p>
-            <p className="display-l mt-1 text-3xl text-ink-4 line-through decoration-signal/60 decoration-2">
-              {formatMoney(total * 100, money.currency)}
-            </p>
-            <div className="my-6 h-px w-full bg-line" />
             <p className="text-sm text-ink-3">{s.priceLabel}</p>
-            <p className="display-xl mt-1 text-6xl text-ink">{money.price}</p>
+            <BigPrice text={money.price} className="display-xl mt-1 text-6xl text-ink" />
             <p className="mt-2 text-sm text-ink-3">{fillWebline(s.priceNote, money)}</p>
             {money.monthly && <p className="mt-1 text-sm text-ink-3">{fillWebline(s.careNote, money)}</p>}
             <div className="mt-6">
@@ -83,17 +91,13 @@ export function Stack({ money, buy }: { money: Money; buy: Buy }) {
         <ol className="lg:col-span-8">
           {s.items.map((it, i) => (
             <Reveal key={it.title} delay={i * 0.05}>
-              <li className="grid grid-cols-[auto_1fr_auto] gap-x-4 gap-y-1 border-t border-line py-6 last:border-b sm:gap-x-6">
+              <li className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 border-t border-line py-6 last:border-b sm:gap-x-6">
                 <span className="mt-0.5 flex h-6 w-6 items-center justify-center rounded-full bg-gold/15">
                   <Check className="h-3.5 w-3.5 text-gold-deep" />
                 </span>
                 <div>
                   <h3 className="text-lg font-semibold text-ink">{it.title}</h3>
                   <p className="mt-1.5 text-base leading-relaxed text-ink-2">{it.body}</p>
-                </div>
-                <div className="text-right">
-                  <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-ink-4">{s.worthLabel}</p>
-                  <p className="number-tabular text-sm font-medium text-ink-3">{formatMoney(it.worth * 100, money.currency)}</p>
                 </div>
               </li>
             </Reveal>
@@ -187,13 +191,8 @@ export function Care({ money }: { money: Money }) {
         </Reveal>
         <Reveal delay={0.1} className="lg:col-span-5">
           <div className="rounded-3xl border border-line-strong bg-surface p-8 sm:p-10">
-            <div className="flex items-baseline justify-between gap-4">
-              <p className="text-sm text-ink-3">{c.anchorLabel}</p>
-              <p className="display-m text-lg text-ink-4 line-through decoration-signal/60 decoration-2">{c.anchorPrice}</p>
-            </div>
-            <div className="my-6 h-px w-full bg-line" />
             <p className="eyebrow">{c.priceLabel}</p>
-            <p className="display-xl number-tabular mt-2 text-6xl text-ink">{money.monthly}</p>
+            <BigPrice text={money.monthly} className="display-xl number-tabular mt-2 text-6xl text-ink" />
             <p className="mt-2 text-sm text-ink-3">{fillWebline(c.priceNote, money)}</p>
             <ul className="mt-8 flex flex-col gap-3">
               {c.points.map((pt) => (
@@ -214,8 +213,29 @@ export function Care({ money }: { money: Money }) {
 /* Proof                                                                    */
 /* ------------------------------------------------------------------------ */
 
+function CompanyName({ name, url }: { name: string; url?: string }) {
+  if (!url) return <p className="mt-2 text-xl font-semibold text-ink">{name}</p>;
+  return (
+    <a
+      href={url}
+      target="_blank"
+      rel="noopener"
+      className="group mt-2 inline-flex items-center gap-1.5 text-xl font-semibold text-ink transition-colors hover:text-gold"
+    >
+      {name}
+      <ArrowUpRight className="h-4 w-4 text-ink-4 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
+    </a>
+  );
+}
+
+/**
+ * Company facts and the results from spec section 6 only. Every result shows
+ * its three facts (what we built, what the owner did, the relationship); a
+ * portfolio build is named with no result. Stats are looked up by key.
+ */
 export function Proof() {
   const p = webline.proof;
+  const stats = [heroStat("built"), heroStat("founded")];
   return (
     <Section id="proof" className="py-24 sm:py-32">
       <div className="grid grid-cols-1 gap-12 lg:grid-cols-12 lg:gap-16">
@@ -224,9 +244,9 @@ export function Proof() {
           <h2 className="display-xl mt-6 text-balance text-4xl sm:text-5xl">{p.headline}</h2>
           <p className="mt-6 text-base leading-relaxed text-ink-2">{p.body}</p>
           <CanadianBadge variant="block" className="mt-7" />
-          <dl className="mt-10 grid grid-cols-3 gap-x-6 gap-y-8">
-            {aggregateStats.map((s) => (
-              <div key={s.label}>
+          <dl className="mt-10 grid grid-cols-2 gap-x-6 gap-y-8">
+            {stats.map((s) => (
+              <div key={s.key}>
                 <dd className="display-m number-tabular text-3xl text-ink">{s.value}</dd>
                 <dt className="mt-1 text-xs text-ink-3">{s.label}</dt>
               </div>
@@ -235,32 +255,40 @@ export function Proof() {
         </Reveal>
         <ul className="lg:col-span-7">
           {proofWins.map((w, i) => (
-            <Reveal key={w.company} delay={i * 0.06}>
+            <Reveal key={w.id} delay={i * 0.06}>
               <li className="grid grid-cols-1 gap-3 border-t border-line py-6 last:border-b sm:grid-cols-[1fr_auto] sm:items-center sm:gap-8">
                 <div>
                   <p className="font-mono text-[11px] uppercase tracking-[0.22em] text-ink-4">{w.industry}</p>
-                  {w.url ? (
-                    <a
-                      href={w.url}
-                      target="_blank"
-                      rel="noopener"
-                      className="group mt-2 inline-flex items-center gap-1.5 text-xl font-semibold text-ink transition-colors hover:text-gold"
-                    >
-                      {w.company}
-                      <ArrowUpRight className="h-4 w-4 text-ink-4 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
-                    </a>
-                  ) : (
-                    <p className="mt-2 text-xl font-semibold text-ink">{w.company}</p>
-                  )}
-                  <p className="mt-1 text-sm text-ink-3">
-                    {w.framing}: {w.before} to {w.after}.{w.note ? ` ${w.note}.` : ""}
-                  </p>
+                  <CompanyName name={w.company} url={w.url} />
+                  <p className="mt-1 text-sm text-ink-3">{proofResultSentence(w)}</p>
+                  <dl className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-ink-4">
+                    <div>
+                      <dt className="inline font-medium text-ink-3">{p.basisLabels.built}: </dt>
+                      <dd className="inline">{w.basis.built}</dd>
+                    </div>
+                    <div>
+                      <dt className="inline font-medium text-ink-3">{p.basisLabels.ownerDid}: </dt>
+                      <dd className="inline">{w.basis.ownerDid}</dd>
+                    </div>
+                    <div>
+                      <dt className="inline font-medium text-ink-3">{p.basisLabels.relationship}: </dt>
+                      <dd className="inline">{w.basis.relationship}</dd>
+                    </div>
+                  </dl>
                 </div>
-                <p className="display-l number-tabular text-4xl text-ink sm:text-right">
-                  {w.prefix}
-                  {w.metric.toLocaleString("en-US")}
-                  {w.suffix}
-                </p>
+                <div className="sm:text-right">
+                  <p className="display-l text-3xl text-ink">{w.headline}</p>
+                  <p className="mt-1 text-xs text-ink-3">{w.framing}</p>
+                </div>
+              </li>
+            </Reveal>
+          ))}
+          {portfolioBuilds.map((b, i) => (
+            <Reveal key={b.id} delay={(proofWins.length + i) * 0.06}>
+              <li className="border-t border-line py-6 last:border-b">
+                <p className="font-mono text-[11px] uppercase tracking-[0.22em] text-ink-4">{b.industry}</p>
+                <CompanyName name={b.name} url={b.url} />
+                <p className="mt-1 text-sm text-ink-3">{p.buildNote}</p>
               </li>
             </Reveal>
           ))}
@@ -345,7 +373,7 @@ export function Guarantee() {
         </Reveal>
         <Reveal delay={0.1} className="lg:col-span-5">
           <div className="rounded-3xl border border-line-strong bg-surface p-8 sm:p-10">
-            <p className="eyebrow">Risk, reversed</p>
+            <p className="eyebrow">{g.cardEyebrow}</p>
             <p className="display-xxl mt-6 text-7xl text-ink">{g.display.value}</p>
             <p className="mt-2 text-sm text-ink-3">{g.display.label}</p>
             <div className="my-8 h-px w-full bg-line" />
@@ -357,55 +385,6 @@ export function Guarantee() {
                 </li>
               ))}
             </ul>
-          </div>
-        </Reveal>
-      </div>
-    </Section>
-  );
-}
-
-/* ------------------------------------------------------------------------ */
-/* Pay in 4                                                                 */
-/* ------------------------------------------------------------------------ */
-
-export function Bnpl({ money, buy }: { money: Money; buy: Buy }) {
-  const b = webline.bnpl;
-  return (
-    <Section id="pay-in-4" className="border-t border-line bg-bg-2 py-24 sm:py-32">
-      <div className="grid grid-cols-1 gap-12 lg:grid-cols-12 lg:gap-16">
-        <Reveal className="lg:col-span-6">
-          <Eyebrow>{b.eyebrow}</Eyebrow>
-          <h2 className="display-xl mt-6 text-balance text-4xl sm:text-5xl">{b.headline}</h2>
-          <p className="mt-6 max-w-xl text-lg leading-snug text-ink-2">{b.body}</p>
-          <div className="mt-8 flex flex-wrap gap-2">
-            {["Afterpay", "Klarna", "Affirm"].map((n) => (
-              <span key={n} className="rounded-full border border-line-strong bg-surface px-3.5 py-1.5 text-sm font-medium text-ink">
-                {n}
-              </span>
-            ))}
-          </div>
-          <p className="mt-6 max-w-xl text-xs leading-relaxed text-ink-4">{b.fine}</p>
-        </Reveal>
-        <Reveal delay={0.1} className="lg:col-span-6">
-          <div className="rounded-3xl border border-line-strong bg-surface p-8 sm:p-10">
-            <p className="text-sm text-ink-3">Today</p>
-            <p className="display-xl mt-1 text-6xl text-ink">{money.installment}</p>
-            <p className="mt-2 text-sm text-ink-3">then 3 more of {money.installment}, every two weeks. {money.price} build fee, 0% interest.</p>
-            <ol className="mt-8 flex flex-col gap-3">
-              {b.steps.map((st, i) => (
-                <li key={st} className="flex items-start gap-3 text-base text-ink-2">
-                  <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-gold/15 text-xs font-semibold text-gold-deep">
-                    {i + 1}
-                  </span>
-                  <span>{st}</span>
-                </li>
-              ))}
-            </ol>
-            <div className="mt-8">
-              <CheckoutButton productId={buy.productId} purchasable={buy.purchasable} variant="gold" className="w-full" location="bnpl">
-                Start for {money.installment} today
-              </CheckoutButton>
-            </div>
           </div>
         </Reveal>
       </div>
@@ -518,10 +497,7 @@ export function FinalCta({ money, buy }: { money: Money; buy: Buy }) {
             <CheckoutButton productId={buy.productId} purchasable={buy.purchasable} size="lg" location="final">
               {f.cta} for {money.price}
             </CheckoutButton>
-            <p className="text-sm text-ink-3">
-              or 4 × {money.installment} with Afterpay or Klarna
-              {money.monthly ? `, then ${money.monthly}/month hosting and care` : ""}
-            </p>
+            <p className="text-sm text-ink-3">{money.monthly ? fillWebline(f.payLine, money) : f.payLineNoCare}</p>
           </Reveal>
           <Reveal delay={0.15}>
             <ul className="mt-10 flex flex-wrap items-center justify-center gap-x-6 gap-y-3 text-sm text-ink-2">

@@ -9,11 +9,13 @@ export const dynamic = "force-dynamic";
 export default async function SubscriptionsPage() {
   await requireAdminCapability("billing.view");
   const [subs, orders] = await Promise.all([getSubscriptions(), listOrders()]);
-  const bnpl = orders.filter((o) => o.payment_method_type && o.payment_method_type !== "card" && o.payment_method_type !== "link").length;
 
+  // No aggregate "paid over time" count (Tekmadev 3.5: no payment plan is named
+  // anywhere). Checkout is card only; the "Paid with" column below is the record
+  // of how each past order was paid.
   return (
     <div className="flex flex-col gap-8">
-      <PageHeader title="Subscriptions and orders" subtitle={`${subs.length} subscriptions · ${orders.length} one-time orders${orders.length ? ` (${bnpl} paid in instalments)` : ""}`} />
+      <PageHeader title="Subscriptions and orders" subtitle={`${subs.length} subscriptions · ${orders.length} one-time orders`} />
 
       <Panel title="One-time orders">
         <DataTable

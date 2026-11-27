@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Check, ShieldCheck } from "lucide-react";
+import { Check } from "lucide-react";
 import { requireClient } from "@/lib/portal-auth";
 import { getDisplayTiers } from "@/lib/pricing-data";
 import { getDisplayProduct } from "@/lib/products-data";
@@ -45,7 +45,7 @@ export default async function PlansPage({ searchParams }: { searchParams: Promis
     <div className="flex flex-col gap-6">
       <PageHeader
         title="Pick your plan"
-        subtitle="Pay and your onboarding starts the same minute. Growth plans: cancel any month. Webline: a build fee you can pay in 4 with Afterpay or Klarna, then monthly hosting and care."
+        subtitle="Pay and your onboarding starts the same minute. Growth plans are month to month. Webline is one payment for the build, then monthly hosting and care."
       />
 
       {params.checkout === "cancelled" && <Notice kind="info">Checkout cancelled. No charge was made.</Notice>}
@@ -68,7 +68,7 @@ export default async function PlansPage({ searchParams }: { searchParams: Promis
                   <p className="font-display text-3xl font-bold text-ink">Custom</p>
                 ) : (
                   <p className="font-display text-3xl font-bold text-ink">
-                    {formatMoney(tier.monthlyAmount as number, tier.currency)}
+                    {formatMoney(tier.monthlyAmount as number, tier.currency, { code: true })}
                     <span className="text-sm font-medium text-ink-4"> /mo</span>
                   </p>
                 )}
@@ -76,16 +76,12 @@ export default async function PlansPage({ searchParams }: { searchParams: Promis
                   {custom
                     ? "scoped one-to-one"
                     : tier.setupAmount && tier.setupAmount > 0
-                      ? `${formatMoney(tier.setupAmount, tier.currency)} setup today, first monthly in 30 days`
+                      ? `${formatMoney(tier.setupAmount, tier.currency, { code: true })} setup today, first monthly in 30 days`
                       : "billed monthly"}
                 </p>
               </div>
-              {tier.guarantee && (
-                <div className="mt-4 flex items-start gap-2 rounded-xl border border-gold/30 bg-gold/[0.06] px-3 py-2.5 text-xs text-ink-2">
-                  <ShieldCheck className="mt-0.5 h-3.5 w-3.5 shrink-0 text-gold-deep" />
-                  <span>30 booked appointments in 60 days, or we work free and pause your billing until you hit it.</span>
-                </div>
-              )}
+              {/* The bookings guarantee badge was removed in Tekmadev 3.5: the guarantee is
+                  retired for new buyers. Do not bring a results promise back here. */}
               <ul className="mt-5 flex flex-col gap-2.5">
                 {tier.features.slice(0, 6).map((f) => (
                   <li key={f} className="flex items-start gap-2.5 text-sm text-ink-2">
@@ -148,12 +144,13 @@ export default async function PlansPage({ searchParams }: { searchParams: Promis
               </p>
             </div>
             <div className="rounded-2xl border border-line-strong bg-bg p-5 lg:w-72">
-              <p className="font-display text-3xl font-bold text-ink">{formatMoney(product.amount, product.currency)}</p>
-              <p className="mt-1 text-xs text-ink-4">to build. Or 4 × {formatMoney(product.installment, product.currency, { cents: true })} with Afterpay or Klarna, 0% interest.</p>
+              <p className="font-display text-3xl font-bold text-ink">{formatMoney(product.amount, product.currency, { code: true })}</p>
+              <p className="mt-1 text-xs text-ink-4">One payment for the build.</p>
               {product.monthly && (
                 <p className="mt-1 text-xs text-ink-4">
-                  Then {formatMoney(product.monthly.amount, product.currency)}/month hosting and care, starting {product.monthly.trialDays} days after you buy.
-                  Cancel anytime.
+                  Then {formatMoney(product.monthly.amount, product.currency, { code: true })} a month for hosting and care, starting{" "}
+                  {product.monthly.trialDays} days after you buy. Webline Care is required for as long as we host your site. It is month to
+                  month. If you cancel, we move the site to hosting in your name when you ask.
                 </p>
               )}
               <div className="mt-4">

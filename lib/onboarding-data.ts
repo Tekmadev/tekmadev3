@@ -15,6 +15,12 @@ import type { AgreementKind } from "@/config/agreements";
  * from editable templates), intake answers, the delegated-access registry,
  * uploaded assets, deliverable approvals, agreements, and the booked-call
  * guarantee counter. Server-only, same rules as clients-data.
+ *
+ * The bookings guarantee was retired for new buyers in Tekmadev 3.5
+ * (config/pricing.ts sets `guarantee: false` on every tier). The counter and
+ * its notifications below stay, and run only for clients whose account row
+ * already has `guarantee_eligible = true` (owner decision D4). Text shown to
+ * every client must not mention a guarantee.
  */
 
 export type OnboardingStage = "welcome" | "intake" | "kickoff" | "build" | "review" | "go_live" | "optimizing" | "complete";
@@ -34,8 +40,8 @@ export const STAGES: { key: OnboardingStage; label: string; short: string; blurb
   { key: "kickoff", label: "Kickoff", short: "Kickoff", blurb: "Discovery call, audit readout, quick win switched on.", days: "Day 1 to 3" },
   { key: "build", label: "Build", short: "Build", blurb: "We build your website, receptionist, pipeline, and follow-ups.", days: "Day 3 to 10" },
   { key: "review", label: "Review", short: "Review", blurb: "You approve everything before it goes live.", days: "Day 10 to 12" },
-  { key: "go_live", label: "Go live", short: "Live", blurb: "Everything switched on. Your guarantee clock starts.", days: "Day 12 to 14" },
-  { key: "optimizing", label: "Optimizing", short: "Optimize", blurb: "Weekly tuning toward your booked-call target.", days: "Day 14 to 74" },
+  { key: "go_live", label: "Go live", short: "Live", blurb: "Everything is switched on and live.", days: "Day 12 to 14" },
+  { key: "optimizing", label: "Optimizing", short: "Optimize", blurb: "Weekly tuning toward more bookings.", days: "Day 14 to 74" },
   { key: "complete", label: "Complete", short: "Done", blurb: "Onboarding finished. Ongoing growth.", days: "" },
 ];
 

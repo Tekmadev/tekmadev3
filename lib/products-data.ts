@@ -1,5 +1,5 @@
 import { getSupabaseAdmin } from "@/lib/supabase";
-import { getProductMeta, installmentAmount, productMeta, type ProductMeta } from "@/config/products";
+import { getProductMeta, productMeta, type ProductMeta } from "@/config/products";
 
 /** A row of the `products` table: the live price and Stripe ids for a one-time offer. */
 export type ProductRow = {
@@ -27,13 +27,15 @@ export type ProductRow = {
   updated_at: string;
 };
 
-/** Metadata + live price, ready to render and to send to checkout. */
+/**
+ * Metadata + live price, ready to render and to send to checkout. `amount` is
+ * paid once, in full: Tekmadev 3.5 removed the split-payment amount this type
+ * used to carry, and no payment plan comes back here.
+ */
 export type DisplayProduct = Omit<ProductMeta, "currency"> & {
   currency: string;
   amount: number;
   compareAtAmount: number | null;
-  /** One of four equal pay-in-4 instalments (cents). */
-  installment: number;
   /** True when a Stripe price exists, i.e. the buy button can work. */
   purchasable: boolean;
   /** The required monthly plan, or null when the product has none. */
@@ -77,7 +79,6 @@ export async function getDisplayProduct(id: string): Promise<DisplayProduct | nu
     currency: (row?.currency || meta.currency).toUpperCase(),
     amount,
     compareAtAmount: row?.compare_at_amount ?? null,
-    installment: installmentAmount(amount),
     purchasable: Boolean(row?.active && row?.stripe_price_id),
     monthly:
       meta.care && monthlyAmount != null

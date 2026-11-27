@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { Section, Eyebrow } from "@/components/Section";
 import { Clients } from "@/components/sections/Clients";
 import { GrowForm } from "@/components/grow/GrowForm";
-import { aggregateStats, heroStats } from "@/config/site";
+import { heroStat } from "@/config/site";
 import { CALL_MINUTES } from "@/config/grow";
 
 /**
@@ -18,8 +18,14 @@ export const metadata: Metadata = {
   alternates: { canonical: undefined },
 };
 
-const stat = (list: readonly { label: string; value: string }[], label: string) =>
-  list.find((s) => s.label === label)?.value ?? null;
+/**
+ * The company facts under the steps, looked up by key (a label lookup that
+ * misses drops the figure silently). "reply" is a capability, never an average.
+ */
+const PROOF = (["built", "reply", "founded"] as const).map((key) => {
+  const { value, label } = heroStat(key);
+  return { value, label };
+});
 
 const STEPS = [
   { title: "Tell us about the business", body: "One minute. Two questions, then where to reach you." },
@@ -34,14 +40,7 @@ const STEPS = [
 ];
 
 export default function GrowPage() {
-  const installed = stat(heroStats, "Systems installed");
-  const retained = stat(aggregateStats, "Clients running 12+ months");
-  const response = stat(aggregateStats, "Avg lead response time");
-  const proof = [
-    installed && { value: installed, label: "systems installed" },
-    retained && { value: retained, label: "of clients still running after 12 months" },
-    response && { value: response, label: "average reply to a new lead" },
-  ].filter((p): p is { value: string; label: string } => Boolean(p));
+  const proof = PROOF;
 
   return (
     <>

@@ -22,6 +22,13 @@ export function esc(v: string): string {
 
 export type MailStep = { title: string; body: string };
 
+/**
+ * A piece of the small print: plain text, or words that link somewhere. Use a
+ * link to put an address behind words instead of printing it, for example a
+ * booking page whose address names the tool behind it. Both are escaped.
+ */
+export type MailInline = string | { text: string; url: string };
+
 export type MailLayout = {
   /** Hidden line shown next to the subject in most inboxes. */
   preheader: string;
@@ -30,8 +37,8 @@ export type MailLayout = {
   paragraphs: string[];
   steps?: MailStep[];
   cta?: { label: string; url: string };
-  /** Small print under the button. */
-  note?: string;
+  /** Small print under the button. Pass pieces to link some of the words. */
+  note?: string | MailInline[];
   /** Extra footer line above the company block. */
   footerNote?: string;
   /**
@@ -66,6 +73,16 @@ function stepsBlock(steps: MailStep[]): string {
   return `
               <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:4px 0 8px;">${rows}
               </table>`;
+}
+
+function inline(parts: string | MailInline[]): string {
+  return (typeof parts === "string" ? [parts] : parts)
+    .map((part) =>
+      typeof part === "string"
+        ? esc(part)
+        : `<a href="${esc(part.url)}" target="_blank" style="color:#a17a4f;text-decoration:underline;">${esc(part.text)}</a>`,
+    )
+    .join("");
 }
 
 function ctaBlock(cta: { label: string; url: string }): string {
@@ -109,7 +126,7 @@ export function renderMail(l: MailLayout): string {
               ${l.paragraphs.map(paragraph).join("\n              ")}
               ${l.steps?.length ? stepsBlock(l.steps) : ""}
               ${l.cta ? ctaBlock(l.cta) : ""}
-              ${l.note ? `<p style="margin:24px 0 0;font-family:${SANS};font-size:13px;line-height:1.6;color:#8a857a;">${esc(l.note)}</p>` : ""}
+              ${l.note ? `<p style="margin:24px 0 0;font-family:${SANS};font-size:13px;line-height:1.6;color:#8a857a;">${inline(l.note)}</p>` : ""}
             </td>
           </tr>
           <tr>

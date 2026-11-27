@@ -146,11 +146,15 @@ export default async function PortalHome({ searchParams }: { searchParams: Promi
               )}
             </Panel>
           ) : (
+            // Everyone without the retired guarantee lands here, which since Tekmadev 3.5
+            // includes new Grow and Let's Talk buyers, so only Convert is offered the upgrade.
             <Panel title={product ? `Your ${product.name}` : "Your plan"}>
               <p className="text-sm text-ink-3">
                 {product
-                  ? `${product.name} is a one-time build: ${product.tagline} When you are ready for booked appointments on autopilot, the Convert and Grow systems plug straight into this site. No rebuild.`
-                  : `${tier?.name ?? "Convert"} captures and converts every lead that reaches you. The booked-call guarantee and done-for-you ads are part of Grow. Ask your strategist about upgrading when you are ready for more volume.`}
+                  ? `${product.name} is a one-time build: ${product.tagline} When you are ready for more bookings, the Convert and Grow systems plug straight into this site without a rebuild.`
+                  : tier && tier.id !== "convert"
+                    ? `${tier.name} captures and converts every lead that reaches you, and brings in new ones through search, Google and Meta ads and landing pages. You pay the ad spend directly to Google and Meta.`
+                    : `${tier?.name ?? "Convert"} captures and converts every lead that reaches you. New leads from Google and Meta ads, search work and landing pages are part of Grow, and you pay the ad spend directly to Google and Meta. Ask your strategist about upgrading when you are ready for more volume.`}
               </p>
             </Panel>
           )}

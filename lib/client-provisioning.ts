@@ -282,7 +282,7 @@ export async function provisionClient(input: ProvisionInput): Promise<ProvisionR
             product.care && display?.monthly
               ? {
                   name: product.care.name,
-                  monthly: formatMoney(display.monthly.amount, display.currency),
+                  monthly: formatMoney(display.monthly.amount, display.currency, { code: true }),
                   trialDays: display.monthly.trialDays,
                 }
               : null,

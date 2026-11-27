@@ -61,7 +61,7 @@ export default function GuidesIndex() {
             href="/#book"
             className="inline-flex items-center gap-2 rounded-full bg-ink px-6 py-3.5 text-sm font-medium text-bg transition-colors hover:bg-ink-2"
           >
-            Or just book a call and we&apos;ll handle it
+            Book a call
             <ArrowRight className="h-4 w-4" />
           </a>
         </div>

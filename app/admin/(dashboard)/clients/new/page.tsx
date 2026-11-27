@@ -120,7 +120,7 @@ export default async function NewClientPage({ searchParams }: { searchParams: Pr
           <Field label="Phone" htmlFor="phone">
             <input id="phone" name="phone" type="tel" inputMode="tel" maxLength={40} autoComplete="tel" defaultValue={lead?.phone ?? ""} className={inputCls} />
           </Field>
-          <Field label="Plan" htmlFor="plan_id" help="Drives which checklist tasks are created and whether the guarantee applies.">
+          <Field label="Plan" htmlFor="plan_id" help="Drives which checklist tasks are created. No plan gives a new client the bookings guarantee (retired in 3.5).">
             <select id="plan_id" name="plan_id" defaultValue="grow" className={selectCls}>
               <optgroup label="Growth plans">
                 {tierMeta.map((t) => (

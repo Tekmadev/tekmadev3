@@ -5,18 +5,15 @@ import { PricingTiers } from "@/components/sections/PricingTiers";
 import { getDisplayTiers } from "@/lib/pricing-data";
 import { getCoupons, type CouponRow } from "@/lib/coupon-data";
 import { INSTALL_NAME } from "@/config/pricing";
+import { formatMoney } from "@/lib/money";
 
-/** Human-readable summary of what a startup deal link gives (free setup + the code). */
+/** Human-readable summary of what a startup deal link gives (free setup + the code). Amounts say CAD (3.5). */
 function describeDeal(c: CouponRow | undefined): string {
   if (!c) return `Your ${INSTALL_NAME} fee is waived at checkout.`;
   const amount =
     c.discount_type === "percent"
       ? `${c.percent_off}% off`
-      : `${new Intl.NumberFormat("en-CA", {
-          style: "currency",
-          currency: c.currency || "CAD",
-          maximumFractionDigits: 0,
-        }).format((c.amount_off || 0) / 100)} off`;
+      : `${formatMoney(c.amount_off || 0, c.currency || "CAD", { cents: false, code: true })} off`;
   const span =
     c.duration === "forever"
       ? ""

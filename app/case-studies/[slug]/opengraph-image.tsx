@@ -1,5 +1,5 @@
 import { ImageResponse } from "next/og";
-import { business, theme } from "@/config/site";
+import { business, canadian, theme } from "@/config/site";
 import { CASE_STUDIES_PATH, getCaseStudy, publishedCaseStudies } from "@/config/case-studies";
 
 export const alt = `A ${business.name} case study`;
@@ -10,11 +10,16 @@ export function generateStaticParams() {
   return publishedCaseStudies().map((c) => ({ slug: c.slug }));
 }
 
-/** Same frame as the Webline share card, with the study's three lines. */
+/**
+ * Same frame as the Webline share card, with the study's three lines. The
+ * lines are one sentence and carry no percentage; the footer states the
+ * relationship (for Fixible, our own repair shop), so the share card never
+ * hides who the business is to us.
+ */
 export default async function Image({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
   const study = getCaseStudy(slug);
-  const lines = study?.og.lines ?? ["Real businesses.", "Real results.", "No projections."];
+  const lines = study?.og.lines ?? ["What we built", "for real businesses,", "and what happened."];
   const footer = study?.og.footer ?? "Case studies";
   const pill = study ? `Case study · ${study.location}` : "Case studies";
 
@@ -75,7 +80,7 @@ export default async function Image({ params }: { params: Promise<{ slug: string
 
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", fontSize: 20, color: theme.ink3 }}>
           <span>{`${business.domain}${CASE_STUDIES_PATH}${study ? `/${study.slug}` : ""}`}</span>
-          <span>Real results · no projections · Canadian owned</span>
+          <span>{`No projections · ${canadian.teamPlaces}`}</span>
         </div>
       </div>
     ),

@@ -10,8 +10,8 @@ import { AwaitOnboarding } from "@/components/portal/AwaitOnboarding";
 
 /**
  * Dashboard for a free account (signed up, not paid). Three things to do,
- * in the order that helps a sale most: tell us about the business, book the
- * audit, pick a plan. Paying flips this into the onboarding dashboard.
+ * in the order that helps a sale most: tell us about the business, book a
+ * call, pick a plan. Paying flips this into the onboarding dashboard.
  */
 export function LeadHome({
   client,
@@ -49,9 +49,9 @@ export function LeadHome({
     {
       n: 2,
       icon: CalendarCheck,
-      title: "Book a free 30-minute audit",
-      body: "We map your pipeline live and tell you where the leaks are. No pitch deck. If the system does not fit, we say so.",
-      cta: "Pick a time",
+      title: "Book a free 30-minute call",
+      body: "We map your pipeline live and tell you where the leaks are. If the system does not fit, we say so.",
+      cta: "Book a call",
       href: portal.kickoffCalUrl,
       external: true,
       done: false,
@@ -61,7 +61,7 @@ export function LeadHome({
       n: 3,
       icon: Sparkles,
       title: "Pick your plan",
-      body: "Convert, Grow, or a Webline website. Pay and your onboarding starts the same minute, and we move fast from there.",
+      body: "Convert, Grow or a Webline website. Pay and your onboarding starts the same minute.",
       cta: "See plans",
       href: "/plans",
       done: false,
@@ -80,7 +80,8 @@ export function LeadHome({
       {checkout === "cancelled" && <Notice kind="info">Checkout cancelled. No charge was made. Your plans are here whenever you are ready.</Notice>}
       {welcome && checkout !== "success" && (
         <Notice kind="ok">
-          Your account is ready. No card, no commitment. Tell us about your business and we will show you what a booked-call system looks like for you.
+          Your account is ready, with no card and no commitment. Tell us about your business and we will show you what a booking
+          system looks like for you.
         </Notice>
       )}
 
@@ -143,8 +144,8 @@ export function LeadHome({
             {[
               "Your onboarding checklist appears here the same minute, step by step.",
               "You accept the agreement and book the kickoff (growth plans) or approve your design concept (Webline).",
-              "We build. You approve. We go live fast once we have what we need.",
-              "On Grow, the 30-booked-calls-in-60-days guarantee clock starts the day you go live.",
+              "We build, you approve, and you are live as soon as your onboarding is finished.",
+              "Every plan is month to month. You keep your domain, your website content, your ad accounts and your customer data.",
             ].map((line) => (
               <li key={line} className="flex items-start gap-3">
                 <span className="mt-1 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-gold/15">

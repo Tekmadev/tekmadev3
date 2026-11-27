@@ -1,12 +1,10 @@
-The dossiers' codebase claims check out. Notably, GoHighLevel appears in **6 places**, not 3, the onsite dossier missed the three in `config/legal.ts` (lines 99, 151, 527). That's a material correction to flag. The rest of the structure (single-page app, `lib/seo.ts` schema, `app/robots.ts`, `app/sitemap.ts`) matches. I have what I need to write the playbook.
-
----
-
 # Tekmadev GEO + SEO Domination Playbook
 
-_Synthesized from six research dossiers. Verified against the live codebase. Built to out-rank and out-cite every competing agency, because that result is itself the sales proof._
+> Updated for Tekmadev 3.5 on 2026-11-27: positioning and proof follow docs/3.5/PLAN.md.
 
-> **Codebase correction (flag):** The onsite dossier says GoHighLevel appears in **3 files**. It actually appears in **6 places across 3 files**, the dossier missed `config/legal.ts:99, 151, 527`. Full list in §3. This is the single hard-constraint violation shipping live today; treat it as P0.
+_Synthesized from six research dossiers. Verified against the live codebase. Built to out-rank and out-cite every competitor, because that result is itself the sales proof._
+
+> **Done (checked 2026-11-27):** the CRM vendor's name is out of site copy, `llms.txt` and the legal text. Keep it that way: describe the function, never the platform.
 
 ---
 
@@ -26,7 +24,7 @@ Google's stance is **method-agnostic**: it does not penalize AI content as a cat
 
 - **Who / How / Why** baked into every page: named author bylines (Who); AI use self-evident where relevant (How); content _"primarily to help people,"_ not _"primarily to attract search engine visits"_ (Why, "perhaps the most important question").
 - Avoid "search-engine-first" content, explicitly including _"producing lots of content on many different topics in hopes that some might perform well"_, the exact failure mode of naive mass GEO publishing.
-- **E-E-A-T: "trust is most important. The others contribute to trust."** For an agency, trust = real bylines, first-hand **Experience** (named case studies, founder track record), clear sourcing, transparent legal/contact info.
+- **E-E-A-T: "trust is most important. The others contribute to trust."** For a business like ours, trust = real bylines, first-hand **Experience** (named case studies with their three small facts, founder track record), clear sourcing, transparent legal/contact info.
 
 **Bottom line:** We can publish high volume of AI-_assisted_ content penalty-free if each page is (1) genuinely valuable, (2) original (not permutations/spun), (3) attributable to a real author with experience, (4) built to help the reader. Use AI to research/structure; use humans to add the experience and specificity that clears the trust bar.
 
@@ -49,7 +47,7 @@ Ranked by strength/consistency of evidence. **The top 3 are causal** (controlled
 
 **Tested and FAILED (do not do):** keyword stuffing, content padding, simplification-for-its-own-sake, pure persuasion. **Classic SEO signals, raw backlinks, raw traffic, keyword density, correlate _negatively_ with AI citation.**
 
-**The decisive structural fact, owned vs earned:** A brand's own site is only **~5–10%** of what AI search cites (McKinsey); earned media is **85–94%** ([Muck Rack](https://everything-pr.com/94-of-ai-citations-come-from-earned-media-brand-blogs-are-invisible/), [5W](https://www.prnewswire.com/news-releases/85-5-of-ai-citations-come-from-earned-media--not-brand-websites-5w-releases-ai-and-the-israeli-brand-mapping-the-new-discovery-funnel-302771336.html)). Only ~12% of AI-cited pages even rank in Google's top 10. **Plan ~10% owned / ~90% earned.**
+**The decisive structural fact, owned vs earned:** A brand's own site is only **~5–10%** of what AI search cites (McKinsey); earned media is the large majority, **more than 90 percent in one study and 85.5 percent in another** ([Muck Rack](https://everything-pr.com/94-of-ai-citations-come-from-earned-media-brand-blogs-are-invisible/), [5W](https://www.prnewswire.com/news-releases/85-5-of-ai-citations-come-from-earned-media--not-brand-websites-5w-releases-ai-and-the-israeli-brand-mapping-the-new-discovery-funnel-302771336.html)). Only ~12% of AI-cited pages even rank in Google's top 10. **Plan ~10% owned / ~90% earned.**
 
 **Resolving the dossier tension (schema):** geo-citation says schema lifts citations; Google says _no special/AI-specific schema is required_ for AI Overviews ([Google AI features](https://developers.google.com/search/docs/appearance/ai-features)). **Resolution:** schema is not required by Google but demonstrably helps third-party engines (Perplexity/Bing) and costs little, **do it, but never treat schema as the strategy; HTML content is.** Same logic kills over-investing in `llms.txt` (Google's Mueller/Illyes compare it to the dead keywords meta tag, [SEJ](https://www.searchenginejournal.com/google-says-llms-txt-comparable-to-keywords-meta-tag/544804/)).
 
@@ -63,24 +61,24 @@ Ranked by strength/consistency of evidence. **The top 3 are causal** (controlled
 
 ### TIER 0, Blockers (this week)
 
-1. **[P0] Strip GoHighLevel everywhere, 6 places, not 3.** `app/llms.txt/route.ts:43`; `config/site.ts:91, 106, 289`; **and `config/legal.ts:99, 151, 527`** (dossier missed these). Replace with platform-agnostic language ("our proprietary automation platform" / "enterprise CRM and AI layer"). _Hard brand constraint, currently shipping in machine-readable form (llms.txt) to every AI crawler and in legal docs._
+1. **[Done] Keep the CRM vendor's name out of every page.** Done: no vendor name remains in `app/llms.txt/route.ts`, `config/site.ts` or `config/legal.ts`. Any new copy, schema or alt text describes the function only. _Hard brand constraint: `llms.txt` is read by every AI crawler._
 2. **[P0] Ensure all FAQ/Proof/System copy is in raw server-rendered HTML.** GPTBot/ClaudeBot/PerplexityBot/OAI-SearchBot **do not render JavaScript**, they read raw HTML. `FAQ.tsx` is `"use client"` with framer-motion. RSC renders text into HTML, but **verify with `curl https://tekmadev.com | grep "<answer text>"`**. If text isn't in the HTML, it cannot be cited. ([Lantern](https://www.asklantern.com/blogs/ai-crawlers-do-not-render-javascript))
 3. **[P0] One `<h1>` per page + clean H1→H2→H3 hierarchy.** Extractors locate citable answer blocks via headings.
 
 ### TIER 1, Highest citation leverage
 
 4. **Answer-first rewrite:** first 1–2 sentences after every heading = a self-contained 40–60 word answer, before any narrative/animation. (Lever #3 above.)
-5. **Headings = the exact buyer query.** Replace brand-speak nav ("The System", "Proof") with "How do I get more clients for my business?", "What is a done-for-you AI growth system?", "How much does a performance-based growth agency cost?"
-6. **Make our proprietary stats quotable as standalone sentences** with subject + date/sample: _"Tekmadev clients see an average 3.2x lift in booked calls across 40+ installs since 2019."_ (Lever #1, the single most quotable asset we own. We already have 3.2x, 11s response, 94% retention, +480%/+288%/+1100%.)
-7. **Add comparison tables + definition blocks** (AI's favorite formats): (a) Agency vs Freelancer vs Tekmadev, (b) "What's included" feature table, (c) one-line bolded definitions of "performance-based growth agency" and "AI receptionist." We already have `whatItIs.isNot/isYes` data.
+5. **Headings = the exact buyer query.** Replace brand-speak nav ("The System", "Proof") with "How do I get more clients for my business?", "What is a done-for-you AI growth system?", "How much does a done-for-you booking system cost?"
+6. **Make our real proof quotable as standalone sentences** with subject and date, for example: _"Tekmadev has built 20+ websites and systems since 2019."_ (Lever #1.) Use only the claims in section 6 of `TEKMADEV_3_5_MASTER_PROMPT.md` (the proof table in section 3 of `docs/3.5/PLAN.md`), each with its three small facts: what we built, what the owner did himself, and the relationship. Never quote an aggregate client average.
+7. **Add comparison tables + definition blocks** (AI's favorite formats): (a) Agency vs Freelancer vs Tekmadev, (b) "What's included" feature table, (c) one-line bolded definitions of "a website and booking system built and run by developers" and "AI receptionist."
 8. **Break the single-page ceiling: build a pillar + 4–6 cluster pages** (see §6). A one-pager caps topical authority and the number of queries it can be cited for. This is the **biggest structural bet.**
 9. **Internal links bidirectional** (pillar ↔ clusters ↔ home) with descriptive keyword anchors, not "click here."
 
 ### TIER 2, Schema, entity, E-E-A-T (the trust gate)
 
-10. **Add named founder `Person` schema + `ProfessionalService`/`LocalBusiness` schema.** Founder (Kazi Shajeedul Islam) and Hamilton, Ontario office are already in `config/site.ts`, surface them. `Person` with `sameAs` (LinkedIn, X), `jobTitle`, linked as `founder` on Organization; `ProfessionalService` with `address`, `geo`, `priceRange`, `openingHours`.
-11. **Back the existing `aggregateRating` (4.9, 40) with real `Review` nodes** in `serviceJsonLd`, standalone aggregateRating without reviews is a spam/penalty risk and AI discounts unverifiable ratings. Wire all nodes by `@id` (already done well, extend to Person + LocalBusiness).
-12. **Keep FAQPage + HowTo + Service + Organization + Offer (all present, strong).** After the GoHighLevel rewrite, verify FAQ schema text **matches visible on-page text exactly.**
+10. **Add named founder `Person` schema + `ProfessionalService`/`LocalBusiness` schema.** Founder (public name "Shajeed I.") and the Hamilton and Ottawa, Ontario team are already in `config/site.ts`, surface them. `Person` with `sameAs` (LinkedIn, X), `jobTitle`, linked as `founder` on Organization; `ProfessionalService` with `address`, `geo`, `priceRange`, `openingHours`.
+11. **Add no rating markup** (no aggregate rating, no `Review` nodes) until there are real, public, verifiable reviews. The rating the site used to carry could not be backed, so Tekmadev 3.5 removes it. Wire all nodes by `@id` (already done well, extend to Person + LocalBusiness).
+12. **Keep FAQPage + HowTo + Service + Organization + Offer (all present, strong).** After any FAQ copy change, verify FAQ schema text **matches visible on-page text exactly.**
 13. **Visible trust/recency signals:** "Last updated" date, founding year, "serving since." Freshness is a measured multiplier (esp. Perplexity).
 
 ### TIER 3, Technical
@@ -92,7 +90,7 @@ Ranked by strength/consistency of evidence. **The top 3 are causal** (controlled
 
 ### TIER 4, llms.txt + privacy
 
-18. **Keep `/llms.txt` but don't rely on it** (fix the GoHighLevel leak per item 1). Real GEO is HTML + schema.
+18. **Keep `/llms.txt` but don't rely on it** (the vendor name is already out of it, see item 1). Real GEO is HTML + schema.
 19. **Add a quotable "About Tekmadev" boilerplate paragraph in on-page HTML** (mirrors the llms.txt citation note where bots actually read).
 20. **Keep privacy/terms indexable** with the named Privacy Officer + registered office surfaced ("Serving Canada (PIPEDA), US and EU"), a Trust signal that gates citations.
 
@@ -106,7 +104,7 @@ Ranked by strength/consistency of evidence. **The top 3 are causal** (controlled
 
 - **Google Business Profile + review engine.** GBP ≈32% of local-pack weight, reviews ≈16%, the two biggest local factors. Claim, 100%-complete, pick the primary category deliberately, build a _steady_ review inflow (momentum kicks in ~10 reviews), respond to every review, get clients to name the service in their text.
 - **NAP consistency + 50–100 citations** (60+ is the working target) incl. Canada set (Yellow Pages Canada, Yelp Canada, 411.ca, Canada411, Cylex) + global (Bing Places, Apple Business Connect, Facebook, Foursquare). Fixing NAP drift lifted local-pack ~17%.
-- **B2B/agency directories (backlink + citation + lead channel):** **Clutch is the priority.** Claim free G2 + Capterra (now merged into "G2 Digital Markets" as of Jan 2026, lock in free profiles before pricing changes).
+- **Directories where businesses look for service providers (backlink, citation and lead channel):** **Clutch is the priority.** Claim free G2 + Capterra (now merged into "G2 Digital Markets" as of Jan 2026, lock in free profiles before pricing changes). When listing, pick the developer or software category, never an agency or marketing-company category.
 
 ### Tier 2, The AI-citation engine
 
@@ -117,7 +115,7 @@ Ranked by strength/consistency of evidence. **The top 3 are causal** (controlled
 
 ### Tier 3, Authority / entity / digital PR (compounding)
 
-- **Digital PR via original research** ("We surveyed 200 Ontario service businesses on lead-response time"), the most citable, non-replicable asset for both journalists and AI. Pitch via **Featured.com (revived HARO), Qwoted, Source of Sources.** Unlinked mentions still count (80.9% of SEOs say they affect rankings).
+- **Digital PR via original research** ("We surveyed [NUMBER] Ontario service businesses on lead-response time", with the real count filled in only after the survey has run), the most citable, non-replicable asset for both journalists and AI. Pitch via **Featured.com (revived HARO), Qwoted, Source of Sources.** Unlinked mentions still count (80.9% of SEOs say they affect rankings).
 - **Build the brand entity:** Wikidata entry, Crunchbase + LinkedIn company page, identical facts everywhere (toward 30+ corroborating sources → knowledge panel in ~3–6 months from scratch). Wikipedia comes _after_ coverage exists, not before.
 - These same surfaces (Reddit, YouTube transcripts, Wikidata, Crunchbase) are what LLMs pretrain on (Common Crawl/FineWeb), so the work compounds into both live retrieval _and_ future model training.
 
@@ -133,6 +131,8 @@ Ranked by strength/consistency of evidence. **The top 3 are causal** (controlled
 ---
 
 ## 5. Attribution: recommendation in 3 sentences + v1
+
+> **Status 2026-11-27:** v1 below is built (Vercel Web Analytics plus first-party UTM capture, see `docs/attribution.md`). The "no banner" part is out of date: since 2026-09-18 the site runs a consent banner, and the Meta pixel loads only after a visitor accepts advertising cookies.
 
 Don't build a full system or buy a paid one for v1, the mechanism that captures "where every visitor came from" is the **free UTM parameter standard** (read identically by every tool), so tagging discipline matters more than tool choice. Lead with **cookieless, no-PII analytics (Vercel Web Analytics)** to sidestep mandatory consent banners across PIPEDA, **Quebec Law 25** (strictest, express opt-in, applies if you have _any_ Quebec visitor), and GDPR simultaneously, adding default GA4 or ad pixels is the one move that forces a consent-management layer and real legal exposure. The only thing worth actually building is a ~20-line first-party snippet that captures `utm_*` + referrer and injects them into hidden fields on the Cal.com booking form, so every _booked lead_ (not just a pageview) is stamped with its true source.
 
@@ -152,24 +152,24 @@ Don't build a full system or buy a paid one for v1, the mechanism that captures 
 
 **The category line** (use near-verbatim in homepage opening 40–60 words, meta description, About, AI extracts it verbatim):
 
-> "Tekmadev is a performance-based growth consultancy that gives local and B2B service businesses one done-for-you system to get more clients, website, advertising, social media, and 24/7 AI-powered booking and follow-up, managed as a single monthly package."
+> "Tekmadev is a team of developers in Hamilton and Ottawa, Ontario. We build websites that get found on Google and AI search, and the system that answers every call and message, books the job and asks for the review. We build it, we run it, and we answer for the result."
 
-Every word is load-bearing: **"growth consultancy"** (outcome category, not tool category, what AI recommends for "how to get more clients") · **"one done-for-you system / single monthly package"** (answers the high-citation "one company or five vendors?" prompt) · **"24/7 AI-powered booking and follow-up"** (the missed-call value _without naming the platform_) · **"performance-based"** (counters the #1 buyer red flag: locked-in contracts).
+This is the long company description from `docs/3.5/PLAN.md` 3.1, word for word. Every part is load-bearing: **"a team of developers"** (the reason to believe: developers build it, run it and answer for the result) · **"websites that get found on Google and AI search"** (the outcome AI recommends for "how do I get more customers") · **"answers every call and message, books the job and asks for the review"** (the loop of Found, Answered, Booked and Reviewed, described by what it does and _without naming the platform_) · **"we answer for the result"** (one team accountable from build to bookings). Wherever price or commitment comes up, say **"month to month"** beside it: it counters the #1 buyer red flag, locked-in contracts, and it is what the Terms say. Who it is for: any business where a customer books a job, a visit or a consultation (home services, auto services, clinics, professional offices and others).
 
 **First 10 pages, ROI order** (commercial intent × ease to rank/cite × repositioning fit):
 
 | #   | Page                                                                       | Owns                                                                | GEO format                                                                                                                                       |
 | --- | -------------------------------------------------------------------------- | ------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
-| 1   | **Homepage / "growth system" landing**                                     | "done for you growth agency," "all in one marketing local business" | 40–60 word definition first; FAQPage + Org + Service schema                                                                                      |
+| 1   | **Homepage / "growth system" landing**                                     | "done for you booking system," "website that gets found on Google"  | 40–60 word definition first; FAQPage + Org + Service schema                                                                                      |
 | 2   | **"How to get more clients for your business" pillar** (2,000+ words)      | the #1 informational query + dozens of AI prompts                   | answer-first, 1 stat per ~150–200 words, 5–8 outbound citations; **the citation magnet**                                                         |
 | 3   | **Pricing / "what's included"**                                            | "marketing package cost/pricing"                                    | tier comparison table (vague pricing is a top buyer red flag)                                                                                    |
-| 4   | **"Marketing agency vs growth consultancy"** (one partner vs five vendors) | the comparison query                                                | "X vs Y" = most-cited ChatGPT format; does the repositioning work                                                                                |
+| 4   | **"Marketing agency vs a developer-run booking system"** (one partner vs five vendors) | the comparison query                                    | "X vs Y" = most-cited ChatGPT format, written as a plain comparison table; does the repositioning work                                           |
 | 5   | **"Is a marketing agency worth it for a small business?"**                 | high-intent commercial-investigation query                          | strong FAQ block                                                                                                                                 |
-| 6   | **Industry pages (3–4: HVAC/plumbing, dental, law, med-spa)**              | "marketing for [industry]"                                          | near-dupe of home **with unique niche proof** (avoids scaled-content abuse, see §1)                                                              |
+| 6   | **Industry pages (3 to 4: home services, auto services, clinics, professional offices)** | "more bookings for [industry]"                    | near-dupe of home **with unique niche proof** (avoids scaled-content abuse, see §1)                                                              |
 | 7   | **"Why your business is missing calls (and what it costs)"**               | "missed call text back," "ROI of AI booking"                        | citable stats: 60–80% calls missed; ~$126K/yr lost; 5-min response = 21x conversion; 78% buy from first responder, _without naming the platform_ |
-| 8   | **Results / case studies**                                                 | trust + "best [category] near me"                                   | flagship proof = our own SEO/GEO ranking ("we out-rank the agencies, that's the demo")                                                           |
+| 8   | **Results / case studies**                                                 | trust + "best [category] near me"                                   | flagship proof = our own SEO/GEO ranking ("we out-rank the agencies, that's the demo"); case studies follow section 6 of the spec, each with its three small facts |
 | 9   | **"How much should a small business spend on marketing?"**                 | budget queries                                                      | cheap top-funnel, routes to pricing                                                                                                              |
-| 10  | **Location hub (Ontario/Toronto/Canada)**                                  | geo-transactional + PIPEDA trust line                               | local + AI "agency in Ontario" anchor                                                                                                            |
+| 10  | **Location hub (Ontario/Toronto/Canada)**                                  | geo-transactional + PIPEDA trust line                               | local + AI "web developers in Ontario" anchor                                                                                                            |
 
 **Build order:** 1–4 (capture deciding buyers) → 5–7 (mid-funnel + missed-call story) → 8–10 (proof, breadth, local).
 
@@ -181,10 +181,10 @@ Every word is load-bearing: **"growth consultancy"** (outcome category, not tool
 
 ## The 5-move opening week
 
-1. Strip GoHighLevel from **all 6 locations** (3 files).
+1. Done: the CRM vendor's name is out of site copy (see §3 item 1).
 2. `curl`-verify FAQ/Proof answer text is in raw HTML.
 3. Rewrite headings → questions + answer-first first sentences.
 4. Add founder `Person` + `LocalBusiness` schema.
-5. Ship Vercel Analytics + UTM capture on the Cal.com form (§5).
+5. Done: Vercel Analytics + UTM capture on the Cal.com form (§5).
 
-**The 90-day bet:** build the pillar + cluster pages (§6 #2, #6, #7) and interlink them, that's what breaks the single-page topical-authority ceiling and lets Tekmadev out-cite multi-page competitors. **The flywheel:** the quarterly original-research campaign feeds digital PR + the ~90% earned-media citation footprint, which is where 85–94% of AI citations actually come from.
+**The 90-day bet:** build the pillar + cluster pages (§6 #2, #6, #7) and interlink them, that's what breaks the single-page topical-authority ceiling and lets Tekmadev out-cite multi-page competitors. **The flywheel:** the quarterly original-research campaign feeds digital PR + the ~90% earned-media citation footprint, which is where the large majority of AI citations come from (more than 85 percent in both studies in §2).

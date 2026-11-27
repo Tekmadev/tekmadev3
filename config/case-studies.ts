@@ -1,21 +1,33 @@
+import type { ProofBasis } from "@/config/site";
 
 /**
  * Case studies: the long-form proof pages at /case-studies.
  *
- * The home page keeps its three metric cards (proofWins in config/site.ts)
- * for results that fit in one number. A case study is for the ones that need
- * the story: what the business was up against, what we built, what happened,
- * and why. Everything on a study page comes from its entry here, so adding one
- * is a config entry; the page, the hub, the home page feature, the sitemap,
+ * The home page keeps short result cards (proofWins in config/site.ts) for
+ * results that fit in one line. A case study is for the ones that need the
+ * story: what the business was up against, what we built, what happened, and
+ * why. Everything on a study page comes from its entry here, so adding one is a
+ * config entry; the page, the hub, the home page feature, the sitemap,
  * llms.txt and the share image all pick it up.
  *
- * Every figure in a study is either something we can show (the live site, a
- * cited survey) or something the operator told us, attributed as such. No
- * projected numbers, ever. And when the business is ours, in whole or in part,
- * the study says so in the first screen, not in a footnote.
+ * Only the claims in spec 3.5 section 6 may appear as facts. Every figure in a
+ * study is either something we can show (the live site, a cited survey) or a
+ * section 6 claim. No projected numbers, ever.
+ *
+ * Every study carries `basis`, the three small facts (what we built, what the
+ * owner did himself, and the relationship). They are required, and they are
+ * shown on the first screen of the study and on its hub card, never in a
+ * footnote. When the business is ours, the relationship says so plainly.
  */
 
 export const CASE_STUDIES_PATH = "/case-studies";
+
+/** The three facts in the order they are shown, with their labels, on the study page and the hub. */
+export const PROOF_BASIS_FIELDS: { key: keyof ProofBasis; label: string }[] = [
+  { key: "built", label: "What we built" },
+  { key: "ownerDid", label: "What the owner did" },
+  { key: "relationship", label: "Relationship" },
+];
 
 export type CaseStudyFact = { label: string; value: string; href?: string };
 export type CaseStudySection = { heading: string; answer: string; body: string[]; bullets?: string[] };
@@ -24,8 +36,9 @@ export type CaseStudyFaq = { q: string; a: string };
 
 export type CaseStudy = {
   slug: string;
+  /** The business's name. Not always a client: Fixible is our own repair shop. */
   client: string;
-  /** The client's live site. Linked from the page as a plain link, no nofollow. */
+  /** The business's live site. Linked from the page as a plain link, no nofollow. */
   url: string;
   industry: string;
   location: string;
@@ -40,8 +53,13 @@ export type CaseStudy = {
   h1: string;
   h1Accent: string;
   intro: string;
-  /** Shown under the byline. Required when the business is ours, even in part. */
-  disclosure?: string;
+  /**
+   * The three small facts (spec section 6): what we built, what the owner did
+   * himself, and the relationship. Required on every study, and rendered first
+   * in the facts grid and on the hub card.
+   */
+  basis: ProofBasis;
+  /** More facts, shown after `basis` in the same grid. */
   facts: CaseStudyFact[];
   /** Answer-first: the whole study in one quotable paragraph. */
   summary: string;
@@ -56,10 +74,15 @@ export type CaseStudy = {
   };
   /** The hub row and the home page feature. */
   card: { title: string; blurb: string; highlights: string[] };
-  /** Share image: three short lines, the last one in gold. */
+  /** Share image: one sentence over three short lines, the last one in gold. No percentages. */
   og: { lines: [string, string, string]; footer: string };
-  /** The entity the article is about, for the Article schema. `ownedByUs` links it to our Organization. */
-  about: { types: string[]; name: string; url: string; locality: string; region: string; country: string; ownedByUs: boolean };
+  /**
+   * The entity the article is about, for the Article schema. `ownedByCompany`
+   * links it to our Organization as its parent, so set it only when Tekmadev
+   * Innovations Inc. itself owns the business. "Our own repair shop" in the copy
+   * is true whether the company or the founder owns it; the schema is not.
+   */
+  about: { types: string[]; name: string; url: string; locality: string; region: string; country: string; ownedByCompany: boolean };
 };
 
 export const caseStudies: CaseStudy[] = [
@@ -72,31 +95,35 @@ export const caseStudies: CaseStudy[] = [
     services: ["Website", "SEO", "AEO", "GEO"],
     published: true,
     datePublished: "2026-09-17",
-    dateModified: "2026-09-17",
-    metaTitle: "Fixible case study: calls every day in Hamilton, $0 on ads",
+    dateModified: "2026-11-27",
+    metaTitle: "Fixible, our own Hamilton repair shop: calls every day, $0 in ads",
     metaDescription:
-      "A Hamilton phone repair shop that gets calls every day with no ad spend. The website, SEO, AEO and GEO work behind it, and why customers say they found Fixible on ChatGPT and Gemini as well as Google.",
+      "Fixible is our own phone repair shop in Hamilton. It gets calls every day with $0 in ads, through Google and AI search. This is the website and search work behind it, and why customers say ChatGPT and Gemini sent them.",
     eyebrow: "Case study · Device repair · Hamilton, Ontario",
-    h1: "Calls every day in Hamilton.",
-    h1Accent: "Not a dollar on ads.",
+    h1: "Our own repair shop in Hamilton gets calls every day.",
+    h1Accent: "It has spent $0 on ads.",
     intro:
-      "Fixible fixes phones, tablets and consoles in Hamilton, Ontario. We built the website and did the search work behind it: SEO for Google, AEO so its answers get quoted, GEO so AI assistants can recommend it. Fixible has never run an ad. Every lead is organic, and the shop now hears the same thing from walk-ins: they found it on Google, or ChatGPT or Gemini told them to go there.",
+      "Fixible is our own repair shop. It fixes phones, tablets and consoles in Hamilton, Ontario. We built the website and did the search work behind it: SEO for Google, AEO so its answers get quoted, GEO so AI assistants can recommend it. Fixible has never run an ad. Customers tell us at the counter that they found it on Google, or that ChatGPT or Gemini sent them.",
+    basis: {
+      built: "The website and the Google and AI search work",
+      ownerDid: "No ads, ever",
+      relationship: "Our own repair shop",
+    },
+    // "Work" and "Ad spend" were folded into `basis` above, so they are not repeated here.
     facts: [
       { label: "Business", value: "Fixible" },
       { label: "Where", value: "Hamilton, Ontario" },
-      { label: "Work", value: "Website, SEO, AEO, GEO" },
-      { label: "Ad spend", value: "$0" },
       { label: "Live at", value: "fixible.ca", href: "https://fixible.ca" },
     ],
     summary:
-      "Fixible is a phone and device repair shop in Hamilton, Ontario. Tekmadev built its website and did the SEO, AEO and GEO work. With no advertising, Fixible gets repair calls every day, and customers report finding it through Google search and through recommendations from ChatGPT and Gemini.",
+      "Fixible is our own phone and device repair shop in Hamilton, Ontario. We built its website and did the search work for Google and AI assistants (SEO, AEO and GEO). With $0 in ads, Fixible gets calls every day through Google and AI search, and customers say ChatGPT and Gemini sent them.",
     sections: [
       {
         heading: "What Fixible was up against",
         answer:
-          "A new independent shop in a category owned by chains, franchise pages and directories, with customers who need an answer today and no budget for ads.",
+          "An independent shop in a category owned by chains, franchise pages and directories, with customers who need an answer today and no budget for ads.",
         body: [
-          "Fixible opened in 2024, founded and run by an operator with more than a decade of repair experience behind the counter, in a Hamilton market where the first page of Google belongs to national chains, franchise locations and directory listings. Someone with a cracked screen is not browsing. They search once, call the first place that looks real, and go.",
+          "Fixible is our own repair shop, in a Hamilton market where the first page of Google belongs to national chains, franchise locations and directory listings. Someone with a cracked screen searches once, calls the first place that looks real, and goes.",
           "There was no ad budget, and there was not going to be one. The site had to do the whole job: be found, answer the questions, and get the call.",
         ],
       },
@@ -117,11 +144,11 @@ export const caseStudies: CaseStudy[] = [
       {
         heading: "What happened",
         answer:
-          "Calls every day, all of them organic, and a growing share of customers who say an AI assistant sent them.",
+          "Calls every day with $0 in ads, through Google and AI search. Customers say ChatGPT and Gemini sent them.",
         body: [
-          "Fixible has never run a paid ad. It gets repair calls in Hamilton every day, and the business is growing quickly on that alone.",
-          "The detail worth the whole case study came from Fixible's founder, who runs the shop day to day. He started asking customers how they found the shop. Google search, as expected. But a steady number said they had asked ChatGPT or Gemini for a phone repair place in Hamilton, and Fixible was the recommendation.",
-          "That is not a fluke of one shop. BrightLocal's Local Consumer Review Survey 2026 found that 45% of consumers now use AI tools to find local business recommendations, up from 6% a year earlier. The customers were already asking. Fixible was one of the few local shops the assistants could describe with confidence.",
+          "Fixible has never run a paid ad. It gets repair calls in Hamilton every day through Google and AI search.",
+          "Because Fixible is our own shop, we hear first-hand how customers found it. Some said Google search. Others said they had asked ChatGPT or Gemini for a phone repair place in Hamilton, and Fixible was the answer.",
+          "BrightLocal's Local Consumer Review Survey 2026 found that 45% of consumers now use AI tools to find local business recommendations, up from 6% a year earlier. The customers were already asking, and the assistants could describe Fixible with confidence.",
         ],
       },
       {
@@ -129,17 +156,17 @@ export const caseStudies: CaseStudy[] = [
         answer:
           "Assistants recommend businesses they can identify without guessing: what it is, where it works, what it offers, when it is open, and answers that do not contradict each other anywhere on the web.",
         body: [
-          "An AI assistant does not walk around Hamilton. It draws on what it has read and what it can look up, and it recommends the businesses it can describe accurately. A shop whose site says it is an electronics repair business in Hamilton, lists the eight areas it serves, names every repair it does, states its hours and warranty, and answers the common questions in plain language is easy to recommend. A shop with a photo carousel and a contact form is not.",
+          "An AI assistant draws on what it has read and what it can look up, and it recommends the businesses it can describe accurately. A shop whose site says it is an electronics repair business in Hamilton, lists the eight areas it serves, names every repair it does, states its hours and warranty, and answers the common questions in plain language is easy to recommend. A shop whose site is a photo carousel and a contact form is hard to recommend.",
           "The work that gets a page to rank on Google is the same work that makes it recommendable by an assistant. The difference is discipline: every fact stated explicitly, in the text and in the structured data, the same way everywhere.",
         ],
       },
       {
         heading: "What this means for your business",
         answer:
-          "If your website does not state the basics in a way a machine can read, you are invisible to the fastest-growing way people choose a local business.",
+          "If your website does not state the basics in a way a machine can read, you are hard to find in AI search, which more and more people now use to choose a local business.",
         body: [
-          "Most local business sites were built to look good to a person and say almost nothing a machine can use. That was fine when the only path to you was a Google search and a scroll. It is not fine when nearly half of consumers ask an assistant first.",
-          "This is exactly what Webline is: a website for a small business or startup with the SEO, AEO and GEO work built in, ready before you are. And once the calls come, the Growth System makes sure every one of them is answered and booked.",
+          "Most local business sites were built to look good to a person and say almost nothing a machine can use. That was enough when the only path to you was a Google search and a scroll. Now 45% of consumers also use AI tools to find local business recommendations.",
+          "This is exactly what Webline is: a website for a small business or startup with the SEO, AEO and GEO work built in, live as soon as your onboarding is finished. And once the calls come, the Growth System makes sure every one of them is answered and booked.",
         ],
       },
     ],
@@ -152,8 +179,12 @@ export const caseStudies: CaseStudy[] = [
     ],
     faqs: [
       {
+        q: "Is Fixible a Tekmadev client?",
+        a: "No. Fixible is our own repair shop. We built its website and its search work, and it runs on the same system we build for clients.",
+      },
+      {
         q: "Did Fixible run any ads?",
-        a: "No. Fixible has never run a paid ad campaign. Every call and booking it gets is organic: Google search, AI assistant recommendations, and word of mouth from customers who found it those ways.",
+        a: "No. Fixible, our own repair shop, has never run a paid ad campaign. Every call and booking it gets is organic: Google search, AI assistant recommendations, and word of mouth from customers who found it those ways.",
       },
       {
         q: "How do ChatGPT and Gemini decide which local business to recommend?",
@@ -161,28 +192,28 @@ export const caseStudies: CaseStudy[] = [
       },
       {
         q: "Is this typical? Will my business get recommended by AI too?",
-        a: "Every market and category is different, and nobody can promise a ranking or a recommendation from a system they do not control. What we can promise is the work: a site built so that search engines and AI assistants have no reason to overlook you. Fixible shows what that looks like in a competitive local category with no ad budget.",
+        a: "Every market and category is different, and nobody can promise a ranking or a recommendation from a system they do not control. What we can promise is the work: a site built so that search engines and AI assistants have no reason to overlook you. Fixible is our own shop, so we can show the whole picture. It shows what the work looks like in a competitive local category with no ad budget.",
       },
       {
         q: "What did Tekmadev do for Fixible?",
-        a: "Tekmadev built the website and did the SEO, the AEO (answer engine optimization, so its FAQ answers can be quoted directly) and the GEO (generative engine optimization, so AI assistants can identify and recommend it). No ads were involved at any point: every call Fixible gets is organic.",
+        a: "Fixible is our own repair shop. Tekmadev built the website and did the search work: SEO for Google, AEO (answer engine optimization, so its FAQ answers can be quoted directly) and GEO (generative engine optimization, so AI assistants can identify and recommend it). No ads were run at any point.",
       },
     ],
     cta: {
       heading: "Want to be the shop the assistant recommends?",
-      body: "Webline is the same build: a website with the SEO, AEO and GEO work done, ready before you are, for a fixed price. Or book the audit and we will show you exactly what your current site is telling Google and ChatGPT about you.",
+      body: "Webline is the same build: a website with the SEO, AEO and GEO work done, for one fixed price in CAD, live as soon as your onboarding is finished. Or book a 30-minute call and we will show you what your current site is telling Google and ChatGPT about you.",
       primary: { label: "See Webline", href: "/webline" },
-      secondary: { label: "Book the 30-minute audit", href: "/#book" },
+      secondary: { label: "Book a call", href: "/#book" },
     },
     card: {
-      title: "Fixible: calls every day in Hamilton, zero ad spend.",
+      title: "Fixible, our own repair shop, gets calls every day with $0 in ads.",
       blurb:
-        "A Hamilton repair shop. We built the website and the search work behind it. No ads, all organic, and customers who say ChatGPT and Gemini sent them.",
-      highlights: ["$0 ad spend", "100% organic", "Google, ChatGPT and Gemini"],
+        "Fixible is our own phone and device repair shop in Hamilton. We built the website and the search work behind it. It has never run an ad, and customers say ChatGPT and Gemini sent them.",
+      highlights: ["$0 in ads", "Google and AI search", "Our own shop"],
     },
     og: {
-      lines: ["Calls every day.", "Zero ad spend.", "Found by AI search."],
-      footer: "Fixible · Phone and device repair · Hamilton, Ontario",
+      lines: ["Fixible gets", "calls every day", "with $0 in ads."],
+      footer: "Fixible · Our own repair shop · Hamilton, Ontario",
     },
     about: {
       types: ["LocalBusiness", "ElectronicsRepair"],
@@ -191,8 +222,13 @@ export const caseStudies: CaseStudy[] = [
       locality: "Hamilton",
       region: "ON",
       country: "CA",
-      // Owner rule 2026-09-29: the site never says Fixible is ours.
-      ownedByUs: false,
+      // Fixible is our own repair shop, and the site says so plainly on every
+      // surface (spec 3.5 section 6). This reverses the earlier owner rule of
+      // 2026-09-29 that the site never says Fixible is ours. The spec allows
+      // "our own repair shop" or "owned by our founder", so it is not settled
+      // that the company owns it: keep this false (no parentOrganization in the
+      // schema) until the owner confirms company ownership (decision D6).
+      ownedByCompany: false,
     },
   },
 ];
@@ -208,11 +244,11 @@ export function publishedCaseStudies(): CaseStudy[] {
 /** The hub at /case-studies. */
 export const caseStudiesHub = {
   eyebrow: "Case studies",
-  title: "Real businesses. What we built, what happened.",
-  sub: "The numbers on the home page are the short version. These are the full stories: what the business was up against, what we built, what changed, and why. No projections, and nothing we could not show you.",
+  title: "What we built for real businesses, and what happened next.",
+  sub: "Each story says what the business was up against, what we built, what changed and why. It also says what the owner did himself and how we are related to the business. No projections, and nothing we could not show you.",
   metaTitle: "Case studies: what Tekmadev built and what happened",
   metaDescription:
-    "Full case studies from Tekmadev's client work for service businesses in Ontario: the situation, what we built, what happened and why. Real results, no projections.",
+    "Case studies from businesses Tekmadev built websites and systems for, including our own repair shop: what we built, what the owner did himself, and what happened. No projections.",
   moreHeading: "More results",
-  moreSub: "Installs where one number tells the story. Full write-ups are on the way.",
+  moreSub: "Results where one line tells the story. Each shows what we built, what the owner did and who they are to us.",
 };

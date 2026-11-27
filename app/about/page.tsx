@@ -106,7 +106,8 @@ export default function AboutPage() {
           </Block>
 
           <Block heading={about.results.heading} answer={about.results.answer}>
-            <dl className="mt-7 grid grid-cols-2 gap-px overflow-hidden rounded-2xl border border-line-strong bg-line sm:grid-cols-4">
+            {/* Two documented company facts (3.5), so two columns at every width: four columns left empty cells. */}
+            <dl className="mt-7 grid grid-cols-2 gap-px overflow-hidden rounded-2xl border border-line-strong bg-line">
               {about.results.stats.map((s) => (
                 <div key={s.label} className="flex flex-col-reverse justify-end gap-1.5 bg-surface px-5 py-5">
                   <dt className="text-xs leading-snug text-ink-4">{s.label}</dt>

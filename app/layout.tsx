@@ -48,10 +48,11 @@ export const metadata: Metadata = {
     default: `${business.name}. ${brand.slogan}`,
     template: `%s · ${business.name}`,
   },
-  description: business.description,
+  // The short line, sized for a search snippet. `business.description` is the
+  // long company description, kept for JSON-LD and llms.txt (3.5 plan, 4.1).
+  description: brand.subhead,
   applicationName: business.name,
   authors: [{ name: business.legalName, url: business.url }],
-  generator: "Next.js",
   publisher: business.legalName,
   creator: business.legalName,
   category: "Business Services",

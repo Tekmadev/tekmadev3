@@ -95,13 +95,9 @@ export function WeblineHero({
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             transition={{ duration: 0.7, delay: 0.8 }}
-            className="mt-5 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-ink-3"
+            className="mt-5 text-sm text-ink-3"
           >
-            <span>{priceLine}</span>
-            <span className="inline-flex gap-1.5">
-              <Pill>Afterpay</Pill>
-              <Pill>Klarna</Pill>
-            </span>
+            {priceLine}
           </motion.p>
 
           <motion.dl
@@ -120,12 +116,6 @@ export function WeblineHero({
         </motion.div>
       </Section>
     </div>
-  );
-}
-
-function Pill({ children }: { children: React.ReactNode }) {
-  return (
-    <span className="rounded-full border border-line-strong bg-surface px-2.5 py-0.5 text-xs font-medium text-ink-2">{children}</span>
   );
 }
 

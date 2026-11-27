@@ -19,11 +19,11 @@ export function FAQ() {
           <div className="lg:col-span-4">
             <Eyebrow>Honest answers</Eyebrow>
             <h2 className="display-xl mt-6 text-balance text-5xl sm:text-6xl">
-              The questions, <span className="gold-gradient-text">handled.</span>
+              Answers to the questions <span className="gold-gradient-text">we hear most.</span>
             </h2>
             <p className="mt-7 max-w-sm text-base leading-relaxed text-ink-2">
-              Anything not here gets answered on the audit call. No demo. No pressure. Just a
-              30-minute look at your numbers.
+              Anything not here gets answered on a 30-minute call, where we look at your numbers
+              with you.
             </p>
           </div>
 

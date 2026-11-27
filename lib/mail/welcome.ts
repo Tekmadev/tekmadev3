@@ -12,6 +12,17 @@ import { renderMail } from "@/lib/mail/layout";
 
 export type WelcomeEmail = { subject: string; html: string; tags: { name: string; value: string }[] };
 
+/**
+ * Every price a client reads says CAD (Tekmadev 3.5). Callers should format
+ * with formatMoney(cents, currency, { code: true }), which already ends in the
+ * code; a price that arrives without one ("$77") gets " CAD" added, so the
+ * email is right either way.
+ */
+function withCurrencyCode(price: string): string {
+  const text = price.trim();
+  return /\b[A-Z]{3}$/.test(text) ? text : `${text} CAD`;
+}
+
 /** Someone who signed up on their own. No plan, no payment, no checklist yet. */
 export function leadWelcomeEmail(opts: { businessName: string; firstName?: string | null }): WelcomeEmail {
   const hello = opts.firstName ? `${opts.firstName}, your` : "Your";
@@ -29,11 +40,11 @@ export function leadWelcomeEmail(opts: { businessName: string; firstName?: strin
       steps: [
         {
           title: "Tell us about your business",
-          body: "Fifteen minutes in the portal. Your services, your ideal customer, and how leads reach you today. We use it to show you exactly what a booked-call system would look like for you.",
+          body: "Fifteen minutes in the portal. Your services, your ideal customer, and how leads reach you today. We use it to show you exactly what the system would look like for your business.",
         },
         {
-          title: "Book a free 30-minute audit",
-          body: "We map your pipeline live and show you where leads are leaking. No slide deck. If the system is not a fit for you, we will say so.",
+          title: "Book a free 30-minute call",
+          body: "We look at how leads reach you today and show you where they slip away. If the system is not a fit for you, we will say so.",
         },
         {
           title: "Pick a plan when you are ready",
@@ -66,7 +77,7 @@ export function clientWelcomeEmail(opts: {
         heading: "You're in",
         paragraphs: [
           `You have been added to the ${business.name} portal for ${opts.businessName}.`,
-          "The portal is where the work happens: the onboarding checklist, the things we need from you, what we build for you to approve, and your booked calls as they come in.",
+          "The portal is where the work happens: the onboarding checklist, the things we need from you, what we build for you to approve, and your bookings as they come in.",
         ],
         cta: { label: "Open the portal", url: portalUrl("/") },
         note: "Anything unclear, reply to this email and we will walk you through it.",
@@ -100,7 +111,13 @@ export function clientWelcomeEmail(opts: {
         },
       ],
       cta: { label: "Open your onboarding", url: portalUrl("/onboarding") },
-      note: `Need us before then? Reply to this email, call ${business.phone.display}, or book time at ${portal.kickoffCalUrl}.`,
+      // The booking page's address names the tool behind it, so it sits behind
+      // the words and is never printed (3.5: no vendor in text a client reads).
+      note: [
+        `Need us before then? Reply to this email, call ${business.phone.display}, or `,
+        { text: "book your kickoff call", url: portal.kickoffCalUrl },
+        ".",
+      ],
       footerNote: `You are receiving this because you have a ${business.name} account for ${opts.businessName}.`,
     }),
   };
@@ -115,8 +132,17 @@ export function clientWelcomeEmail(opts: {
  * The steps mirror the Webline checklist in the portal. If that checklist
  * changes (onboarding_task_templates), change this with it. The care plan's
  * price and first-charge delay are passed in from the products table, never
- * written here, because both are editable in the admin. It never gives a
- * number of days to launch (config/webline-delivery.ts).
+ * written here, because both are editable in the admin.
+ *
+ * Tekmadev 3.5 wording (docs/3.5/PLAN.md 3.3 and 3.6):
+ * - It never gives a number of days to launch. The go-live line is "Live as
+ *   soon as your onboarding is finished" until the owner decides otherwise.
+ *   This reverses the earlier rule (2026-09-29) that said delivery only in
+ *   words of speed.
+ * - Webline Care is one true statement: required for as long as we host the
+ *   site, month to month, and on cancelling we move the site to hosting in
+ *   the client's name. Never "cancel anytime" beside "required".
+ * - Every price a client reads says CAD.
  */
 export function weblineWelcomeEmail(opts: {
   businessName: string;
@@ -127,6 +153,11 @@ export function weblineWelcomeEmail(opts: {
    * bought from inside the portal and is already there.
    */
   access: "invited" | "self_serve" | "signed_in";
+  /**
+   * `monthly` is the formatted price. Format it with
+   * formatMoney(cents, currency, { code: true }) so it reads "$77 CAD"; a
+   * price passed without its currency code gets " CAD" added here.
+   */
   care: { name: string; monthly: string; trialDays: number } | null;
 }): WelcomeEmail {
   const resetRoute = 'open the portal, choose "Forgot password, or never set one?" and enter this email address';
@@ -147,7 +178,7 @@ export function weblineWelcomeEmail(opts: {
       ? [
           {
             title: `Set up ${opts.care.name}`,
-            body: `This one is required. ${opts.care.name} is the hosting and maintenance that keeps your site online, secure and backed up, at ${opts.care.monthly} a month. You add a card in the portal and nothing is charged today: the first charge is ${opts.care.trialDays} days from now, and you can cancel anytime. Your site goes live once it is set up.`,
+            body: `${opts.care.name} is the hosting and maintenance that keeps your site online, secure and backed up, at ${withCurrencyCode(opts.care.monthly)} a month, starting ${opts.care.trialDays} days after you buy. You add a card in the portal and nothing is charged today. ${opts.care.name} is required for as long as we host your site. It is month to month. If you cancel, we move the site to hosting in your name when you ask. Your site goes live once it is set up.`,
           },
         ]
       : []),
@@ -161,10 +192,10 @@ export function weblineWelcomeEmail(opts: {
     subject: "Your Webline site is underway: what happens next",
     tags: [{ name: "template", value: "welcome-webline" }],
     html: renderMail({
-      preheader: "Payment received. A few things we need from you this week, and your site will be ready before you are.",
+      preheader: "Payment received. A few things we need from you this week. Your site goes live as soon as your onboarding is finished.",
       heading: opts.firstName ? `${opts.firstName}, your site is underway` : "Your site is underway",
       paragraphs: [
-        `Thank you for choosing Webline. Your payment is confirmed and the build for ${opts.businessName} has started. The plan from here is simple: you give us what we need this week, we design and build fast, and your site is ready before you are.`,
+        `Thank you for choosing Webline. Your payment is confirmed and the build for ${opts.businessName} has started. The plan from here is simple: you give us what we need this week, we design and build it, and your site goes live as soon as your onboarding is finished.`,
         "Everything below lives in your client portal, step by step, so you never have to guess what is next.",
       ],
       steps,

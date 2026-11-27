@@ -8,11 +8,18 @@ export const alt = `Webline by ${business.name}: ${webline.meta.description}`;
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
+/**
+ * The /webline share card (also the Twitter card, and the Stripe product
+ * image). The headline is read from the hero copy so the card cannot drift
+ * from the page. Prices say CAD, and the build fee is one payment.
+ */
 export default async function Image() {
   const product = await getDisplayProduct(WEBLINE_ID);
-  const price = product ? formatMoney(product.amount, product.currency) : "";
-  const installment = product ? formatMoney(product.installment, product.currency, { cents: true }) : "";
-  const monthly = product?.monthly ? formatMoney(product.monthly.amount, product.currency) : "";
+  const price = product ? formatMoney(product.amount, product.currency, { code: true }) : "";
+  const monthly = product?.monthly ? formatMoney(product.monthly.amount, product.currency, { code: true }) : "";
+  const priceText = price
+    ? `${price}, one payment.${monthly ? ` Then ${monthly} a month for hosting and care.` : ""}`
+    : "One payment, in CAD.";
 
   return new ImageResponse(
     (
@@ -54,24 +61,25 @@ export default async function Image() {
               fontWeight: 500,
             }}
           >
-            Webline · for startups
+            {webline.hero.eyebrow}
           </div>
         </div>
 
         <div style={{ display: "flex", flexDirection: "column", gap: 18 }}>
           <div style={{ fontSize: 84, fontWeight: 800, letterSpacing: -3.5, lineHeight: 0.95, display: "flex", flexDirection: "column" }}>
-            <span>A startup website</span>
-            <span>that gets found.</span>
-            <span style={{ color: theme.goldDeep }}>Ready before you are.</span>
+            {webline.hero.lines.map((line) => (
+              <span key={line}>{line}</span>
+            ))}
+            <span style={{ color: theme.goldDeep }}>{webline.hero.accent}</span>
           </div>
           <div style={{ display: "flex", fontSize: 26, color: theme.ink3, lineHeight: 1.3, maxWidth: 900 }}>
-            {`SEO, GEO, and AEO built in. ${price ? `${price} to build, or 4 × ${installment} with Afterpay or Klarna.${monthly ? ` Hosting and care ${monthly}/mo.` : ""}` : "Pay in 4 with Afterpay or Klarna."}`}
+            {`SEO, GEO, and AEO built in. ${priceText}`}
           </div>
         </div>
 
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", fontSize: 20, color: theme.ink3 }}>
           <span>{`${business.domain}/webline`}</span>
-          <span>Custom design · 5 pages · copy written for you · you own it</span>
+          <span>Custom design · 5 pages · copy written for you · you own the site</span>
         </div>
       </div>
     ),

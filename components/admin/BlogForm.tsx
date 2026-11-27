@@ -111,7 +111,7 @@ export function BlogForm({
               defaultValue={bodyMd}
               rows={20}
               className={INPUT + " font-mono text-[13px] leading-relaxed"}
-              placeholder={"## The short answer\n\nEvery missed call is a missed job. Here is how to fix it.\n\n> [!tip] Reply in under 5 minutes and you are 9x more likely to book.\n\n- Answer every call, 24/7\n- Text back instantly when you miss one"}
+              placeholder={"## The short answer\n\nEvery missed call is a missed job. Here is how to fix it.\n\n> [!tip] Reply to every new lead in under a minute, day or night.\n\n- Answer every call, 24/7\n- Text back instantly when you miss one"}
             />
             <span className="text-xs text-ink-4">
               ## Heading, - bullet, 1. numbered, &gt; quote, &gt; [!tip] callout, &gt; [!answer] Question?, | tables |, ![alt](url),

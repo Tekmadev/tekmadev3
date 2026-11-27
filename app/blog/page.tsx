@@ -12,7 +12,7 @@ export const revalidate = 300;
 
 const TITLE = "The Tekmadev growth blog";
 const DESCRIPTION =
-  "Straight, practical plays on getting more clients: answering every lead, booking more calls, following up, and using AI and automation to grow a service business. Or hand it all to us and we run it.";
+  "Straight, practical plays on getting more customers who are ready to book: answering every lead, following up, and using AI and automation to grow a business that runs on bookings. Or hand it all to us and we run it.";
 
 /**
  * An empty blog index is thin content: a title, a promise and nothing under it.
@@ -113,7 +113,7 @@ export default async function BlogIndex({
             href="/#book"
             className="inline-flex items-center gap-2 rounded-full bg-ink px-6 py-3.5 text-sm font-medium text-bg transition-colors hover:bg-ink-2"
           >
-            Or just book a call and we&apos;ll handle it
+            Book a call
             <ArrowRight className="h-4 w-4" />
           </a>
         </div>

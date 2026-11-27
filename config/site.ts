@@ -41,7 +41,8 @@ export const portal = {
   kickoffCalUrl: _calUrl,
   /**
    * Identifiers clients add when granting delegated access. Fill these in as
-   * the agency accounts exist; the portal shows them in the access steps.
+   * our business accounts exist; the portal shows them in the access steps.
+   * (The key name is historical. Tekmadev is never called an agency in copy.)
    */
   agencyAccess: {
     email: _email,
@@ -83,8 +84,12 @@ export const business = {
   legalName: "Tekmadev Innovations Inc.",
   domain: "tekmadev.com",
   url: _siteUrl,
+  /**
+   * The long company description (JSON-LD and llms.txt). The short line for a
+   * meta description is `brand.subhead`; keep the two jobs apart (3.5 plan, 4.1).
+   */
   description:
-    "Done-for-you AI and automation growth system for B2B service businesses. We install the system that fills your calendar with qualified, ready-to-buy appointments. Our guarantee: 30 qualified appointments in your first 60 days, or we keep working free until you hit it.",
+    "Tekmadev is a team of developers in Hamilton and Ottawa, Ontario. We build websites that get found on Google and AI search, and the system that answers every call and message, books the job and asks for the review. We build it, we run it, and we answer for the result.",
   foundingYear: 2019,
   email: _email,
   legalEmail: _legalEmail,
@@ -157,48 +162,66 @@ export const canadian = {
   long: `${business.legalName} is a Canadian company, 100% Canadian owned and operated. Incorporated in ${_office.province}, with its head office in ${_office.city} and its co-founders working from ${_office.city} and Ottawa. Every system we build is designed, built, and supported in Canada.`,
 };
 
+/**
+ * Positioning, written once (Tekmadev 3.5). The slogan, share-image line and
+ * default page title are `slogan`; the short meta description is `subhead`;
+ * the long company description is `business.description`.
+ *
+ * The bookings guarantee and its slogan were retired in 3.5 (2026-11-27). The
+ * earlier owner rule that the public slogan stays the guarantee line is
+ * reversed: no results guarantee goes back in here in any wording.
+ */
 export const brand = {
-  slogan: "30 Booked Appointments In 60 Days. Or You Don't Pay.",
+  slogan: "More customers who are ready to book.",
   subhead:
-    "Done-for-you AI + automation growth system. We fill your calendar with qualified appointments. Or you don't pay.",
-  audience: "B2B service businesses doing $5K to $50K/mo in revenue",
+    "Tekmadev builds websites that get found on Google and AI search, and the system that answers and books every lead. Built and run by developers since 2019.",
+  audience:
+    "Any business where a customer books a job, a visit or a consultation: home services, auto services, clinics, professional offices and others",
   keywords: [
-    "B2B lead generation",
-    "AI appointment booking",
-    "AI automation agency",
-    "appointment setting service",
-    "done-for-you growth system",
-    "performance-based agency",
-    "performance-based marketing",
-    "AI voice agent",
-    "lead conversion system",
-    "calendar booking automation",
-    "web development agency",
-    "app development agency",
-    "AI development agency",
-    "marketing automation implementation",
-    "CRM automation",
+    "website design for local businesses",
+    "local SEO",
+    "AI search optimization",
+    "AI receptionist",
     "missed call text back",
+    "online booking system",
     "lead follow-up automation",
+    "Google review requests",
+    "Google Ads management",
+    "Meta Ads management",
+    "web development",
+    "AI development",
+    "custom software development",
     "Tekmadev",
   ],
   knowsAbout: [
-    "AI appointment booking",
-    "Lead generation automation",
-    "B2B growth systems",
-    "AI voice agents",
     "Web development",
+    "Local SEO",
+    "AI search optimization (GEO and AEO)",
+    "AI receptionists",
+    "Lead response automation",
+    "Online booking",
+    "Review generation",
+    "Google Ads",
+    "Meta Ads",
+    "Custom software and AI integrations",
     "Mobile app development",
-    "AI development",
-    "Performance-based marketing",
-    "Marketing automation implementation",
-    "CRM automation",
   ],
+  /**
+   * What we put in writing: exactly three, rendered as the "What we put in
+   * writing" list. They replace the retired guarantee and stay limited to what
+   * Tekmadev controls. The real Webline terms behind the first line (one free
+   * revision round, the build fee is non-refundable once the concept is
+   * approved) live in the Terms. The third line is the fallback until the owner
+   * decides a go-live wording: no day count, no "first month free".
+   *
+   * The 30 days' notice in the second line is the growth plan term (Terms,
+   * "Term and termination"). Webline Care can be cancelled at any time with no
+   * minimum, so the line names growth plans and never reads as a Webline term.
+   */
   promises: [
-    "30 qualified appointments in your first 60 days.",
-    "If we miss it, we work for free until you hit it.",
-    "If the system stops booking, we stop billing.",
-    "Cancel any month. No long-term contract.",
+    "Webline: you approve the design concept, or you get a full refund.",
+    "Growth plans are month to month, and either side can end one with 30 days' written notice. You keep your domain, your website content, your ad accounts and your customer data.",
+    "Live as soon as your onboarding is finished.",
   ],
 };
 
@@ -261,68 +284,171 @@ export const themeDark: typeof theme = {
   signal: "#d8503f",
 };
 
-export const heroStats = [
-  { label: "Systems installed", value: "40+" },
-  { label: "Avg response time", value: "11s" },
-  { label: "Avg lift in bookings", value: "3.2×" },
+/**
+ * Company facts shown as stats (hero, client rail, /grow). Only facts from
+ * spec section 6 belong here, and each must be one the owner can defend with a
+ * document or a named person.
+ *
+ * - "built" is the only company number allowed: 20+ websites and systems built
+ *   since 2019.
+ * - "reply" is a capability (what the system does for every new lead), never a
+ *   measured average. Do not relabel it "Avg" anything.
+ * - "founded" is the founding year, with where the team works.
+ *
+ * Look a stat up by `key` with heroStat(), never by its label: labels are copy
+ * and change, and a label lookup that misses drops the figure without an error.
+ *
+ * The old aggregate stats (and the earlier note that they were confirmed as
+ * real) were removed in 3.5 because they cannot be documented. Never add one
+ * back that is not in spec section 6.
+ */
+export type HeroStatKey = "built" | "reply" | "founded";
+export type HeroStat = { key: HeroStatKey; value: string; label: string };
+
+export const heroStats: HeroStat[] = [
+  { key: "built", value: "20+", label: "Websites and systems built since 2019" },
+  { key: "reply", value: "<1 min", label: "Reply to every new lead, day or night" },
+  { key: "founded", value: "2019", label: "Founded, with a team in Hamilton and Ottawa" },
 ];
 
-export const aggregateStats = [
-  { label: "Avg lift in booked appointments", value: "3.2×" },
-  { label: "Avg lead response time", value: "11s" },
-  { label: "Clients running 12+ months", value: "94%" },
-];
+/** The stat with this key. Throws when it is missing, so a renamed or deleted key fails the build instead of dropping a figure. */
+export function heroStat(key: HeroStatKey): HeroStat {
+  const stat = heroStats.find((s) => s.key === key);
+  if (!stat) throw new Error(`config/site: no heroStats entry with key "${key}"`);
+  return stat;
+}
 
-export type ProofWin = {
-  industry: string;
-  company: string;
-  url?: string; // client site; when set, the company name links out (backlink)
-  metric: number;
-  prefix?: string;
-  suffix: string;
-  framing: string;
-  before: string;
-  after: string;
-  /** A short result fact. Never an install or delivery time: that depends on the business. */
-  note?: string;
+/**
+ * The three small facts every result must show (spec section 6). They are
+ * what makes a result honest: hiding them would make the claim misleading.
+ */
+export type ProofBasis = {
+  /** What we built, e.g. "The website and its search rankings". */
+  built: string;
+  /** What the owner did himself, e.g. "Ran his own ads". */
+  ownerDid: string;
+  /** How we know the business, e.g. "Client", "Family business", "Our own repair shop". */
+  relationship: string;
 };
 
+/**
+ * One result from spec section 6, written in words. There is no numeric
+ * metric and no computed percentage: a result is shown the way it was told,
+ * never animated or derived. No field carries a delivery time or a day count.
+ */
+export type ProofWin = {
+  /** Stable id for lookups (config/clients.ts, case studies). Never a label. */
+  id: string;
+  /** Plain words, the way a customer would say it. */
+  industry: string;
+  /** Only when section 6 gives it. */
+  location?: string;
+  company: string;
+  /** Their live website; when set, the company name links out. */
+  url?: string;
+  /** Our write-up at /case-studies, when there is one. */
+  caseStudy?: string;
+  /** The short big line on a card, in words, e.g. "50+ a week". Never a computed percentage. */
+  headline: string;
+  /** The small line under the headline that says what it counts, e.g. "Leads a week, up from 2 or 3". */
+  framing: string;
+  /** Where it started, when section 6 gives a starting point. */
+  before?: string;
+  /** Where it is now, as a full phrase. */
+  after: string;
+  /** What we built, what the owner did, and the relationship. Always shown with the result. */
+  basis: ProofBasis;
+};
+
+/**
+ * The only results the site may show (spec section 6), in this order. No other
+ * client is named. Fixible is our own repair shop, and the site says so
+ * plainly: this reverses the earlier owner rule (2026-09-29) that hid the
+ * ownership.
+ */
 export const proofWins: ProofWin[] = [
   {
-    industry: "Auto Detailing",
-    company: "Down2Detail",
-    url: "https://down2detail.ca",
-    metric: 480,
-    prefix: "+",
-    suffix: "%",
-    framing: "Monthly booked jobs",
-    before: "9 jobs / mo",
-    after: "52 jobs / mo",
-    note: "42 days from kickoff",
-  },
-  {
-    industry: "Interlock & Hardscaping",
-    company: "Stoneworks Interlock",
-    url: "https://stoneworksinterlock.com",
-    metric: 288,
-    prefix: "+",
-    suffix: "%",
-    framing: "Monthly revenue",
-    before: "$8K / mo",
-    after: "$31K / mo",
-    note: "5 months in",
-  },
-  {
-    industry: "Auto Locksmith",
+    id: "keyfoby",
+    industry: "Mobile car locksmith",
+    location: "Hamilton, Ontario",
     company: "KeyFoby",
     url: "https://keyfoby.com",
-    metric: 1100,
-    prefix: "+",
-    suffix: "%",
-    framing: "Weekly call volume",
-    before: "2 to 3 calls / wk",
-    after: "30+ calls / wk",
+    headline: "50+ a week",
+    framing: "Leads a week, up from 2 or 3",
+    before: "2 or 3 leads a week, from Facebook Marketplace",
+    after: "More than 50 leads a week",
+    basis: {
+      built: "The website and its search rankings",
+      ownerDid: "Ran his own ads",
+      relationship: "Family business",
+    },
   },
+  {
+    id: "fixible",
+    industry: "Phone and device repair",
+    location: "Hamilton, Ontario",
+    company: "Fixible",
+    url: "https://fixible.ca",
+    // Literal on purpose: config/case-studies.ts exports CASE_STUDIES_PATH, but
+    // importing it here would pull the whole case study config into every page.
+    caseStudy: "/case-studies/fixible",
+    headline: "Every day",
+    framing: "Calls, with $0 spent on ads",
+    after: "Calls every day through Google and AI search. Customers say ChatGPT and Gemini sent them.",
+    basis: {
+      built: "The website and the Google and AI search work",
+      ownerDid: "No ads, ever",
+      relationship: "Our own repair shop",
+    },
+  },
+  {
+    id: "stoneworks",
+    industry: "Interlock and hardscaping",
+    company: "Stoneworks Interlock",
+    url: "https://stoneworksinterlock.com",
+    headline: "$31K a month",
+    framing: "Revenue, up from $8K in 5 months",
+    before: "$8K a month",
+    after: "$31K a month, 5 months later",
+    basis: {
+      built: "The website",
+      ownerDid: "Ran his own ads to it",
+      relationship: "Client",
+    },
+  },
+];
+
+/**
+ * A result as one sentence, from its words: "From {before} to {after}." when
+ * there is a starting point, otherwise the `after` phrase alone. A comma goes
+ * before "to" when `before` already has one, so the sentence still reads
+ * ("From 2 or 3 leads a week, from Facebook Marketplace, to more than 50 leads
+ * a week."). The first letter of `after` is lowered to sit mid-sentence, so
+ * keep `after` from starting with a proper noun when it has a `before`. Every
+ * page that prints a result as a sentence uses this, so one result is never
+ * worded two ways.
+ */
+export function proofResultSentence(w: ProofWin): string {
+  const after = w.after.replace(/\.$/, "");
+  if (!w.before) return `${after}.`;
+  const joiner = w.before.includes(",") ? ", to " : " to ";
+  return `From ${w.before}${joiner}${after.charAt(0).toLowerCase()}${after.slice(1)}.`;
+}
+
+/** A website we built, named with no result attached. */
+export type PortfolioBuild = {
+  id: string;
+  name: string;
+  industry: string;
+  url?: string;
+};
+
+/**
+ * Builds only (spec section 6): a name, an industry and the live site. Never a
+ * number or a result claim here. Dessert Shot joins in Phase 3.
+ */
+export const portfolioBuilds: PortfolioBuild[] = [
+  { id: "down2detail", name: "Down2Detail", industry: "Auto detailing", url: "https://down2detail.ca" },
 ];
 
 export type SystemStep = {
@@ -333,78 +459,78 @@ export type SystemStep = {
   spec: string;
 };
 
+/**
+ * The loop: Found, Answered, Booked, Reviewed. More reviews lift the ranking,
+ * which feeds step one. Read by the homepage system section, the HowTo JSON-LD
+ * and llms.txt. "Under a minute" and "day or night" are capabilities, never
+ * written as a measured average.
+ */
 export const systemSteps: SystemStep[] = [
   {
     n: "01",
-    label: "Diagnose",
-    title: "We audit your pipeline live.",
-    body: "A 30-minute call where we map every leak: missed calls, slow replies, dead follow-ups. If we can't 10x your conversion, we say so.",
-    spec: "30 minutes",
+    label: "Found",
+    title: "Customers find you on Google and in AI search.",
+    body: "We build your website and keep it ranking on Google and in AI search like ChatGPT and Gemini, so people who need you find you first.",
+    spec: "Website and search",
   },
   {
     n: "02",
-    label: "Build",
-    title: "We build the system in our lab.",
-    body: "AI voice agent trained on your offer. 12-touch follow-up written for your industry. CRM wired to your existing tools.",
-    spec: "Custom to your business",
+    label: "Answered",
+    title: "Every call and message gets a reply.",
+    body: "New leads get a reply in under a minute, day or night. An AI receptionist answers when you can't, and a missed call gets a text back.",
+    spec: "Under a minute",
   },
   {
     n: "03",
-    label: "Install",
-    title: "Phones forward. System goes live.",
-    body: "Calls answered 24/7. Leads replied in 11 seconds. Appointments hitting your calendar from day one.",
-    spec: "Live 24/7",
+    label: "Booked",
+    title: "The job lands on your calendar.",
+    body: "The customer picks a time that works. Follow-up keeps going until they book or say no, so nobody falls through.",
+    spec: "Calendar and follow-up",
   },
   {
     n: "04",
-    label: "Scale",
-    title: "We tune. Your calendar fills.",
-    body: "Daily monitoring. Weekly optimization. Goal: 30 qualified appointments a month on autopilot.",
-    spec: "Ongoing",
+    label: "Reviewed",
+    title: "Every customer is asked for a review.",
+    body: "After the job, every customer gets a review request. More reviews lift your ranking, which brings in the next customer.",
+    spec: "Review requests",
   },
 ];
 
-export const whatItIs = {
-  isNot: [
-    "A website agency",
-    "A retainer-based shop",
-    "An hourly freelancer",
-    "A tool vendor",
-  ],
-  isYes: [
-    "A done-for-you booking system",
-    "Tied to outcomes, not activity",
-    "Built around your business, owned by you",
-    "One team, one dashboard, one number",
-  ],
-};
-
 export type FAQ = { q: string; a: string };
 
+/**
+ * The homepage FAQ, also the FAQPage JSON-LD and llms.txt. The ownership
+ * answer must match the Terms: the client owns the domain, website content,
+ * ad accounts and customer data; the automation and AI setup is ours.
+ */
 export const faqs: FAQ[] = [
   {
-    q: "What does “30 booked appointments in 60 days or you don’t pay” actually mean?",
-    a: "Exactly what it says. We build and install the system, then go to work filling your calendar. If you don’t have 30 qualified appointments on your calendar within 60 days of go-live, we keep working for free and pause your monthly billing until you do. A sales call, a quote, a site visit, a consult: if it is a real prospect who booked through the system we built, it counts. You keep everything we’ve built either way. “Qualified” is defined together upfront. The guarantee comes with Grow and Let’s Talk at standard pricing: any discount on the setup or monthly fee, from a coupon, a deal link or a promotion, means the plan runs without it.",
+    q: "What does Tekmadev do?",
+    a: "We bring you customers who are ready to book. We build your website so it gets found on Google and in AI search, answer every call and message in under a minute, put the job on your calendar, and ask every customer for a review after the job. Developers build it, run it and answer for the result.",
   },
   {
-    q: "How is this different from an agency?",
-    a: "An agency sells you ads, content, and reports. A freelancer sells you hours. We sell you booked appointments. Different unit of value, different incentive. We only make money when your calendar fills.",
+    q: "Who is it for?",
+    a: "Any business where a customer books a job, a visit or a consultation: home services, auto services, clinics, professional offices and others. If your customers book time with you, the system fits.",
   },
   {
-    q: "What if I don’t have enough leads coming in yet?",
-    a: "We add the lead engine. AI-qualified landing page, ad funnel, and outbound automation feed the system from day one. We don’t install on top of nothing.",
+    q: "Do you guarantee results?",
+    a: "We do not promise a number of customers, because your market, your offer and your prices decide that as much as we do. What we put in writing: Webline comes with a design approval or a full refund, every plan is month to month, and you keep your domain, your website content, your ad accounts and your customer data.",
   },
   {
-    q: "How long until the system is live?",
-    a: "It depends on your business: how many locations you run, the tools you already use, and your industry. We move fast, you see every step in your portal, and we walk you through what your build involves on the audit call.",
+    q: "How long until it is live?",
+    a: "Live as soon as your onboarding is finished. How long onboarding takes depends on your business and the tools you already use, and you can follow every step in your client portal.",
   },
   {
-    q: "Who runs the system after install?",
-    a: "We do. This is done-for-you, not done-with-you. We monitor the dashboard daily, tune scripts weekly, report monthly. You show up to the appointments.",
+    q: "Who runs the system after it is built?",
+    a: "We do. The same developers who build it keep it running, tune it and answer for the result. You see every lead and every booking in your portal.",
   },
   {
-    q: "What’s the tech stack, and do I own it?",
-    a: "We build on a proprietary growth stack: a custom AI voice agent layer, our automation and CRM engine, Next.js funnels, and integrations to your existing tools. You own the stack. If you ever leave, the system stays with you.",
+    q: "Do I own what you build?",
+    a: "You own your domain, your website content, your ad accounts and all of your customer data. The automation and AI setup is ours, and it runs for as long as you are a client. If you leave, we export your data to you on request.",
+  },
+  {
+    q: "What if I don’t get enough leads yet?",
+    a: "Then we start with getting found: a website that ranks on Google and shows up in AI search. Our Grow plan adds Google and Meta ads, built and run by us, with the ad spend paid by you directly to Google and Meta.",
   },
 ];
 
@@ -414,9 +540,9 @@ export type TrustSignal = {
 };
 
 export const trustSignals: TrustSignal[] = [
-  { iconName: "Clock", text: "30 minutes · zero pressure" },
-  { iconName: "ShieldCheck", text: "No retainer until appointments book" },
-  { iconName: "Zap", text: "Done for you, start to finish" },
+  { iconName: "Clock", text: "A 30-minute call, no pressure" },
+  { iconName: "ShieldCheck", text: "Month to month. You keep your domain, content and data." },
+  { iconName: "Zap", text: "Built and run by developers" },
 ];
 
 /**
@@ -433,8 +559,14 @@ export const trustSignals: TrustSignal[] = [
  * an href to make it live.
  *
  * Note on the Growth System: it points at the public offer section, never at
- * /start. Prices stay private and quoted on a qualification call, so /start
- * is noindex and must not be linked from anywhere public.
+ * /start. Prices stay private and are quoted on a call, so /start is noindex
+ * and must not be linked from anywhere public.
+ *
+ * Blurbs follow the 3.5 rules: no results guarantee, no payment plan, no
+ * delivery time. Webline is one payment, in full. The earlier owner rules that
+ * made a payment plan the Webline closer (2026-09-12) and gave it a delivery
+ * line (2026-09-29) are reversed: the go-live wording is "Live as soon as your
+ * onboarding is finished".
  */
 export type NavProduct = {
   name: string;
@@ -457,14 +589,13 @@ export const productNav: { label: string; blurb: string; items: NavProduct[] } =
         name: "Growth System",
         href: "/#pricing",
         blurb:
-          "The full engine. Every call answered, every lead chased, 30 booked appointments in 60 days or you don't pay.",
+          "Your website, every reply, every booking and every review, built and run for you.",
         badge: "Flagship",
       },
       {
         name: "Webline",
         href: "/webline",
-        blurb:
-          "A startup website that ranks on Google and gets cited by AI. Ready before you are, pay in 4 if you want.",
+        blurb: "A website that gets found on Google and in AI search.",
         badge: "New",
       },
       { name: "Callline", badge: "Coming soon", hidden: true },
@@ -529,7 +660,7 @@ export const footerColumns = [
       { label: "Proof", href: "/#proof" },
       { label: "Case studies", href: "/case-studies" },
       { label: "Pricing", href: "/#pricing" },
-      { label: "Webline for startups", href: "/webline" },
+      { label: "Webline", href: "/webline" },
       { label: "Free tools", href: "/tools" },
       { label: "Guides", href: "/guides" },
       { label: "Blog", href: "/blog" },
@@ -560,16 +691,15 @@ export const footerColumns = [
 export const footerCopy = {
   /** What Tekmadev does, in three words, under the footer logo. */
   pillars: ["Technology", "Marketing", "Development"],
-  tagline:
-    "We install the system that fills your calendar. 30 qualified appointments in 60 days, or we work free until you hit it.",
-  signoff: "Built · Installed · Running",
+  tagline: "We bring you customers who are ready to book. Built and run by developers since 2019.",
+  signoff: "We build it, we run it, and we answer for the result.",
 };
 
 export const newsletterCopy = {
   eyebrow: "The Growth Memo",
   title: "The plays that fill calendars, in your inbox.",
   blurb:
-    "One or two emails a month on AI, automation, and the exact system we use to book 30 qualified appointments in 60 days. No fluff. Unsubscribe anytime.",
+    "One or two emails a month on getting found, replying fast and booking more of the customers you already get. No fluff. Unsubscribe anytime.",
   cta: "Subscribe",
   placeholder: "you@company.com",
   disclaimer:

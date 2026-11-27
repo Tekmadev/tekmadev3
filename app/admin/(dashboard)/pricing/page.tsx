@@ -64,9 +64,9 @@ export default async function PricingAdmin({
       <div className="mt-4 flex flex-col gap-2">
         <h2 className="font-display text-lg font-bold text-ink">Products</h2>
         <p className="text-sm text-ink-3">
-          A one-time fee at checkout, where buyers can split it with Afterpay, Klarna, or Affirm, plus the monthly care
-          plan they add in their portal afterwards (a card on file, first charge after the delay you set). Saving a new
-          amount creates a new Stripe price and archives the old one. Existing care plans keep their current price.
+          A one-time fee, paid in full by card at checkout, plus the monthly care plan the buyer adds in their portal
+          afterwards (a card on file, first charge after the delay you set). Saving a new amount creates a new Stripe
+          price and archives the old one. Existing care plans keep their current price.
         </p>
       </div>
 
@@ -128,7 +128,10 @@ function ProductForm({ product, canEdit }: { product: ProductRow; canEdit: boole
         {care && (
           <div className="mt-5 border-t border-line pt-5">
             <p className="text-sm font-medium text-ink">{care.name}</p>
-            <p className="mt-1 text-xs text-ink-4">Required with every {product.name}. Cancel anytime.</p>
+            <p className="mt-1 text-xs text-ink-4">
+              Required for as long as we host the site. Month to month. If the client cancels, we move the site to
+              hosting in their name when they ask.
+            </p>
             <div className="mt-3 grid grid-cols-2 gap-4">
               <label className="flex flex-col gap-1.5 text-sm text-ink-2">
                 Monthly ({currency})

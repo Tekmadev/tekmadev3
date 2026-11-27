@@ -6,7 +6,9 @@ import { cn } from "@/lib/cn";
 import type { Client, ClientMark } from "@/config/clients";
 
 /**
- * The client rail. Not a marquee.
+ * The businesses rail: businesses we built for, each with one hand-written
+ * line from config/clients.ts. Never called a client rail on the page, because
+ * Fixible is our own repair shop. Not a marquee.
  *
  * A marquee streams logos at a constant speed, so nothing on it can be read,
  * and a row of small-business logos means little to a stranger. This rail
@@ -304,35 +306,33 @@ export function ClientRail({ clients, title }: { clients: Client[]; title: strin
         <Viewfinder key={s.landed} lock={s.landed > 0 && !still} />
       </div>
 
-      <div className="mt-4 flex min-h-[5.5rem] items-start justify-center sm:mt-5 sm:min-h-8">
+      {/*
+        The result lines are full sentences with the relationship in them (up to
+        about 110 characters), so the caption stacks at every width and the box
+        keeps room for the longest one: three lines on a phone, two from sm.
+        The controls under it then hold still as the businesses change.
+      */}
+      <div className="mt-4 flex min-h-[7rem] items-start justify-center sm:mt-5 sm:min-h-[5.5rem]">
         <p
           key={s.landed}
           className={cn(
-            "flex max-w-full flex-col items-center gap-1.5 text-center transition-opacity duration-150 sm:flex-row sm:flex-wrap sm:justify-center sm:gap-x-3 sm:gap-y-1",
+            "flex max-w-full flex-col items-center gap-1.5 text-center transition-opacity duration-150",
             s.gliding && !still ? "opacity-0" : "opacity-100",
             s.landed > 0 && !still && "animate-[rail-caption_360ms_ease-out]",
           )}
         >
           <span className="font-mono text-[11px] uppercase tracking-[0.18em] text-ink-4">{shown.industry}</span>
-          <span aria-hidden className="hidden text-ink-5 sm:inline">
-            ·
-          </span>
-          <span className="text-sm text-ink-2">{shown.result}</span>
+          <span className="max-w-2xl text-balance text-sm text-ink-2">{shown.result}</span>
           {link && (
-            <>
-              <span aria-hidden className="hidden text-ink-5 sm:inline">
-                ·
-              </span>
-              <a
-                href={link}
-                {...(shown.caseStudy ? {} : { target: "_blank", rel: "noopener" })}
-                aria-label={shown.caseStudy ? `Read the ${shown.name} case study` : `Visit ${shown.name}'s website`}
-                className="inline-flex items-center gap-1 font-mono text-[11px] uppercase tracking-[0.18em] text-gold underline decoration-gold/30 underline-offset-4 transition-colors hover:decoration-gold"
-              >
-                {shown.caseStudy ? "Case study" : hostOf(link)}
-                <ArrowUpRight aria-hidden className="h-3 w-3" />
-              </a>
-            </>
+            <a
+              href={link}
+              {...(shown.caseStudy ? {} : { target: "_blank", rel: "noopener" })}
+              aria-label={shown.caseStudy ? `Read the ${shown.name} case study` : `Visit ${shown.name}'s website`}
+              className="inline-flex items-center gap-1 font-mono text-[11px] uppercase tracking-[0.18em] text-gold underline decoration-gold/30 underline-offset-4 transition-colors hover:decoration-gold"
+            >
+              {shown.caseStudy ? "Case study" : hostOf(link)}
+              <ArrowUpRight aria-hidden className="h-3 w-3" />
+            </a>
           )}
         </p>
       </div>
@@ -348,7 +348,7 @@ export function ClientRail({ clients, title }: { clients: Client[]; title: strin
       <ul className="sr-only">
         {clients.map((c) => (
           <li key={c.id}>
-            {c.name}, {c.industry}: {c.result.replace("→", "to")}.
+            {c.name}, {c.industry}: {c.result.endsWith(".") ? c.result : `${c.result}.`}
           </li>
         ))}
       </ul>

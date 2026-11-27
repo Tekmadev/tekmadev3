@@ -5,7 +5,7 @@ import type { NextConfig } from "next";
  *  - Cal.com (booking embed: script + iframe + API)
  *  - PostHog (cookieless analytics: assets + ingest, US + EU hosts)
  *  - Vercel Analytics (same-origin /_vercel/insights + vitals host)
- *  - Stripe (checkout: js + iframe + form post) — preloaded for the pricing flow
+ *  - Stripe (checkout: js + iframe + form post), preloaded for the pricing flow
  *  - Meta Pixel (script from connect.facebook.net; events to www.facebook.com by
  *    image, fetch, or a form posted into a hidden iframe, so it needs img-src,
  *    connect-src, frame-src and form-action).

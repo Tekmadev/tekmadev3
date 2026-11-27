@@ -44,8 +44,9 @@ const FINAL: OrderStatus[] = ["refunded", "partially_refunded", "disputed"];
 /**
  * One-time purchase (Checkout in `payment` mode): record the order, then, once
  * paid, provision the portal account. Idempotent on the session id. The
- * payment method (card / Klarna / Afterpay / Affirm) is read off the charge so
- * the buy-now-pay-later share is visible in the admin.
+ * payment method type is read off the charge, so every order records how it
+ * was paid. Checkout is card only since Tekmadev 3.5 (lib/checkout.ts), so an
+ * order paid any other way predates it; the record stays as Stripe reported it.
  */
 async function handleOrderSession(stripe: Stripe, s: Stripe.Checkout.Session, status: OrderStatus) {
   const productId = typeof s.metadata?.product === "string" ? s.metadata.product : null;
@@ -280,9 +281,11 @@ async function handleCareSession(stripe: Stripe, s: Stripe.Checkout.Session) {
     client_id: client.id,
     template_key: "care_started",
     subject: `${planName} is set up`,
+    // One true statement about the care plan (Tekmadev 3.5): month to month,
+    // managed from Billing. Never a bare "cancel anytime".
     body: firstChargeText
-      ? `Thanks. Nothing was charged today. Your first monthly charge is on ${firstChargeText}, and you can cancel anytime from Billing.`
-      : "Thanks. Your plan is active, and you can cancel anytime from Billing.",
+      ? `Thanks. Nothing was charged today. Your first monthly charge is on ${firstChargeText}. The plan is month to month, and you manage it from Billing.`
+      : "Thanks. Your plan is active. It is month to month, and you manage it from Billing.",
     action_url: "/billing",
   });
 }
@@ -614,8 +617,9 @@ export async function POST(req: NextRequest) {
       }
 
       if (s.mode === "payment") {
-        // Card and BNPL payments confirm synchronously; a still-processing
-        // method leaves the order pending until async_payment_succeeded.
+        // Card payments confirm synchronously (checkout is card only); a
+        // still-processing payment leaves the order pending until
+        // async_payment_succeeded.
         await handleOrderSession(stripe, s, s.payment_status === "paid" ? "paid" : "pending");
         return NextResponse.json({ received: true });
       }
@@ -785,8 +789,15 @@ export async function POST(req: NextRequest) {
               client_id: client.id,
               template_key: scheduled ? "subscription_cancel_scheduled" : "subscription_renewed",
               subject: scheduled ? `${label} cancels${endsText ? ` on ${endsText}` : ""}` : `${label} renewed`,
+              // A cancelled care plan ends hosting, so the client is told how to
+              // keep the site: the Terms (Webline Care) move it to hosting in
+              // their name on request within 30 days after the final period.
               body: scheduled
-                ? `Nothing more will be charged. ${label} runs until ${endsText ?? "the end of the period you have paid for"}, and you can renew it from Billing before then if you change your mind.`
+                ? `Nothing more will be charged. ${label} runs until ${endsText ?? "the end of the period you have paid for"}, and you can renew it from Billing before then if you change your mind.${
+                    care.kind === "care"
+                      ? " To move your site to hosting in your name, ask us within 30 days after that date."
+                      : ""
+                  }`
                 : `${label} will renew as normal. Thanks for staying.`,
               action_url: "/billing",
             });

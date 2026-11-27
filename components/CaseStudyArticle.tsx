@@ -1,7 +1,32 @@
 import Link from "next/link";
 import { ArrowRight, ArrowUpRight } from "lucide-react";
-import { business } from "@/config/site";
-import { CASE_STUDIES_PATH, publishedCaseStudies, type CaseStudy } from "@/config/case-studies";
+import { business, type ProofBasis } from "@/config/site";
+import {
+  CASE_STUDIES_PATH,
+  PROOF_BASIS_FIELDS,
+  publishedCaseStudies,
+  type CaseStudy,
+  type CaseStudyFact,
+} from "@/config/case-studies";
+
+/**
+ * The three small facts (what we built, what the owner did, the relationship)
+ * as a compact list, for places that show a result in a line or a card: the
+ * hub rows and the "More results" list. Spec section 6 says every result shows
+ * them, so render this wherever a result appears without its full study.
+ */
+export function ProofBasisFacts({ basis, className = "" }: { basis: ProofBasis; className?: string }) {
+  return (
+    <dl className={`grid gap-x-6 gap-y-2 sm:grid-cols-3 ${className}`}>
+      {PROOF_BASIS_FIELDS.map((f) => (
+        <div key={f.key}>
+          <dt className="text-xs uppercase tracking-wide text-ink-4">{f.label}</dt>
+          <dd className="mt-0.5 text-sm leading-snug text-ink-2">{basis[f.key]}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
 
 function longDate(iso: string): string {
   return new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-CA", {
@@ -14,6 +39,12 @@ function longDate(iso: string): string {
 
 export function CaseStudyArticle({ study }: { study: CaseStudy }) {
   const others = publishedCaseStudies().filter((c) => c.slug !== study.slug);
+  // The three small facts lead the facts grid, so they are on the first screen
+  // of every study, never in a footnote.
+  const facts: CaseStudyFact[] = [
+    ...PROOF_BASIS_FIELDS.map((f) => ({ label: f.label, value: study.basis[f.key] })),
+    ...study.facts,
+  ];
 
   return (
     <article className="mx-auto w-full max-w-3xl px-5 pt-32 pb-24 sm:px-8 sm:pt-40">
@@ -44,12 +75,11 @@ export function CaseStudyArticle({ study }: { study: CaseStudy }) {
         <p className="mt-6 text-sm text-ink-4">
           By {business.privacyOfficer.name}, Founder · {longDate(study.datePublished)}
         </p>
-        {study.disclosure && <p className="mt-3 text-sm leading-relaxed text-ink-4">{study.disclosure}</p>}
       </header>
 
-      {/* The facts, scannable before the story */}
+      {/* The facts, scannable before the story: the three small facts first */}
       <dl className="mt-12 grid grid-cols-2 gap-px overflow-hidden rounded-2xl border border-line bg-line sm:grid-cols-3">
-        {study.facts.map((f) => (
+        {facts.map((f) => (
           <div key={f.label} className="bg-surface px-5 py-4">
             <dt className="eyebrow">{f.label}</dt>
             <dd className="mt-1.5 text-base font-semibold text-ink">

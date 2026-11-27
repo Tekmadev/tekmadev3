@@ -6,7 +6,7 @@ import { JsonLd } from "@/components/JsonLd";
 import { WeblineHero } from "@/components/webline/Hero";
 import { CheckoutNotice } from "@/components/webline/CheckoutNotice";
 import { StickyBar } from "@/components/webline/StickyBar";
-import { Bnpl, Bonuses, Care, Compare, Faq, FinalCta, Fit, Guarantee, Problem, Process, Proof, Stack } from "@/components/webline/Sections";
+import { Bonuses, Care, Compare, Faq, FinalCta, Fit, Guarantee, Problem, Process, Proof, Stack } from "@/components/webline/Sections";
 import { fillWebline, webline, WEBLINE_ID, type WeblineMoney } from "@/config/webline";
 import { business } from "@/config/site";
 import { getDisplayProduct } from "@/lib/products-data";
@@ -32,9 +32,6 @@ export const metadata: Metadata = {
     "SEO website for startups",
     "GEO AEO website",
     "AI search optimized website",
-    "pay in 4 website design",
-    "Afterpay website design",
-    "Klarna website design",
     "Webline",
     "Tekmadev",
   ],
@@ -57,11 +54,11 @@ export default async function WeblinePage() {
   const product = await getDisplayProduct(WEBLINE_ID);
   if (!product) notFound();
 
+  // Every printed price says CAD: formatted with the currency code ("$997 CAD").
   const money: WeblineMoney = {
-    price: formatMoney(product.amount, product.currency),
-    installment: formatMoney(product.installment, product.currency, { cents: true }),
+    price: formatMoney(product.amount, product.currency, { code: true }),
     currency: product.currency,
-    monthly: product.monthly ? formatMoney(product.monthly.amount, product.currency) : null,
+    monthly: product.monthly ? formatMoney(product.monthly.amount, product.currency, { code: true }) : null,
     trialDays: product.monthly?.trialDays ?? 30,
   };
   const buy = { productId: product.id, purchasable: product.purchasable };
@@ -100,14 +97,13 @@ export default async function WeblinePage() {
       <Proof />
       <Compare money={money} />
       <Guarantee />
-      <Bnpl money={money} buy={buy} />
       <Fit />
       <Faq money={money} />
       <FinalCta money={money} buy={buy} />
       <Footer />
       {/* Room for the sticky buy bar on phones and tablets. */}
       <div aria-hidden className="h-20 lg:hidden" />
-      <StickyBar productId={product.id} purchasable={product.purchasable} price={money.price} installment={money.installment} monthly={money.monthly} />
+      <StickyBar productId={product.id} purchasable={product.purchasable} price={money.price} monthly={money.monthly} />
     </main>
   );
 }

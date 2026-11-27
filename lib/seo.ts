@@ -51,7 +51,7 @@ export const organizationJsonLd = {
   description: SITE_DESCRIPTION,
   foundingDate: String(business.foundingYear),
   // Canadian owned and operated. Stated as an entity fact, not only an
-  // address, so answer engines can resolve "Canadian agency" queries to us.
+  // address, so answer engines can tie Canadian-company queries to us.
   foundingLocation: {
     "@type": "Place",
     name: `${business.registeredOffice.city}, ${business.registeredOffice.province}, ${business.registeredOffice.country}`,
@@ -95,14 +95,24 @@ export const websiteJsonLd = {
   inLanguage: "en-US",
 };
 
+/**
+ * The homepage Service: the loop (Found, Answered, Booked, Reviewed) as one
+ * system, with its parts as an OfferCatalog of unpriced offers. No price here:
+ * the growth plans are priced on a call and /start stays private.
+ *
+ * "Under a minute" is what the system does for every new lead (a capability),
+ * never a measured average. Tekmadev 3.5 retired the bookings guarantee and its
+ * homepage Offer markup (the old offerJsonLd); no results guarantee goes back
+ * into this file in any wording.
+ */
 export const serviceJsonLd = {
   "@context": "https://schema.org",
   "@type": "Service",
   "@id": `${SITE_URL}#service`,
-  serviceType: "AI Appointment Conversion System",
+  serviceType: "Website design, AI search optimization and lead response system",
   name: `${SITE_NAME} Growth System`,
   description:
-    "Done-for-you AI and automation system that answers every call 24/7, replies to leads in 11 seconds, runs 12-touch follow-up sequences, and books qualified appointments directly onto your calendar.",
+    "A website that gets found on Google and in AI search, and a system that answers every call and message around the clock, replies to new leads in under a minute, follows up until they book, puts the job on your calendar, and asks every customer for a review after the job.",
   provider: { "@id": `${SITE_URL}#organization` },
   areaServed: areaServedSchema,
   audience: {
@@ -113,35 +123,18 @@ export const serviceJsonLd = {
     "@type": "OfferCatalog",
     name: `${SITE_NAME} Growth System components`,
     itemListElement: [
-      { "@type": "Offer", itemOffered: { "@type": "Service", name: "24/7 AI voice agent" } },
-      { "@type": "Offer", itemOffered: { "@type": "Service", name: "Instant lead reply (SMS + email)" } },
-      { "@type": "Offer", itemOffered: { "@type": "Service", name: "12-touch automated follow-up" } },
-      { "@type": "Offer", itemOffered: { "@type": "Service", name: "Unified CRM + dashboard" } },
-      { "@type": "Offer", itemOffered: { "@type": "Service", name: "Lead engine (web + AI funnel)" } },
-      { "@type": "Offer", itemOffered: { "@type": "Service", name: "Live ops and optimization" } },
+      { "@type": "Offer", itemOffered: { "@type": "Service", name: "Website and search: found on Google and in AI search" } },
+      { "@type": "Offer", itemOffered: { "@type": "Service", name: "AI receptionist and a reply to every new lead in under a minute" } },
+      { "@type": "Offer", itemOffered: { "@type": "Service", name: "Online booking and automated follow-up" } },
+      { "@type": "Offer", itemOffered: { "@type": "Service", name: "Review requests after every job" } },
+      { "@type": "Offer", itemOffered: { "@type": "Service", name: "Google and Meta ads built and run for you, with the ad spend paid by you directly to Google and Meta" } },
     ],
   },
-  // No aggregateRating here, on purpose. This used to claim 4.9 stars from 40
+  // No rating markup here, on purpose. This used to claim a star rating from
   // reviews that do not exist anywhere. Google requires review markup to match
   // reviews a visitor can read on the page, ignores self-serving ratings on a
   // business's own site, and can issue a manual action for invented ones. Add
-  // it back only with real, visible, attributable reviews behind it.
-};
-
-export const offerJsonLd = {
-  "@context": "https://schema.org",
-  "@type": "Offer",
-  "@id": `${SITE_URL}#offer`,
-  name: "30 Bookings in 60 Days Guarantee",
-  // Says which plans carry the guarantee, because the page does: Convert has
-  // none. No validFrom: the old one was derived from the founding year, years
-  // before this offer existed, and an invented date is worse than no date.
-  description:
-    "On the Grow plan and above: if we don't deliver 30 qualified bookings in your first 60 days, we keep working at no additional charge and pause monthly billing until we do. The entry plan, Convert, does not carry the guarantee. Pricing is quoted on a qualification call.",
-  itemOffered: { "@id": `${SITE_URL}#service` },
-  availability: "https://schema.org/InStock",
-  eligibleRegion: areaServedSchema,
-  seller: { "@id": `${SITE_URL}#organization` },
+  // a rating only with real, visible, attributable reviews behind it.
 };
 
 /**
@@ -208,12 +201,9 @@ export function productJsonLd(p: {
       itemCondition: "https://schema.org/NewCondition",
       eligibleRegion: areaServedSchema,
       seller: { "@id": `${SITE_URL}#organization` },
-      acceptedPaymentMethod: [
-        { "@type": "PaymentMethod", name: "Credit card" },
-        { "@type": "PaymentMethod", name: "Afterpay (pay in 4)" },
-        { "@type": "PaymentMethod", name: "Klarna (pay in 4)" },
-        { "@type": "PaymentMethod", name: "Affirm" },
-      ],
+      // Card only, the same as checkout. Webline is one payment, in full: no
+      // payment plan is ever listed here (Tekmadev 3.5).
+      acceptedPaymentMethod: [{ "@type": "PaymentMethod", name: "Credit card" }],
     },
   };
 }
@@ -231,12 +221,13 @@ export const faqJsonLd = {
   })),
 };
 
+/** The loop from config/site.ts (Found, Answered, Booked, Reviewed), as the homepage shows it. */
 export const howToJsonLd = {
   "@context": "https://schema.org",
   "@type": "HowTo",
-  name: `How ${SITE_NAME} installs the Growth System`,
+  name: `How ${SITE_NAME} turns a search into a booked customer`,
   description:
-    "The Tekmadev process for installing a complete AI appointment conversion and lead automation system: audit, build, install, scale.",
+    "Customers find the business on Google and in AI search, every call and message gets a reply, the job lands on the calendar, and every customer is asked for a review. More reviews lift the ranking, which brings in the next customer.",
   step: systemSteps.map((s, i) => ({
     "@type": "HowToStep",
     position: i + 1,
@@ -283,10 +274,13 @@ export function guideArticleJsonLd(guide: Guide, path: string) {
 // ---- Case study schema ----
 
 /**
- * An Article about the client (a LocalBusiness with its own url and city), by
- * the founder, published by us. The share image is the route's own
- * opengraph-image, and each cited survey is listed as a citation so the
- * numbers in the text have a visible origin.
+ * An Article about the business (a LocalBusiness with its own url and city), by
+ * the founder, published by us. When the company itself owns the business
+ * (`ownedByCompany`) it carries parentOrganization so no engine has to infer
+ * it. Fixible, our own repair shop, does not carry it until the owner confirms
+ * that the company, not the founder, owns it (decision D6). The share image is the route's own opengraph-image, and each
+ * cited survey is listed as a citation so the numbers in the text have a
+ * visible origin.
  */
 export function caseStudyJsonLd(study: CaseStudy, path: string) {
   return {
@@ -307,8 +301,8 @@ export function caseStudyJsonLd(study: CaseStudy, path: string) {
         addressRegion: study.about.region,
         addressCountry: study.about.country,
       },
-      // A business of ours is said to be ours, so no engine has to infer it.
-      ...(study.about.ownedByUs ? { parentOrganization: { "@id": `${SITE_URL}#organization` } } : {}),
+      // A business the company owns is said to be ours, so no engine has to infer it.
+      ...(study.about.ownedByCompany ? { parentOrganization: { "@id": `${SITE_URL}#organization` } } : {}),
     },
     mentions: { "@id": `${SITE_URL}#service` },
     author: { "@id": `${SITE_URL}#founder` },

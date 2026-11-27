@@ -1,4 +1,4 @@
-import { business, canadian } from "@/config/site";
+import { brand, business, canadian, heroStat } from "@/config/site";
 
 /**
  * The About page. Two readers at once: a business owner deciding whether to
@@ -6,36 +6,45 @@ import { business, canadian } from "@/config/site";
  *
  * So it is written answer-first under question-shaped headings (the form AI
  * engines quote), it states the entity facts plainly and identically to the
- * rest of the site, and it makes the case the way Alex Hormozi would: name the
- * real problem, own the outcome, put our fee at risk, show proof we control.
+ * rest of the site, and it makes the case plainly: name the real problem, say
+ * who answers for the result, and show only proof we can document.
  *
- * One hard rule: nothing here that we cannot stand behind. No review ratings:
- * an invented 4.9 star rating was removed from the site on 2026-09-19 and
- * nothing like it comes back. The aggregate numbers in `results` (40+ systems,
- * 3.2x, 11 seconds, 94%) and the 2019 founding year were confirmed as real by
- * the owner on 2026-09-20; they are stated as averages, never as a promise.
- * Fixible stays as the proof we can vouch for. Owner rule 2026-09-29: the
- * site shows that we grew Fixible and never says that it is ours.
+ * One hard rule: nothing here that we cannot stand behind. Only the claims in
+ * section 6 of the 3.5 spec appear as facts. No review ratings: an invented
+ * 4.9 star rating was removed from the site on 2026-09-19 and nothing like it
+ * comes back.
+ *
+ * Tekmadev 3.5 (2026-11-27) reverses two earlier notes that lived here:
+ * - The aggregate stats this file once printed were never confirmed with a
+ *   document, so the note that recorded them as confirmed (2026-09-20) was
+ *   wrong. They are removed. The only company numbers are the founding year
+ *   2019 and "20+ websites and systems built since 2019", read from
+ *   config/site.ts by key.
+ * - The owner rule of 2026-09-29 that the site never says Fixible is ours is
+ *   reversed. Fixible is named plainly as our own repair shop.
+ * The bookings guarantee is retired, so nothing here promises a number.
+ * Phase 4 rewrites this page in full; Phase 1 only removed what was false.
  */
 
 export const ABOUT_PATH = "/about";
 
+const built = heroStat("built");
+
 export const about = {
-  metaTitle: "About Tekmadev: the growth consultancy that owns the result",
-  metaDescription:
-    "Tekmadev is a performance-based growth consultancy headquartered in Hamilton, Ontario: one done-for-you system that gets service businesses more clients.",
+  metaTitle: "About Tekmadev: developers who answer for the result",
+  metaDescription: brand.subhead,
 
   eyebrow: "About Tekmadev",
   h1: "We build the system that brings you clients. Then we run it.",
 
-  // The quotable definition. Keep it near-verbatim with llms.txt and the schema.
-  definition:
-    "Tekmadev is a performance-based growth consultancy headquartered in Hamilton, Ontario. We give local and B2B service businesses one done-for-you system to get more clients: a website that gets found on Google and AI search, advertising, and 24/7 AI-powered answering, booking and follow-up, managed as a single monthly package.",
+  // The quotable definition. It is business.description itself, so it stays
+  // identical to llms.txt and the schema.
+  definition: business.description,
 
   why: {
     heading: "Why does Tekmadev exist?",
     answer:
-      "Because most service businesses do not have a lead problem. They have a follow-up problem, and five vendors who each own one piece of it.",
+      "Because most service businesses lose leads they already have. The follow-up is split across five vendors, and each one owns a single piece of it.",
     body: [
       "The web designer blames the ads. The ads person blames the phones. The phones go to voicemail at 6 pm, and the lead books with whoever answered first. Everyone did their job, and nobody owned the result.",
       "We built Tekmadev to own it. One team, one system, and one number that matters: bookings on your calendar.",
@@ -53,7 +62,7 @@ export const about = {
       },
       {
         title: "Get leads",
-        text: "Google and Meta ads, and the landing pages and funnels that turn a click into an inquiry.",
+        text: "Google and Meta ads, and the landing pages and funnels that turn a click into an inquiry. You pay the ad spend directly to Google and Meta.",
       },
       {
         title: "Never miss one",
@@ -61,7 +70,7 @@ export const about = {
       },
       {
         title: "Close and keep them",
-        text: "A CRM and pipeline so nothing is forgotten, review requests after every happy customer, payments and invoicing, and campaigns that wake up old leads.",
+        text: "A CRM and pipeline so nothing is forgotten, a review request to every customer after the job, payments and invoicing, and campaigns that wake up old leads.",
       },
       {
         title: "Build what is missing",
@@ -71,18 +80,18 @@ export const about = {
   },
 
   different: {
-    heading: "How is Tekmadev different from a marketing agency?",
+    heading: "How is Tekmadev different from hiring five separate vendors?",
     answer:
-      "An agency sells you ads, content and reports. A freelancer sells you hours. We sell you booked appointments, and we put part of our fee at risk to prove it.",
+      "Most providers sell one piece: the ads, the website or the phones. We are developers who build the whole system, run it, and answer for the result: more customers who are ready to book.",
     points: [
       {
-        title: "We own the outcome, not a channel",
+        title: "One team answers for the whole system",
         text: "One team runs the website, the ads, the phones and the follow-up, so there is nobody left to point at. If bookings are down, that is our problem to fix.",
       },
       {
-        title: "We put our fee at risk",
-        text: "On our Grow plan and above, the target is 30 qualified bookings in your first 60 days. If we miss it, we keep working free and pause your monthly billing until you get there. The conditions are written plainly in our Terms.",
-        link: { href: "/terms", label: "Read the guarantee in our Terms" },
+        title: "We put in writing only what we control",
+        text: brand.promises.join(" "),
+        link: { href: "/terms", label: "Read our Terms" },
       },
       {
         title: "We tell you when it is not a fit",
@@ -93,25 +102,18 @@ export const about = {
 
   results: {
     heading: "What results has Tekmadev produced?",
-    answer: `Since ${business.foundingYear}, Tekmadev has installed more than 40 growth systems. Across our clients, booked appointments rise 3.2 times on average, new leads get a reply in about 11 seconds, and 94% of clients are still running the system after 12 months.`,
-    stats: [
-      {
-        value: "40+",
-        label: `Systems installed since ${business.foundingYear}`,
-      },
-      { value: "3.2×", label: "Average lift in booked appointments" },
-      { value: "11s", label: "Average lead response time" },
-      { value: "94%", label: "Clients still running after 12 months" },
-    ],
-    body: "These are averages across our own client accounts, not a promise for any one business. Your numbers depend on your market, your offer and your close rate, which is why our guarantee is written around bookings and not around revenue.",
+    answer: `Since ${business.foundingYear}, Tekmadev has built ${built.value} websites and systems. KeyFoby, a mobile car locksmith in Hamilton, went from 2 or 3 leads a week, from Facebook Marketplace, to more than 50 a week. We built the website and its search rankings. He ran his own ads. Family business.`,
+    // Company facts only, looked up by key. No averages, no lift, no response time.
+    stats: [heroStat("built"), heroStat("founded")].map(({ value, label }) => ({ value, label })),
+    body: "Every result we print names what we built, what the owner did himself, and our relationship to the business. Your numbers depend on your market, your offer and your close rate.",
     link: { href: "/case-studies", label: "See the case studies" },
   },
 
   proof: {
     heading: "Can you show it working for a local business?",
     answer:
-      "Yes. Fixible, a phone and device repair shop in Hamilton, grew with the same work we sell: no ad budget, all organic.",
-    body: "We built its website and the search work behind it. It gets calls every day, and customers tell the shop that ChatGPT and Gemini recommended it, not only Google.",
+      "Yes. Fixible is our own repair shop in Hamilton, and it runs on the same system we sell. It gets calls every day with $0 in ads, through Google and AI search.",
+    body: "We built its website and the Google and AI search work behind it. The shop runs no ads, ever. Customers say ChatGPT and Gemini sent them.",
     link: {
       href: "/case-studies/fixible",
       label: "Read the Fixible case study",
@@ -131,7 +133,7 @@ export const about = {
     items: [
       {
         q: "What is Tekmadev?",
-        a: "Tekmadev is a performance-based growth consultancy headquartered in Hamilton, Ontario. It gives local and B2B service businesses one done-for-you system to get more clients: a website that gets found, advertising, and 24/7 AI-powered answering, booking and follow-up, managed as a single monthly package.",
+        a: business.description,
       },
       {
         q: "Where is Tekmadev located?",
@@ -143,19 +145,20 @@ export const about = {
       },
       {
         q: "When was Tekmadev founded?",
-        a: `Tekmadev was founded in ${business.foundingYear} by ${business.privacyOfficer.name}. Since then it has installed more than 40 growth systems for service businesses.`,
+        a: `Tekmadev was founded in ${business.foundingYear} by ${business.privacyOfficer.name}. It has built ${built.value} websites and systems since then.`,
       },
       {
-        q: "Is Tekmadev a marketing agency?",
-        a: "Not in the usual sense. An agency sells services like ads or content. Tekmadev sells an outcome, booked appointments, and runs the whole system that produces it: the website, the advertising, the AI answering and the follow-up.",
+        q: "Is Tekmadev an agency?",
+        a: "No. We are a team of developers. We build the website and the system behind it, run it, and answer for the result.",
       },
       {
+        // Same answer as the homepage FAQ ("Do you guarantee results?" in config/site.ts).
         q: "Does Tekmadev guarantee results?",
-        a: "On the Grow plan and above, yes. The target is 30 qualified bookings in the first 60 days. If it is missed, Tekmadev keeps working at no charge and pauses the monthly billing until the target is met. The entry plan, Convert, does not carry the guarantee. Conditions are set out in the Terms of Service.",
+        a: "We do not promise a number of customers, because your market, your offer and your prices decide that as much as we do. What we put in writing: Webline comes with a design approval or a full refund, every plan is month to month, and you keep your domain, your website content, your ad accounts and your customer data.",
       },
       {
         q: "What kinds of businesses does Tekmadev work with?",
-        a: "Service businesses that live on booked appointments or booked jobs: trades, auto services, local repair shops and other local and B2B service companies. It also builds first websites for startups through its Webline product.",
+        a: `${brand.audience}. It also builds websites on their own through its Webline product.`,
       },
     ],
   },

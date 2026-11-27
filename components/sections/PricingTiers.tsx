@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { motion } from "motion/react";
-import { Check, ChevronDown, ShieldCheck, ShieldOff, X } from "lucide-react";
+import { Check, ChevronDown, ShieldCheck, X } from "lucide-react";
 import { Section, Eyebrow } from "@/components/Section";
 import { cn } from "@/lib/cn";
 import { INSTALL_NAME, PROMO } from "@/config/pricing";
@@ -10,14 +10,12 @@ import type { DisplayTier } from "@/lib/pricing-data";
 import { attributionProps, getAttribution } from "@/lib/attribution";
 import { captureEvent } from "@/lib/analytics";
 import { getMetaContextId, trackMeta } from "@/lib/meta-pixel";
+import { formatMoney } from "@/lib/money";
 import { BlackHole } from "@/components/BlackHole";
 
+/** Whole dollars with the currency code, e.g. "$2,997 CAD": every price a visitor reads says CAD (3.5). */
 function money(cents: number, currency: string) {
-  return new Intl.NumberFormat("en-CA", {
-    style: "currency",
-    currency,
-    maximumFractionDigits: 0,
-  }).format(cents / 100);
+  return formatMoney(cents, currency, { cents: false, code: true });
 }
 
 type Banner = { kind: "success" | "cancelled" | "error"; text: string } | null;
@@ -86,11 +84,11 @@ export function PricingTiers({
       <div className="mx-auto max-w-2xl text-center">
         <Eyebrow centered>Your plan</Eyebrow>
         <h1 className="display-xl mt-6 text-balance text-5xl sm:text-6xl">
-          Pick the engine that <span className="gold-gradient-text">fills your calendar.</span>
+          Pick the plan that <span className="gold-gradient-text">fits your business.</span>
         </h1>
         <p className="mt-6 text-lg leading-snug text-ink-2">
-          One team runs all of it: the AI receptionist, the follow-up, the website, the marketing.
-          You show up to the booked calls.
+          One team runs all of it: the AI receptionist, the follow-up, the website and the marketing.
+          You show up to the bookings.
         </p>
       </div>
 
@@ -98,7 +96,7 @@ export function PricingTiers({
         <div className="mx-auto mt-10 flex max-w-2xl items-center justify-center gap-3 rounded-2xl border border-gold/40 bg-gold/[0.08] px-5 py-4 text-center text-sm text-ink">
           <ShieldCheck className="h-4 w-4 shrink-0 text-gold-deep" />
           <span>
-            <strong>Startup deal applied.</strong> {dealInfo} Discounted plans run without the 30-in-60 guarantee.
+            <strong>Startup deal applied.</strong> {dealInfo}
           </span>
         </div>
       )}
@@ -147,8 +145,8 @@ export function PricingTiers({
       </div>
 
       <p className="mx-auto mt-12 max-w-2xl text-center text-xs leading-relaxed text-ink-4">
-        A short qualification call confirms fit before kickoff. Cancel any month, no long-term
-        contract.
+        A short call confirms fit before kickoff. Month to month, with 30 days&apos; notice. You keep your
+        domain, your website content, your ad accounts and your customer data.
       </p>
     </Section>
   );
@@ -191,11 +189,13 @@ function TierCard({
         {isCustom ? (
           <p className="display-xl text-4xl text-ink">Custom</p>
         ) : (
+          // The currency code sits in the small suffix ("$997" then "CAD/mo") so a
+          // four-digit monthly price still fits the card at text-5xl.
           <div className="flex items-baseline gap-1.5">
             <span className="display-xl text-5xl text-ink">
-              {money(tier.monthlyAmount as number, tier.currency)}
+              {formatMoney(tier.monthlyAmount as number, tier.currency, { cents: false })}
             </span>
-            <span className="text-sm text-ink-3">/mo</span>
+            <span className="text-sm text-ink-3">{tier.currency.toUpperCase()}/mo</span>
           </div>
         )}
         <p className="mt-2 text-sm text-ink-3">
@@ -233,20 +233,9 @@ function TierCard({
         )}
       </div>
 
-      {/* Any discount voids the guarantee (Terms, Section 4), and a deal link
-          always discounts, so the card must not promise it under a deal. */}
-      {tier.guarantee &&
-        (dealActive && tier.cta.type === "checkout" ? (
-          <div className="mt-5 flex items-center gap-2 rounded-xl border border-line bg-bg-2 px-3.5 py-2.5 text-sm text-ink-3">
-            <ShieldOff className="h-4 w-4 shrink-0 text-ink-4" />
-            <span>With this deal, the plan runs without the 30-in-60 guarantee.</span>
-          </div>
-        ) : (
-          <div className="mt-5 flex items-center gap-2 rounded-xl border border-gold/30 bg-gold/[0.06] px-3.5 py-2.5 text-sm text-ink-2">
-            <ShieldCheck className="h-4 w-4 shrink-0 text-gold-deep" />
-            <span>30 booked calls in 60 days, or we work free and pause your billing until you hit it.</span>
-          </div>
-        ))}
+      {/* The bookings guarantee was retired in 3.5 (2026-11-27), so no card
+          shows a guarantee badge. tier.guarantee stays false on every tier and
+          is read only by provisioning and the admin. */}
 
       <div className="my-7 h-px w-full bg-line" />
 

@@ -1,12 +1,14 @@
 import { Download, ExternalLink } from "lucide-react";
 import type { PortalInvoice } from "@/lib/portal-invoices";
 import { Badge, fmtDate, type Tone } from "@/components/portal/ui";
+import { formatMoney } from "@/lib/money";
 
 const TONE: Record<PortalInvoice["status"], Tone> = { paid: "ok", open: "warn", uncollectible: "signal" };
 const LABEL: Record<PortalInvoice["status"], string> = { paid: "Paid", open: "Payment due", uncollectible: "Unpaid" };
 
+/** Always with cents, and with the currency code ("$1,046.85 CAD"), Tekmadev 3.5. */
 function money(cents: number, currency: string) {
-  return new Intl.NumberFormat("en-CA", { style: "currency", currency: currency.toUpperCase() }).format(cents / 100);
+  return formatMoney(cents, currency, { cents: true, code: true });
 }
 
 const linkCls =

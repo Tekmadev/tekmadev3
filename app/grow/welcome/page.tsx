@@ -3,8 +3,8 @@ import { ArrowRight, ArrowUpRight, Check, Phone } from "lucide-react";
 import { Section, Eyebrow } from "@/components/Section";
 import { FounderCard } from "@/components/FounderCard";
 import { WelcomeBooking, WelcomeGreeting } from "@/components/grow/WelcomeClient";
-import { aggregateStats, business, heroStats, proofWins } from "@/config/site";
-import { CASE_STUDIES_PATH, publishedCaseStudies } from "@/config/case-studies";
+import { business, heroStat, proofResultSentence, proofWins, type ProofWin } from "@/config/site";
+import { CASE_STUDIES_PATH, PROOF_BASIS_FIELDS, publishedCaseStudies } from "@/config/case-studies";
 import { fillWebline, webline, WEBLINE_ID, type WeblineMoney } from "@/config/webline";
 import { CALL_MINUTES, isGrowPath, pathOrder, type GrowPath } from "@/config/grow";
 import { getDisplayProduct } from "@/lib/products-data";
@@ -38,44 +38,59 @@ type Offer = {
   secondary?: { label: string; href: string };
 };
 
-function stat(list: readonly { label: string; value: string }[], label: string) {
-  return list.find((s) => s.label === label)?.value ?? null;
+/** The three facts every result carries (spec section 6), as label and value, with the case studies' labels. */
+function basisRows(w: ProofWin): [string, string][] {
+  return PROOF_BASIS_FIELDS.map(({ key, label }) => [label, w.basis[key]]);
+}
+
+/**
+ * The Webline price line (3.5 plan 3.6): "{price} CAD, one payment.", then the
+ * Webline Care line exactly as config/webline.ts words it. No payment plan of
+ * any kind is named or hinted at. `money.price` and `money.monthly` already
+ * end in "CAD", so nothing here writes CAD after a placeholder.
+ */
+function weblinePriceLine(money: WeblineMoney): string {
+  const care = money.monthly ? ` ${fillWebline(webline.stack.careNote, money)}` : "";
+  return `${money.price}, one payment.${care}`;
 }
 
 function offers(money: WeblineMoney | null): Record<GrowPath, Offer> {
-  const keyfoby = proofWins.find((w) => w.company === "KeyFoby");
+  const keyfoby = proofWins.find((w) => w.id === "keyfoby");
   return {
     growth: {
       eyebrow: "The Growth System",
-      title: "More customers, on autopilot",
+      title: "More customers who are ready to book",
       lead: "For established service businesses. Built for owners doing, or going for, $20K to $100K+ a month.",
       points: [
         "An AI receptionist answers every call, 24/7",
         "Missed calls get an instant text back",
         "12 automatic follow-ups on every lead",
-        "Google and Meta ads built and run for you",
+        "Google and Meta ads built and run for you. You pay the ad spend directly to Google and Meta.",
         "Every lead, booking and review on one dashboard",
       ],
-      // An arrow, not "to": KeyFoby's "before" already reads "2 to 3 calls / wk".
-      proof: keyfoby ? `${keyfoby.company}, ${keyfoby.industry.toLowerCase()}: ${keyfoby.before} → ${keyfoby.after}.${keyfoby.note ? ` ${keyfoby.note}.` : ""}` : null,
-      fine: "Our full plan is backed by a guarantee: 30 qualified appointments in your first 60 days, or we keep working free until you hit it.",
-      cta: { label: "Book my strategy call", href: "#book" },
+      // The result with its three facts, read from proofWins by id (spec
+      // section 6), worded by proofResultSentence like every other page.
+      proof: keyfoby
+        ? `${keyfoby.company}, ${keyfoby.industry.toLowerCase()}: ${proofResultSentence(keyfoby)} ${basisRows(keyfoby)
+            .map(([k, v]) => `${k}: ${v}.`)
+            .join(" ")}`
+        : null,
+      fine: "Month to month, with 30 days' notice. You keep your domain, your website content, your ad accounts and your customer data.",
+      cta: { label: "Book a call", href: "#book" },
       secondary: { label: "See how the system works", href: "/#system" },
     },
     webline: {
       eyebrow: "Webline",
       title: "A website that gets you found",
-      lead: "New business, or a website that is not bringing in work? A professional site built to be found on Google and ChatGPT, ready before you are.",
+      lead: "New business, or a website that is not bringing in work? A professional site built to be found on Google and ChatGPT. Live as soon as your onboarding is finished.",
       points: [
-        "Designed and written for your business, not a template",
+        "Designed and written for your business from scratch",
         "Search work for Google, AI answers and ChatGPT built in",
         "Contact form, click-to-call and booking so visits turn into conversations",
         "Launched on your domain, and looked after once it is live",
       ],
-      proof: "We built it for Fixible, a Hamilton repair shop: calls every day, $0 spent on ads.",
-      fine: money
-        ? `${money.price} ${fillWebline(webline.stack.priceNote, money)} ${fillWebline(webline.stack.careNote, money)}`
-        : null,
+      proof: "Fixible is our own repair shop in Hamilton. We built its website, and it gets calls every day with $0 in ads, through Google and AI search.",
+      fine: money ? weblinePriceLine(money) : null,
       cta: { label: "See Webline", href: "/webline" },
       secondary: { label: "Or talk it through on a call", href: "#book" },
     },
@@ -102,18 +117,19 @@ export default async function GrowWelcome({ searchParams }: { searchParams: Prom
   const order = pathOrder(first);
 
   const product = await getDisplayProduct(WEBLINE_ID);
+  // Every price says CAD (3.5). Webline is one payment; WeblineMoney no longer
+  // carries a split-payment field.
   const money: WeblineMoney | null = product
     ? {
-        price: formatMoney(product.amount, product.currency),
-        installment: formatMoney(product.installment, product.currency, { cents: true }),
+        price: formatMoney(product.amount, product.currency, { code: true }),
         currency: product.currency,
-        monthly: product.monthly ? formatMoney(product.monthly.amount, product.currency) : null,
+        monthly: product.monthly ? formatMoney(product.monthly.amount, product.currency, { code: true }) : null,
         trialDays: product.monthly?.trialDays ?? 30,
       }
     : null;
   const all = offers(money);
 
-  const installed = stat(heroStats, "Systems installed");
+  const built = heroStat("built");
   const fixible = publishedCaseStudies().find((c) => c.slug === "fixible");
 
   return (
@@ -124,19 +140,19 @@ export default async function GrowWelcome({ searchParams }: { searchParams: Prom
           <WelcomeGreeting />
         </Eyebrow>
         <h1 className="display-xl mt-6 max-w-4xl text-balance text-[2.5rem] leading-[1] sm:text-5xl lg:text-6xl">
-          <span className="block text-ink">Look. You need to make money.</span>
-          <span className="gold-gradient-text mt-2 block">We know. So let us handle the marketing and the development.</span>
+          <span className="block text-ink">Thanks for telling us about the business.</span>
+          <span className="gold-gradient-text mt-2 block">Here is how we would bring you customers who are ready to book.</span>
         </h1>
         <p className="mt-6 max-w-2xl text-pretty text-lg leading-relaxed text-ink-2">
-          You get back to running the business. Here is how we would help, and the one step that matters now: pick a time
-          for your call.
+          You get back to running the business. Below is what fits your answers, and the one step that matters now: pick a
+          time for your call.
         </p>
         <div className="mt-8 flex flex-wrap items-center gap-3">
           <a
             href="#book"
             className="inline-flex items-center gap-2 rounded-full bg-ink px-6 py-3.5 text-sm font-medium text-bg transition-colors hover:bg-ink-2"
           >
-            Pick a time for my call
+            Book a call
             <ArrowRight className="h-4 w-4" aria-hidden />
           </a>
           <a
@@ -152,7 +168,7 @@ export default async function GrowWelcome({ searchParams }: { searchParams: Prom
       {/* 2. What we can do, led by what fits them */}
       <Section className="border-t border-line py-16 sm:py-24">
         <Eyebrow>How we can help</Eyebrow>
-        <h2 className="display-l mt-5 max-w-3xl text-balance text-3xl sm:text-5xl">One team for the marketing and the build.</h2>
+        <h2 className="display-l mt-5 max-w-3xl text-balance text-3xl sm:text-5xl">One team builds it, runs it and answers for the result.</h2>
         <div className="mt-12 grid gap-5 lg:grid-cols-3">
           {order.map((path, i) => (
             <OfferCard key={path} offer={all[path]} best={i === 0} />
@@ -165,16 +181,21 @@ export default async function GrowWelcome({ searchParams }: { searchParams: Prom
         <div className="flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between">
           <div>
             <Eyebrow>Why work with us</Eyebrow>
-            <h2 className="display-l mt-5 max-w-2xl text-balance text-3xl sm:text-5xl">Real businesses. Real numbers.</h2>
+            <h2 className="display-l mt-5 max-w-2xl text-balance text-3xl sm:text-5xl">
+              Businesses we built for, and what we did for each.
+            </h2>
           </div>
           <p className="max-w-sm text-base leading-relaxed text-ink-2">
-            {installed ? `${installed} systems installed since ${business.foundingYear}. ` : ""}Here are four of them.
+            {built.value} websites and systems built since {business.foundingYear}. Here are three results, each with what
+            we built and what the owner did himself.
           </p>
         </div>
 
+        {/* Results in words, the way they were told (spec section 6): no
+            percentage, no count-up, and always the three facts beside them. */}
         <div className="mt-10 grid grid-cols-1 gap-px overflow-hidden rounded-3xl border border-line bg-line md:grid-cols-3">
           {proofWins.map((w) => (
-            <article key={w.company} className="flex flex-col gap-6 bg-surface p-7 sm:p-8">
+            <article key={w.id} className="flex flex-col gap-6 bg-surface p-7 sm:p-8">
               <div>
                 <p className="eyebrow">{w.industry}</p>
                 {w.url ? (
@@ -191,17 +212,27 @@ export default async function GrowWelcome({ searchParams }: { searchParams: Prom
                   <p className="mt-2 text-base font-medium text-ink-2">{w.company}</p>
                 )}
               </div>
-              <p className="display-l number-tabular text-5xl text-ink">
-                {w.prefix}
-                {w.metric.toLocaleString("en-US")}
-                {w.suffix}
-              </p>
+              <div>
+                <p className="display-l text-balance text-4xl text-ink">{w.headline}</p>
+                <p className="mt-2 text-sm text-ink-3">{w.framing}</p>
+              </div>
               <div className="border-t border-line pt-4 text-sm">
-                <p className="text-ink-3">{w.framing}</p>
-                <p className="mt-1 text-ink">
-                  {w.before} <span className="text-ink-4">to</span> {w.after}
-                </p>
-                {w.note && <p className="mt-1 text-xs text-ink-4">{w.note}</p>}
+                {w.before ? (
+                  <>
+                    <p className="text-ink-3">Before: {w.before}</p>
+                    <p className="mt-1 text-ink">Now: {w.after}</p>
+                  </>
+                ) : (
+                  <p className="text-ink">{w.after}</p>
+                )}
+                <dl className="mt-4 flex flex-col gap-1 text-xs leading-relaxed">
+                  {basisRows(w).map(([label, value]) => (
+                    <div key={label}>
+                      <dt className="inline text-ink-4">{label}: </dt>
+                      <dd className="inline text-ink-3">{value}</dd>
+                    </div>
+                  ))}
+                </dl>
               </div>
             </article>
           ))}
@@ -224,15 +255,6 @@ export default async function GrowWelcome({ searchParams }: { searchParams: Prom
           </a>
         )}
 
-        <div className="mt-12 grid grid-cols-3 gap-x-6 gap-y-8 border-t border-line pt-10 sm:gap-x-8">
-          {aggregateStats.map((s) => (
-            <div key={s.label}>
-              <p className="display-m number-tabular text-3xl text-ink">{s.value}</p>
-              <p className="mt-1 text-xs text-ink-3">{s.label}</p>
-            </div>
-          ))}
-        </div>
-
         <div className="mt-12">
           <FounderCard />
         </div>
@@ -243,7 +265,7 @@ export default async function GrowWelcome({ searchParams }: { searchParams: Prom
         <div className="grid gap-10 lg:grid-cols-[minmax(0,22rem)_1fr] lg:gap-14">
           <div>
             <Eyebrow>Your next step</Eyebrow>
-            <h2 className="display-l mt-5 text-balance text-3xl sm:text-4xl">Pick a time for your strategy call.</h2>
+            <h2 className="display-l mt-5 text-balance text-3xl sm:text-4xl">Pick a time for your call.</h2>
             <p className="mt-5 text-base leading-relaxed text-ink-2">
               {CALL_MINUTES} minutes with the people who would build it. We map what is holding the business back and show
               you what we would do about it. No pressure, no pitch deck.

@@ -43,6 +43,30 @@ export type PreparedCheckout =
   | { ok: true; params: Stripe.Checkout.SessionCreateParams }
   | { ok: false; error: string; status: number };
 
+/**
+ * Card only, on every Checkout Session this file builds: Webline
+ * (prepareProduct), the growth plans (prepareSubscription) and Webline Care
+ * (prepareCarePlan). Apple Pay and Google Pay ride on card, so they still show.
+ *
+ * Why: Tekmadev offers no payment plan of any kind, for religious reasons
+ * (Tekmadev 3.5, 2026-11-27). Webline is one payment, in full. Without this
+ * list Stripe shows every method the account has switched on in the Dashboard.
+ * Pay-later methods are offered on Canadian subscriptions as well as one-time
+ * payments, and one provider's financing option on one-time payments may
+ * include interest. An allow-list also keeps out any pay-later method Stripe
+ * adds later. This reverses the 2026-09-12 rule that let pay-later options
+ * appear on the Webline checkout on purpose.
+ *
+ * API trap: the installed SDK (stripe 22.2.1) pins API version
+ * 2026-05-27.dahlia, where this parameter is `payment_method_types`. From
+ * 2026-09-30.endive Stripe renames it `allowed_payment_method_types` and
+ * rejects the old name, so an SDK upgrade to an endive version (or later) must
+ * rename it in all three sessions, or every checkout fails at session create.
+ */
+function cardOnly(): Stripe.Checkout.SessionCreateParams.PaymentMethodType[] {
+  return ["card"];
+}
+
 /** Carry attribution (UTM / click IDs) onto the customer and the Stripe objects. */
 function withAttribution(base: Record<string, string>, rawAttr: Record<string, unknown> | undefined): Record<string, string> {
   const metadata = { ...base };
@@ -105,6 +129,8 @@ async function prepareSubscription(stripe: Stripe, input: CheckoutInput): Promis
 
   const params: Stripe.Checkout.SessionCreateParams = {
     mode: "subscription",
+    // Card only. See cardOnly() for why, and for the API rename to watch.
+    payment_method_types: cardOnly(),
     line_items: lineItems,
     ...common(input, metadata),
     success_url: input.urls?.success ?? `${input.origin}/start?checkout=success`,
@@ -137,11 +163,11 @@ async function prepareSubscription(stripe: Stripe, input: CheckoutInput): Promis
 }
 
 /**
- * One-time products (Webline): a single payment today. No payment_method_types
- * are passed, so Stripe's dynamic payment methods apply and the account's
- * enabled buy-now-pay-later options (Afterpay, Klarna, Affirm) appear
- * automatically for eligible buyers. A Customer is always created so the
- * portal account and the Stripe billing portal (receipts) line up.
+ * One-time products (Webline): a single payment today, in full, by card.
+ * payment_method_types is pinned to card (see cardOnly), so no deferred-payment
+ * method can appear, whatever the Stripe account has switched on. A Customer is
+ * always created so the portal account and the Stripe billing portal
+ * (receipts) line up.
  */
 async function prepareProduct(input: CheckoutInput): Promise<PreparedCheckout> {
   const meta = getProductMeta(input.product);
@@ -156,16 +182,20 @@ async function prepareProduct(input: CheckoutInput): Promise<PreparedCheckout> {
   const metadata = withAttribution({ product: meta.id }, input.attribution);
 
   // The recurring plan is disclosed on the payment page itself, before they pay.
+  // {monthly} already carries the currency code ("$77 CAD"), so the template in
+  // config/products.ts must not add "CAD" after it.
   const careNote =
     meta.care && row.monthly_amount != null
       ? " " +
         meta.care.checkoutNote
-          .replace("{monthly}", formatMoney(row.monthly_amount, row.currency))
+          .replace("{monthly}", formatMoney(row.monthly_amount, row.currency, { code: true }))
           .replace("{days}", String(row.monthly_trial_days))
       : "";
 
   const params: Stripe.Checkout.SessionCreateParams = {
     mode: "payment",
+    // Card only: one payment, in full. See cardOnly() for why, and for the API rename to watch.
+    payment_method_types: cardOnly(),
     line_items: [{ price: priceId, quantity: 1 }],
     customer_creation: "always",
     invoice_creation: {
@@ -250,7 +280,7 @@ export async function prepareCarePlan(input: CarePlanInput): Promise<PreparedChe
 
   const purchasedAt = new Date(input.order?.paid_at ?? input.order?.created_at ?? Date.now());
   const firstCharge = careFirstChargeAt(purchasedAt, row.monthly_trial_days);
-  const monthly = formatMoney(row.monthly_amount, row.currency);
+  const monthly = formatMoney(row.monthly_amount, row.currency, { code: true });
   const when = firstCharge
     ? `Nothing is charged today. Your first ${monthly} charge is on ${firstCharge.toLocaleDateString("en-CA", { month: "long", day: "numeric", year: "numeric", timeZone: "America/Toronto" })}, then monthly.`
     : `Your first ${monthly} charge is today, then monthly.`;
@@ -264,6 +294,8 @@ export async function prepareCarePlan(input: CarePlanInput): Promise<PreparedChe
 
   const params: Stripe.Checkout.SessionCreateParams = {
     mode: "subscription",
+    // Card only. See cardOnly() for why, and for the API rename to watch.
+    payment_method_types: cardOnly(),
     line_items: [{ price: monthlyPriceId, quantity: 1 }],
     ...(input.client.stripe_customer_id ? { customer: input.client.stripe_customer_id } : { customer_email: input.email }),
     client_reference_id: input.client.id,
@@ -276,7 +308,14 @@ export async function prepareCarePlan(input: CarePlanInput): Promise<PreparedChe
     },
     // So a code scoped to the care plan (care:<product>) can be redeemed here.
     allow_promotion_codes: true,
-    custom_text: { submit: { message: `${when} Cancel anytime from your portal.` } },
+    // One true statement about the plan (Tekmadev 3.5): required while we host
+    // the site, month to month, and the site moves to the client's own hosting
+    // when they ask (Terms, Webline Care). Never a bare "Cancel anytime".
+    custom_text: {
+      submit: {
+        message: `${when} ${meta.care.name} is required while we host your site and is month to month. You can cancel from your portal, and we move your site to hosting in your name when you ask.`,
+      },
+    },
     success_url: input.urls.success,
     cancel_url: input.urls.cancel,
   };

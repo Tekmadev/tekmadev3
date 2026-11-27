@@ -27,9 +27,9 @@ export function growOpener(need: GrowNeed, path: GrowPath): string {
     case "customers":
       return path === "webline"
         ? "You want more customers. You are just starting out, so the first step is being easy to find: Webline gets you a professional website built to be found on Google and ChatGPT, and the call is where we plan what comes after it."
-        : "You told us you want more customers. That is exactly what we build: a system that answers every call, follows up on every lead and fills your calendar, and we run it for you.";
+        : "You told us you want more customers. That is what we build: a website that gets found on Google and AI search, and a system that answers every call and message, books the job and asks for the review. We run it for you.";
     case "website":
-      return "You want a website that brings in customers, whether you are just starting out or your current one is not pulling its weight. Webline gets you a professional website built to be found on Google and ChatGPT, ready before you are.";
+      return "You want a website that brings in customers, whether you are just starting out or your current one is not pulling its weight. Webline gets you a professional website built to be found on Google and AI search.";
     case "custom":
       return "You have something specific in mind: an AI tool, an automation, an app or software. We build all of it, and the call is where we scope yours.";
     case "content":
@@ -46,27 +46,27 @@ export function growWelcomeEmail(opts: { firstName: string | null; need: GrowNee
   const bookUrl = `${business.url}${GROW_WELCOME_PATH}?for=${opts.path}#book`;
 
   const html = renderMail({
-    preheader: "Pick a time for your strategy call. You leave with a plan either way.",
+    preheader: `Pick a time for your ${CALL_MINUTES}-minute call. You leave with a plan either way.`,
     heading: `${hello} Here is what happens next.`,
     paragraphs: [
       growOpener(opts.need, opts.path),
-      "Look, you need to make money. We know. So let us handle the marketing and the development, and you get back to running the business.",
+      "You have a business to run. We build and run the website and the system that brings customers in, so you can get back to the work.",
     ],
     steps: [
       {
-        title: "Book your strategy call",
+        title: "Book a call",
         body: `${CALL_MINUTES} minutes with the people who would build it. Pick a time that suits you.`,
       },
       {
         title: "We come prepared",
-        body: "We look at your business and your market before the call, so it is about you, not a pitch deck.",
+        body: "We look at your business and your market before the call, so the whole call is about you.",
       },
       {
         title: "You leave with a plan",
         body: "Whether you work with us or not, you leave knowing what to fix first and what it is worth.",
       },
     ],
-    cta: { label: "Book my call", url: bookUrl },
+    cta: { label: "Book a call", url: bookUrl },
     note: `Questions before then? Reply to this email or call ${business.phone.display}.`,
     context: `You are getting this because you asked ${business.name} about your business. It is a one-off reply, not a mailing list.`,
   });

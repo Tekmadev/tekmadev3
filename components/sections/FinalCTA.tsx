@@ -48,14 +48,12 @@ export function FinalCTA() {
             <span className="eyebrow">Last step</span>
 
             <h2 className="display-xl mt-6 text-balance text-5xl sm:text-6xl lg:text-7xl">
-              Your calendar.{" "}
-              <span className="gold-gradient-text">Full.</span>{" "}
-              <span className="block">In 60 days.</span>
+              Book a <span className="gold-gradient-text">30-minute call.</span>
             </h2>
 
             <p className="mt-7 max-w-md text-balance text-lg leading-snug text-ink-2">
-              Pick a time on the right. 30 minutes. We map your pipeline live and tell you
-              whether the system fits.
+              Pick a time on the right. In 30 minutes we look at how customers find you, reach you
+              and book you, and tell you plainly whether we can help.
             </p>
 
             <a

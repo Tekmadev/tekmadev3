@@ -52,15 +52,19 @@ export function Hero() {
             className="flex flex-wrap items-center gap-x-3 gap-y-2"
           >
             <span className="h-px w-8 bg-ink-4" />
-            <span className="eyebrow">Performance-based growth system</span>
+            <span className="eyebrow">For businesses that live on bookings</span>
             <CanadianBadge className="ml-1" />
           </motion.div>
 
-          <h1 className="display-xxl mt-6 text-balance text-[12.5vw] sm:text-7xl md:text-[6.5rem] lg:text-[8.5rem] xl:text-[10rem]">
-            <Line delay={0.05}>30 bookings.</Line>
-            <Line delay={0.18}>60 days.</Line>
-            <Line delay={0.32} accent>
-              Or you don&apos;t pay.
+          {/*
+            One sentence, sized so it runs about three lines at every width
+            ("We bring you" / "customers who are" / "ready to book.") and never
+            overflows at 320 to 375 pixels wide.
+          */}
+          <h1 className="display-xxl mt-6 text-balance text-[10vw] sm:text-6xl md:text-7xl lg:text-[6rem] xl:text-[7rem]">
+            <Line delay={0.05}>We bring you customers who are</Line>
+            <Line delay={0.18} accent>
+              ready to book.
             </Line>
           </h1>
         </motion.div>
@@ -72,10 +76,9 @@ export function Hero() {
             transition={{ duration: 0.7, delay: 0.55 }}
             className="mt-10 max-w-2xl text-balance text-lg leading-snug text-ink-2 sm:text-xl"
           >
-            We install the AI and automation system that answers every lead in seconds and puts
-            it on your calendar. Sales calls, quotes, service visits, whatever you book. We build
-            it, we run it, and we guarantee it: 30 qualified bookings in 60 days, or we work
-            free until you hit it.
+            We build your website so it gets found on Google and in AI search, answer every call
+            and message in under a minute, put the job on your calendar and ask every customer for
+            a review. Developers build it, run it and answer for the result.
           </motion.p>
 
           <motion.div
@@ -88,7 +91,7 @@ export function Hero() {
               href="#book"
               className="group inline-flex items-center gap-2 rounded-full bg-ink px-6 py-3.5 text-sm font-medium text-bg transition-all duration-300 hover:bg-ink-2"
             >
-              Book your audit call
+              Book a call
               <span aria-hidden className="transition-transform duration-300 group-hover:translate-x-0.5">→</span>
             </a>
             <a
@@ -106,8 +109,9 @@ export function Hero() {
             transition={{ duration: 0.7, delay: 0.85 }}
             className="mt-16 grid max-w-2xl grid-cols-3 gap-6 border-t border-line pt-6"
           >
+            {/* Company facts and a capability from config (spec section 6). Never an average. */}
             {heroStats.map((s) => (
-              <Stat key={s.label} label={s.label} value={s.value} />
+              <Stat key={s.key} label={s.label} value={s.value} />
             ))}
           </motion.dl>
         </motion.div>

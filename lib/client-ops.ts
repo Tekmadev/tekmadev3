@@ -56,6 +56,9 @@ export type GoLiveOutcome =
 
 /**
  * Flip the account live: status, milestones, and the guarantee clock in one go.
+ * The clock only ever starts for a client already marked guarantee-eligible:
+ * the guarantee was retired for new buyers in Tekmadev 3.5, and existing
+ * eligible clients keep it (owner decision D4).
  *
  * A product with a required care plan (Webline) does not go live until the
  * client has set it up: once the site is public there is no leverage left to
@@ -140,7 +143,7 @@ export async function goLiveClient(client: Client, opts: { by: string; override?
     subject: "You are live",
     body: clockStarted
       ? `Everything is switched on. Your ${client.guarantee_window_days}-day guarantee window starts today.`
-      : "Everything is switched on. Booked appointments will start showing on your dashboard.",
+      : "Everything is switched on. Your bookings will start showing on your dashboard.",
     action_url: "/calls",
   });
   return { ok: true, client: updated, clockStarted };
