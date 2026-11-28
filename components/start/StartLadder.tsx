@@ -207,7 +207,7 @@ export function StartLadder({
           {/* Always in the page, so a screen reader is already listening when a
               message lands. Empty, it leaves the flow (not display:none, which
               would take it out of the accessibility tree). */}
-          <div ref={statusRef} role="status" aria-live="polite" className="scroll-mt-28 empty:absolute">
+          <div ref={statusRef} role="status" aria-live="polite" className="empty:absolute">
             {banner && (
               <Notice
                 icon={banner.kind === "success" ? CircleCheck : banner.kind === "error" ? CircleAlert : Info}

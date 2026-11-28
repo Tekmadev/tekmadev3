@@ -34,6 +34,33 @@
      the dark block or in the `themeDark` mirror in config/site.ts. */
   --color-canada: #ef3340;
 
+  /* Homepage tokens (Tekmadev 3.5, docs/3.5/PHASE3_DESIGN.md section 1.5).
+     Dark values are in the html.dark block below. CSS only, so the TS mirror
+     in config/site.ts does not carry them. */
+  --color-focus: #7a5b3a;
+  --color-band: #0d0c0a;
+  --color-on-band: #f5f2eb;
+  --color-on-band-2: #d6d0c4;
+  --color-band-line: rgba(244, 240, 232, 0.16);
+  --color-band-focus: #c89c65;
+  --color-phone-bezel: #0d0c0a;
+  --color-phone-ring: transparent;
+  --color-phone-screen: #ffffff;
+  --color-phone-rule: rgba(13, 12, 10, 0.08);
+  --color-phone-ink: #0d0c0a;
+  --color-phone-ink-3: #5a564d;
+  --color-bubble-out: #0d0c0a;
+  --color-bubble-out-ink: #f5f2eb;
+  --color-bubble-in: #ede9de;
+  --color-bubble-in-ink: #0d0c0a;
+  --color-booked: #f7f3ef;
+  --color-booked-line: rgba(161, 122, 79, 0.4);
+  --color-phone-signal: #b8392c;
+  --color-avatar: rgba(161, 122, 79, 0.09);
+  --color-avatar-ink: #7a5b3a;
+  /* The phone is the only element on the homepage with a shadow. */
+  --shadow-phone: 0 32px 64px -32px rgba(13, 12, 10, 0.45), 0 2px 8px rgba(13, 12, 10, 0.06);
+
   --font-display: var(--font-display), "Geist", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --font-sans: var(--font-sans), "Geist", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --font-mono: var(--font-mono), ui-monospace, "Geist Mono", "JetBrains Mono", "SF Mono", Menlo, monospace;
@@ -73,30 +100,94 @@
     --color-gold-tint: #221b10;
 
     --color-signal: #d8503f;
+
+    --color-focus: #c89c65;
+    /* The night band is the warm gold tint, never bone: a bright band would flash at night. */
+    --color-band: #221b10;
+    --color-on-band: #f4f0e8;
+    --color-on-band-2: #d6d0c4;
+    --color-band-line: rgba(244, 240, 232, 0.16);
+    --color-band-focus: #c89c65;
+    --color-phone-bezel: #2a2620;
+    --color-phone-ring: rgba(244, 240, 232, 0.12);
+    --color-phone-screen: #16140f;
+    --color-phone-rule: rgba(244, 240, 232, 0.08);
+    --color-phone-ink: #f4f0e8;
+    --color-phone-ink-3: #a39d8f;
+    --color-bubble-out: #f4f0e8;
+    --color-bubble-out-ink: #0e0d0b;
+    --color-bubble-in: #2b2721;
+    --color-bubble-in-ink: #f4f0e8;
+    --color-booked: #221b10;
+    --color-booked-line: rgba(200, 156, 101, 0.5);
+    /* The site's dark signal is 4.4:1 on the phone screen, so the phone has its own. */
+    --color-phone-signal: #e06a58;
+    --color-avatar: rgba(200, 156, 101, 0.14);
+    --color-avatar-ink: #c89c65;
+    --shadow-phone: 0 32px 64px -32px rgba(0, 0, 0, 0.8);
   }
 
   html {
     background: var(--color-bg);
     color: var(--color-ink);
+    /* In-page anchors glide. Route changes do not: app/layout.tsx sets
+       data-scroll-behavior="smooth", which tells Next 16 to jump instantly
+       during navigation (upgrade guide, "Scroll Behavior Override"). */
     scroll-behavior: smooth;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     text-rendering: optimizeLegibility;
     transition: background-color 0.3s ease, color 0.3s ease;
   }
+  /* A followed anchor clears the fixed site header (components/Nav.tsx marks
+     it data-site-nav): 64px bar under 1024px, 72px from 1024px, plus air.
+     Pages without the site header (portal, admin, /grow) are untouched. */
+  html:has([data-site-nav]) {
+    scroll-padding-top: 80px;
+  }
+  @media (min-width: 1024px) {
+    html:has([data-site-nav]) {
+      scroll-padding-top: 88px;
+    }
+  }
+  /* On the homepage family the phone nav scrolls away with the page (the
+     sticky bar carries the action), so an anchor only needs a little air.
+     The 72px sticky bar covers the bottom of the screen, so focus scrolling
+     keeps clear of it too (WCAG 2.4.11, focus not obscured). */
+  @media (max-width: 1023.98px) {
+    html:has([data-home-page]) {
+      scroll-padding-top: 16px;
+      scroll-padding-bottom: calc(80px + env(safe-area-inset-bottom));
+    }
+  }
 
+  /* No overflow-x rule here on purpose. It hid nothing (PLAN section 5) and it
+     breaks position: sticky. A page that overflows gets the fix on the element
+     that overflows, or overflow-x: clip on its own section. */
   body {
     background: var(--color-bg);
     color: var(--color-ink);
     font-family: var(--font-sans);
-    overflow-x: hidden;
     font-feature-settings: "ss01", "ss02", "cv01", "cv11";
+    caret-color: var(--color-gold-deep);
     transition: background-color 0.3s ease, color 0.3s ease;
   }
 
   ::selection {
     background: var(--color-ink);
     color: var(--color-bg);
+  }
+
+  /* One focus ring for every interactive element. A dark band swaps the ring
+     colour by setting --focus-ring (the .on-band utility). */
+  :focus-visible {
+    outline: 2px solid var(--focus-ring, var(--color-focus));
+    outline-offset: 2px;
+  }
+
+  a {
+    text-underline-offset: 3px;
+    text-decoration-thickness: 1px;
   }
 
   ::-webkit-scrollbar {
@@ -126,6 +217,9 @@
 @layer utilities {
   .text-balance { text-wrap: balance; }
   .text-pretty { text-wrap: pretty; }
+
+  /* Inside the dark booking band gold-deep falls below 3:1 contrast, so focus rings turn gold. */
+  .on-band { --focus-ring: var(--color-band-focus); }
 
   .display-xxl {
     font-family: var(--font-display);
@@ -169,12 +263,6 @@
     font-feature-settings: "tnum" 1, "ss01" 1;
   }
 
-  .gold-underline {
-    background-image: linear-gradient(180deg, transparent 62%, rgba(161, 122, 79, 0.4) 62%, rgba(161, 122, 79, 0.4) 92%, transparent 92%);
-    background-repeat: no-repeat;
-    background-size: 100% 100%;
-  }
-
   .gold-gradient-text {
     background: linear-gradient(135deg, #a17a4f 0%, #7a5b3a 100%);
     -webkit-background-clip: text;
@@ -197,24 +285,14 @@
     mix-blend-mode: multiply;
   }
 
-  .mask-fade-x {
-    -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 8%, #000 92%, transparent 100%);
-    mask-image: linear-gradient(90deg, transparent 0%, #000 8%, #000 92%, transparent 100%);
-  }
-
-  .mask-fade-b {
-    -webkit-mask-image: linear-gradient(180deg, #000 0%, #000 80%, transparent 100%);
-    mask-image: linear-gradient(180deg, #000 0%, #000 80%, transparent 100%);
-  }
 }
 
-@keyframes marquee {
-  from { transform: translateX(0); }
-  to { transform: translateX(-50%); }
-}
-
-.marquee-track {
-  animation: marquee 40s linear infinite;
+/* A split section head: the intro sits on the h2's last baseline. The first
+   declaration is the fallback for browsers without "last baseline". Declared
+   with @utility so variants work (lg:items-last-baseline). */
+@utility items-last-baseline {
+  align-items: end;
+  align-items: last baseline;
 }
 
 /* Client rail (components/ClientRail.tsx): the viewfinder locks on, the caption follows. */

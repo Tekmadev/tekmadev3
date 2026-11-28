@@ -1,4 +1,5 @@
-import { business, brand, faqs, systemSteps } from "@/config/site";
+import { business, brand } from "@/config/site";
+import { hero, loop, plusLine, reviewMagnet, start, type HomePrices } from "@/config/home";
 import { GUIDE_PUBLISHED, type Guide } from "@/lib/content";
 import type { CaseStudy } from "@/config/case-studies";
 import type { BlogPostWithRefs } from "@/lib/blog-data";
@@ -95,47 +96,130 @@ export const websiteJsonLd = {
   inLanguage: "en-US",
 };
 
+/* ---- Homepage schema (Tekmadev 3.5, Phase 3) ---- */
+
+const price = (cents: number) => (cents / 100).toFixed(2);
+
+function oneTimeSpec(name: string, cents: number, currency: string) {
+  return { "@type": "UnitPriceSpecification", name, price: price(cents), priceCurrency: currency, unitText: "one-time" };
+}
+
+function monthlySpec(name: string, cents: number, currency: string) {
+  return {
+    "@type": "UnitPriceSpecification",
+    name,
+    price: price(cents),
+    priceCurrency: currency,
+    referenceQuantity: { "@type": "QuantitativeValue", value: 1, unitCode: "MON" },
+    unitText: "per month",
+  };
+}
+
+/** An Offer of a service with no price on the page (priced or scoped on a call). */
+function unpricedOffer(name: string, description: string) {
+  return { "@type": "Offer", itemOffered: { "@type": "Service", name, description } };
+}
+
 /**
- * The homepage Service: the loop (Found, Answered, Booked, Reviewed) as one
- * system, with its parts as an OfferCatalog of unpriced offers. No price here:
- * the growth plans are priced on a call and /start stays private.
+ * The homepage Service, built from the same copy and the same live prices the
+ * page prints (config/home.ts, components/home/ui/prices.ts), so the markup can
+ * never claim more than a visitor reads.
+ *
+ * The OfferCatalog names exactly the offers the page makes: Webline, Webline
+ * Plus (only while its line is printed), Convert, Grow, Pilot, Scale and the
+ * Review Magnet. A price appears only where the page prints one, always in
+ * CAD; Convert, Grow, Pilot and Scale carry none (priced or scoped on a call,
+ * and /start stays private).
  *
  * "Under a minute" is what the system does for every new lead (a capability),
- * never a measured average. Tekmadev 3.5 retired the bookings guarantee and its
- * homepage Offer markup (the old offerJsonLd); no results guarantee goes back
- * into this file in any wording.
+ * never a measured average. No results guarantee goes back into this file in
+ * any wording. No rating, review, video or testimonial markup either: Google
+ * requires review markup to match reviews a visitor can read on the page and
+ * can issue a manual action for self-serving or invented ones.
  */
-export const serviceJsonLd = {
-  "@context": "https://schema.org",
-  "@type": "Service",
-  "@id": `${SITE_URL}#service`,
-  serviceType: "Website design, AI search optimization and lead response system",
-  name: `${SITE_NAME} Growth System`,
-  description:
-    "A website that gets found on Google and in AI search, and a system that answers every call and message around the clock, replies to new leads in under a minute, follows up until they book, puts the job on your calendar, and asks every customer for a review after the job.",
-  provider: { "@id": `${SITE_URL}#organization` },
-  areaServed: areaServedSchema,
-  audience: {
-    "@type": "BusinessAudience",
-    audienceType: brand.audience,
-  },
-  hasOfferCatalog: {
-    "@type": "OfferCatalog",
-    name: `${SITE_NAME} Growth System components`,
-    itemListElement: [
-      { "@type": "Offer", itemOffered: { "@type": "Service", name: "Website and search: found on Google and in AI search" } },
-      { "@type": "Offer", itemOffered: { "@type": "Service", name: "AI receptionist and a reply to every new lead in under a minute" } },
-      { "@type": "Offer", itemOffered: { "@type": "Service", name: "Online booking and automated follow-up" } },
-      { "@type": "Offer", itemOffered: { "@type": "Service", name: "Review requests after every job" } },
-      { "@type": "Offer", itemOffered: { "@type": "Service", name: "Google and Meta ads built and run for you, with the ad spend paid by you directly to Google and Meta" } },
-    ],
-  },
-  // No rating markup here, on purpose. This used to claim a star rating from
-  // reviews that do not exist anywhere. Google requires review markup to match
-  // reviews a visitor can read on the page, ignores self-serving ratings on a
-  // business's own site, and can issue a manual action for invented ones. Add
-  // a rating only with real, visible, attributable reviews behind it.
-};
+export function homeServiceJsonLd(prices: HomePrices) {
+  const cur = prices.currency.toUpperCase();
+  const c = prices.cents;
+
+  const weblineSpecs = [
+    ...(c.webline !== null ? [oneTimeSpec("Build fee", c.webline, cur)] : []),
+    // The care price is printed only beside the build fee.
+    ...(c.webline !== null && c.care !== null ? [monthlySpec("Webline Care", c.care, cur)] : []),
+  ];
+  const webline = {
+    "@type": "Offer",
+    url: `${SITE_URL}${start.webline.cta.href}`,
+    itemOffered: { "@type": "Service", name: start.webline.label, description: start.webline.title },
+    ...(c.webline !== null ? { price: price(c.webline), priceCurrency: cur, priceSpecification: weblineSpecs } : {}),
+  };
+
+  const plusText = plusLine(prices);
+  const plus =
+    plusText && c.plusMonthly !== null
+      ? {
+          "@type": "Offer",
+          url: `${SITE_URL}${start.webline.cta.href}`,
+          itemOffered: { "@type": "Service", name: "Webline Plus", description: plusText },
+          price: price(c.plusMonthly),
+          priceCurrency: cur,
+          priceSpecification: [
+            monthlySpec("Webline Plus", c.plusMonthly, cur),
+            ...(c.plusSetup !== null ? [oneTimeSpec("Webline Plus setup", c.plusSetup, cur)] : []),
+          ],
+        }
+      : null;
+
+  // What the product is and how many come with each plan, as the page prints them; never the
+  // KeyFoby source line, which needs the section heading beside it. A Product only while it has
+  // a printed price (an unpriced Product is an invalid rich result); a plain Thing otherwise.
+  const magnetDescription = [reviewMagnet.body, ...reviewMagnet.facts.map((f) => `${f.figure} ${f.label}.`)].join(" ");
+  const magnet = {
+    "@type": "Offer",
+    itemOffered: { "@type": c.magnet !== null ? "Product" : "Thing", name: "Review Magnet", description: magnetDescription },
+    ...(c.magnet !== null ? { price: price(c.magnet), priceCurrency: cur } : {}),
+  };
+
+  return {
+    "@context": "https://schema.org",
+    "@type": "Service",
+    "@id": `${SITE_URL}#service`,
+    serviceType: "Websites that get found on Google and AI search, with a system that answers and books every lead",
+    name: SITE_NAME,
+    description: hero.lede,
+    provider: { "@id": `${SITE_URL}#organization` },
+    areaServed: areaServedSchema,
+    audience: { "@type": "BusinessAudience", audienceType: brand.audience },
+    hasOfferCatalog: {
+      "@type": "OfferCatalog",
+      name: `${SITE_NAME} offers`,
+      itemListElement: [
+        webline,
+        ...(plus ? [plus] : []),
+        unpricedOffer(start.convert.label, `${start.convert.title} ${start.convert.fit}`),
+        unpricedOffer("Grow", `${start.grow.title} ${start.grow.fit} ${start.grow.note}`),
+        unpricedOffer("Pilot", start.pilot.body),
+        unpricedOffer("Scale", start.scale.body),
+        magnet,
+      ],
+    },
+  };
+}
+
+/** The loop on the homepage (Found, Answered, Booked, Reviewed), step for step as the page shows it. */
+export function homeLoopJsonLd() {
+  return {
+    "@context": "https://schema.org",
+    "@type": "HowTo",
+    name: loop.heading,
+    description: loop.intro,
+    step: loop.steps.map((s, i) => ({
+      "@type": "HowToStep",
+      position: i + 1,
+      name: s.title,
+      text: s.body,
+    })),
+  };
+}
 
 /**
  * Product + Offer schema for a fixed-scope package (Webline). The Offer price
@@ -207,34 +291,6 @@ export function productJsonLd(p: {
     },
   };
 }
-
-export const faqJsonLd = {
-  "@context": "https://schema.org",
-  "@type": "FAQPage",
-  mainEntity: faqs.map((f) => ({
-    "@type": "Question",
-    name: f.q,
-    acceptedAnswer: {
-      "@type": "Answer",
-      text: f.a,
-    },
-  })),
-};
-
-/** The loop from config/site.ts (Found, Answered, Booked, Reviewed), as the homepage shows it. */
-export const howToJsonLd = {
-  "@context": "https://schema.org",
-  "@type": "HowTo",
-  name: `How ${SITE_NAME} turns a search into a booked customer`,
-  description:
-    "Customers find the business on Google and in AI search, every call and message gets a reply, the job lands on the calendar, and every customer is asked for a review. More reviews lift the ranking, which brings in the next customer.",
-  step: systemSteps.map((s, i) => ({
-    "@type": "HowToStep",
-    position: i + 1,
-    name: `${s.label} (${s.spec})`,
-    text: s.body,
-  })),
-};
 
 export const breadcrumbJsonLd = {
   "@context": "https://schema.org",

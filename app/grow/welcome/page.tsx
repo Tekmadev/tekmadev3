@@ -77,7 +77,7 @@ function offers(money: WeblineMoney | null): Record<GrowPath, Offer> {
         : null,
       fine: "Month to month, with 30 days' notice. You keep your domain, your website content, your ad accounts and your customer data.",
       cta: { label: "Book a call", href: "#book" },
-      secondary: { label: "See how the system works", href: "/#system" },
+      secondary: { label: "See how the system works", href: "/#loop" },
     },
     webline: {
       eyebrow: "Webline",

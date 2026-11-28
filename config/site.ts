@@ -220,12 +220,14 @@ export const brand = {
     "Mobile app development",
   ],
   /**
-   * What we put in writing: exactly three, rendered as the "What we put in
-   * writing" list. They replace the retired guarantee and stay limited to what
-   * Tekmadev controls. The real Webline terms behind the first line (one free
-   * revision round, the build fee is non-refundable once the concept is
-   * approved) live in the Terms. The third line is the fallback until the owner
-   * decides a go-live wording: no day count, no "first month free".
+   * What we put in writing: exactly three, read by llms.txt and /about. The
+   * homepage renders its own "What we put in writing" list from config/home.ts
+   * (`writing`, with the goLive switches); keep the two saying the same things.
+   * They replace the retired guarantee and stay limited to what Tekmadev
+   * controls. The real Webline terms behind the first line (one free revision
+   * round, the build fee is non-refundable once the concept is approved) live
+   * in the Terms. The third line is the fallback until the owner decides a
+   * go-live wording: no day count, no "first month free".
    *
    * The 30 days' notice in the second line is the growth plan term (Terms,
    * "Term and termination"). Webline Care can be cancelled at any time with no
@@ -458,10 +460,14 @@ export type PortfolioBuild = {
 
 /**
  * Builds only (spec section 6): a name, an industry and the live site. Never a
- * number or a result claim here. Dessert Shot joins in Phase 3.
+ * number or a result claim here. A build without a url is named as plain text
+ * (no link to a site we cannot point at). Dessert Shot is a family business:
+ * that must appear if a claim is ever attached to it. Its live URL is an owner
+ * checklist item.
  */
 export const portfolioBuilds: PortfolioBuild[] = [
   { id: "down2detail", name: "Down2Detail", industry: "Auto detailing", url: "https://down2detail.ca" },
+  { id: "dessertshot", name: "Dessert Shot", industry: "Food business" },
 ];
 
 export type SystemStep = {
@@ -474,9 +480,10 @@ export type SystemStep = {
 
 /**
  * The loop: Found, Answered, Booked, Reviewed. More reviews lift the ranking,
- * which feeds step one. Read by the homepage system section, the HowTo JSON-LD
- * and llms.txt. "Under a minute" and "day or night" are capabilities, never
- * written as a measured average.
+ * which feeds step one. Read by llms.txt only since the 3.5 homepage rebuild:
+ * the homepage loop and its HowTo JSON-LD come from config/home.ts (`loop`).
+ * Phase 4 moves llms.txt there too. "Under a minute" and "day or night" are
+ * capabilities, never written as a measured average.
  */
 export const systemSteps: SystemStep[] = [
   {
@@ -512,9 +519,11 @@ export const systemSteps: SystemStep[] = [
 export type FAQ = { q: string; a: string };
 
 /**
- * The homepage FAQ, also the FAQPage JSON-LD and llms.txt. The ownership
- * answer must match the Terms: the client owns the domain, website content,
- * ad accounts and customer data; the automation and AI setup is ours.
+ * The FAQ in llms.txt. Since the 3.5 homepage rebuild the homepage FAQ and its
+ * FAQPage JSON-LD come from config/home.ts (faqItems()); Phase 4 moves
+ * llms.txt there too. The ownership answer must match the Terms: the client
+ * owns the domain, website content, ad accounts and customer data; the
+ * automation and AI setup is ours.
  */
 export const faqs: FAQ[] = [
   {
@@ -547,88 +556,54 @@ export const faqs: FAQ[] = [
   },
 ];
 
-export type TrustSignal = {
-  iconName: "Clock" | "ShieldCheck" | "Zap";
-  text: string;
+export type NavLink = {
+  href: string;
+  label: string;
+  /** Shown only while at least one free tool is live (config/tools.ts liveTools). */
+  needsLiveTool?: boolean;
 };
 
-export const trustSignals: TrustSignal[] = [
-  { iconName: "Clock", text: "A 30-minute call, no pressure" },
-  { iconName: "ShieldCheck", text: "Month to month. You keep your domain, content and data." },
-  { iconName: "Zap", text: "Built and run by developers" },
+/**
+ * The four section links in the header (Tekmadev 3.5, Phase 3). On the
+ * homepage family (`/`, `/for/*`) every `/#x` renders as `#x`, so a click never
+ * drops the visitor's industry; elsewhere they lead back to the homepage.
+ * Guides and Blog moved to the menu and the footer, where they stay live for
+ * search.
+ */
+export const navLinks: NavLink[] = [
+  { href: "/#loop", label: "How it works" },
+  { href: "/#results", label: "Results" },
+  { href: "/#start", label: "Where to start" },
+  { href: "/#tools", label: "Free tools", needsLiveTool: true },
 ];
 
-/**
- * The product line-up behind the nav dropdown. Every offer Tekmadev sells is
- * a "line" you switch on, hence Webline, Callline, GASline.
- *
- * An item with no `href` renders as coming soon: shown, dimmed, not clickable.
- * Add the href (and a blurb) the day it ships and it becomes a live link with
- * no other change.
- *
- * `hidden` keeps an item in this list but out of the menu, for products we are
- * not announcing yet. Callline and GASline are hidden until they are ready to
- * be talked about: drop the flag to bring one back as coming soon, or give it
- * an href to make it live.
- *
- * Note on the Growth System: it points at the public offer section, never at
- * /start. Prices stay private and are quoted on a call, so /start is noindex
- * and must not be linked from anywhere public.
- *
- * Blurbs follow the 3.5 rules: no results guarantee, no payment plan, no
- * delivery time. Webline is one payment, in full. The earlier owner rules that
- * made a payment plan the Webline closer (2026-09-12) and gave it a delivery
- * line (2026-09-29) are reversed: the go-live wording is "Live as soon as your
- * onboarding is finished".
- */
-export type NavProduct = {
-  name: string;
-  /** Omit for coming soon. */
-  href?: string;
-  /** Not rendered at all. For products that are not announced yet. */
-  hidden?: boolean;
-  /** One line, benefit first. Optional while a product is unannounced. */
-  blurb?: string;
-  badge?: string;
-};
-
-export const productNav: { label: string; blurb: string; items: NavProduct[] } =
-  {
-    label: "What we build",
-    blurb:
-      "One system per problem. Buy the piece you need now, add the rest when you are ready.",
-    items: [
-      {
-        name: "Growth System",
-        href: "/#pricing",
-        blurb:
-          "Your website, every reply, every booking and every review, built and run for you.",
-        badge: "Flagship",
-      },
-      {
-        name: "Webline",
-        href: "/webline",
-        blurb: "A website that gets found on Google and in AI search.",
-        badge: "New",
-      },
-      { name: "Callline", badge: "Coming soon", hidden: true },
-      { name: "GASline", badge: "Coming soon", hidden: true },
-    ],
-  };
-
-/**
- * Top-level page links, after the "What we build" dropdown. No "The System"
- * here: the dropdown's Growth System already takes people to that part of the
- * homepage, and two entries for one place read as a duplicate (owner,
- * 2026-09-30). The footer still lists both sections.
- */
-export const navLinks = [
-  { href: "/#proof", label: "Proof" },
-  { href: "/tools", label: "Free tools" },
+/** The phone menu lists these under the four section links. */
+export const menuMoreLinks: NavLink[] = [
+  { href: "/webline", label: "Webline" },
+  { href: "/case-studies", label: "Case studies" },
   { href: "/guides", label: "Guides" },
   { href: "/blog", label: "Blog" },
   { href: "/#faq", label: "FAQ" },
 ];
+
+/**
+ * Header and menu strings that are not links. "Skip to content", the menu
+ * button labels and the phone button label are functional copy for the owner
+ * checklist. The phone number itself always comes from `business.phone`.
+ */
+export const navCopy = {
+  book: "Book a call",
+  skip: "Skip to content",
+  openMenu: "Open menu",
+  closeMenu: "Close menu",
+  /** The phone icon button reads "Call 1-866-966-1988". */
+  callPrefix: "Call",
+  /** aria-label of the header nav and of the menu dialog. */
+  navLabel: "Main",
+  menuLabel: "Menu",
+  /** aria-label of the footer link groups. */
+  footerNavLabel: "Footer",
+};
 
 /**
  * Advertising measurement. The pixel id is public (it is in the page source of
@@ -664,15 +639,21 @@ export const portalNav = {
   hint: "Your onboarding, approvals, bookings and billing",
 };
 
+/**
+ * Footer link columns. `/#x` links follow the same homepage-family rule as the
+ * nav. The old `/#system` and `/#pricing` anchors still land on the loop and
+ * on "Where to start" (config/home.ts legacyAnchors), for links already out
+ * in emails and ads.
+ */
 export const footerColumns = [
   {
     label: "Tekmadev",
     items: [
       { label: "About", href: "/about" },
-      { label: "The System", href: "/#system" },
-      { label: "Proof", href: "/#proof" },
+      { label: "How it works", href: "/#loop" },
+      { label: "Results", href: "/#results" },
+      { label: "Where to start", href: "/#start" },
       { label: "Case studies", href: "/case-studies" },
-      { label: "Pricing", href: "/#pricing" },
       { label: "Webline", href: "/webline" },
       { label: "Free tools", href: "/tools" },
       { label: "Guides", href: "/guides" },
@@ -701,15 +682,18 @@ export const footerColumns = [
   },
 ];
 
+/**
+ * Footer copy. The "Technology, Marketing, Development" pillars and the
+ * uppercase sign-off were removed in the 3.5 homepage rebuild. The colophon
+ * names where the team works, never one city (owner rule, 2026-09-20).
+ */
 export const footerCopy = {
-  /** What Tekmadev does, in three words, under the footer logo. */
-  pillars: ["Technology", "Marketing", "Development"],
   tagline: "We bring you customers who are ready to book. Built and run by developers since 2019.",
-  signoff: "We build it, we run it, and we answer for the result.",
+  builtFrom: `Built and supported from ${canadian.teamPlaces}`,
 };
 
+/** The footer newsletter. No label above the heading (Phase 3 removed "The Growth Memo" kicker); the heading names it. */
 export const newsletterCopy = {
-  eyebrow: "The Growth Memo",
   title: "The plays that fill calendars, in your inbox.",
   blurb:
     "One or two emails a month on getting found, replying fast and booking more of the customers you already get. No fluff. Unsubscribe anytime.",

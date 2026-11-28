@@ -337,7 +337,7 @@ export function Compare({ money }: { money: Money }) {
         <CompareTable firstHeader="What you get" columns={c.columns} rows={c.rows} money={money} />
       </Reveal>
 
-      <div id="wordpress-or-wix" className="mt-20 scroll-mt-24 sm:mt-24">
+      <div id="wordpress-or-wix" className="mt-20 sm:mt-24">
         <Reveal>
           <h3 className="display-l text-balance text-3xl sm:text-4xl">{p.headline}</h3>
           <p className="mt-5 max-w-2xl text-lg leading-snug text-ink-2">{p.intro}</p>

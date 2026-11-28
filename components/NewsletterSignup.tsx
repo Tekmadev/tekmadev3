@@ -19,7 +19,15 @@ function utmFields(): Record<string, string> {
   return out;
 }
 
-export function NewsletterSignup() {
+/**
+ * The footer newsletter. "block" (every page but the homepage family): a
+ * heading and blurb beside the form, above the footer's links. "compact" (the
+ * homepage and /for/*): one quiet row under the links, the heading at text
+ * size and an outline Subscribe button, so the booking band just above stays
+ * the page's last call to action.
+ */
+export function NewsletterSignup({ variant = "block" }: { variant?: "block" | "compact" }) {
+  const compact = variant === "compact";
   const [status, setStatus] = useState<Status>("idle");
   const [message, setMessage] = useState("");
   // Distinguishes a bad-email problem (mark the field invalid) from a transient
@@ -97,7 +105,11 @@ export function NewsletterSignup() {
   return (
     <section
       aria-labelledby="newsletter-heading"
-      className="grid gap-8 md:grid-cols-2 md:items-center md:gap-12"
+      className={
+        compact
+          ? "grid gap-6 lg:grid-cols-12 lg:items-start lg:gap-x-6"
+          : "grid gap-8 md:grid-cols-2 md:items-center md:gap-12"
+      }
     >
       {/* Persistent live region: exists before its text changes, so the
           confirmation and errors are reliably announced. */}
@@ -105,18 +117,29 @@ export function NewsletterSignup() {
         {status === "success" || status === "error" ? message : ""}
       </p>
 
-      <div>
-        <p className="eyebrow">{newsletterCopy.eyebrow}</p>
+      <div className={compact ? "lg:col-span-5" : undefined}>
         <h2
           id="newsletter-heading"
-          className="mt-3 font-display text-2xl font-bold tracking-tight text-ink sm:text-3xl"
+          className={
+            compact
+              ? "text-[17px] font-semibold leading-snug text-ink text-balance"
+              : "font-display text-2xl font-bold tracking-tight text-ink text-balance sm:text-3xl"
+          }
         >
           {newsletterCopy.title}
         </h2>
-        <p className="mt-3 max-w-md text-base leading-relaxed text-ink-3">{newsletterCopy.blurb}</p>
+        <p
+          className={
+            compact
+              ? "mt-2 max-w-[34em] text-[15px] leading-[1.5] text-ink-3 text-pretty"
+              : "mt-3 max-w-md text-base leading-relaxed text-ink-3 text-pretty"
+          }
+        >
+          {newsletterCopy.blurb}
+        </p>
       </div>
 
-      <div>
+      <div className={compact ? "lg:col-span-6 lg:col-start-7" : undefined}>
         {status === "success" ? (
           <div
             ref={successRef}
@@ -152,12 +175,17 @@ export function NewsletterSignup() {
                 placeholder={newsletterCopy.placeholder}
                 aria-describedby={status === "error" ? "newsletter-error" : "newsletter-hint"}
                 aria-invalid={fieldError}
-                className="min-h-[48px] flex-1 rounded-xl border border-line-strong bg-bg-2 px-4 text-ink outline-none transition-colors placeholder:text-ink-4 focus:border-gold focus:ring-2 focus:ring-gold/20"
+                // The site's one focus ring (globals.css :focus-visible) marks focus; no custom outline.
+                className="min-h-[48px] min-w-0 flex-1 rounded-xl border border-line-strong bg-bg-2 px-4 text-ink transition-colors placeholder:text-ink-3"
               />
               <button
                 type="submit"
                 disabled={status === "loading"}
-                className="group inline-flex min-h-[48px] items-center justify-center gap-2 rounded-xl bg-ink px-6 text-sm font-semibold text-bg transition-colors hover:bg-gold disabled:cursor-not-allowed disabled:opacity-60"
+                className={
+                  compact
+                    ? "group inline-flex min-h-[48px] items-center justify-center gap-2 rounded-xl border border-line-strong bg-transparent px-6 text-sm font-semibold text-ink transition-colors hover:border-ink/40 hover:bg-ink/[0.03] disabled:cursor-not-allowed disabled:opacity-60"
+                    : "group inline-flex min-h-[48px] items-center justify-center gap-2 rounded-xl bg-ink px-6 text-sm font-semibold text-bg transition-colors hover:bg-gold disabled:cursor-not-allowed disabled:opacity-60"
+                }
               >
                 {status === "loading" ? (
                   <>
@@ -178,7 +206,7 @@ export function NewsletterSignup() {
                 {message}
               </p>
             ) : (
-              <p id="newsletter-hint" className="text-xs leading-relaxed text-ink-4">
+              <p id="newsletter-hint" className="text-xs leading-relaxed text-ink-3">
                 {newsletterCopy.disclaimer}
               </p>
             )}

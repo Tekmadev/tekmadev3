@@ -38,6 +38,12 @@ release; Phase 8 finishes it. Section numbers refer to
 - [ ] **Pause or replace every running ad** that mentions payment plans, the
       old guarantee, "Ready before you are" or "Recommended by AI", including
       any using the old `docs/ads/webline-ad-v2.png`.
+- [ ] **Keep a dated screenshot of KeyFoby's Google review count** (spec
+      section 6). The homepage prints "200 reviews took about 18 months. The
+      next 50 took 2 weeks." (the Review Magnet heading) and "50 Google reviews
+      in 2 weeks" (the proof ledger) on `/` and every `/for/*` page, and the
+      spec allows those numbers only with that screenshot on file. No
+      screenshot, no go-live: say so and the two lines come out first.
 
 ## Decisions
 
@@ -87,12 +93,164 @@ release; Phase 8 finishes it. Section numbers refer to
 - [ ] A client added in the admin with "No plan yet" now gets only the
       business profile task (the five website tasks are no longer universal).
       Confirm.
-- [ ] Confirm the footer line "Built · Installed · Running", or use "We build
-      it, we run it, and we answer for the result."
+- [x] ~~Confirm the footer line "Built · Installed · Running"~~. Closed: Phase 3
+      removed the footer sign-off; the line is nowhere in the code.
 - [ ] Confirm whether you sell organic social media management. The guides no
       longer offer it.
 - [ ] Decide whether to add an ESLint config. `npm run lint` calls `next lint`,
       which Next 16 removed.
+
+## Phase 3: the new homepage
+
+Every switch below is one data change in `config/home.ts`, no code. Design and
+reasons: `docs/3.5/PHASE3_DESIGN.md`.
+
+- [ ] **D1 and D2 on the homepage.** `goLive.dayCount` (a number of days) and
+      `goLive.firstMonthFree` (true or false). Both are off, so the page says
+      "Live as soon as your onboarding is finished" in the Webline card, item 02
+      of "What we put in writing" and the FAQ. Turning one on prints the
+      reference sentences again; re-read them first, they become a written
+      promise.
+- [ ] **Approve the new interface wording** (screen readers and states the
+      reference did not have): "Skip to content"; "Open menu" and "Close menu";
+      the region names "Main", "Menu", "Footer" and "Booking calendar"; "Call
+      1-866-966-1988" on the phone icon; "(opens in a new tab)"; the speaker
+      names read out for the demo, "Your business" and "Customer", and "Missed
+      call, 2:14 PM"; the calendar fallback, "The calendar did not load. Book on
+      our booking page, or call 1-866-966-1988."
+- [ ] **Placeholders.** `[OWNER QUOTE, in his words]` (Stoneworks) and
+      `[BEST BUILD 3]` to `[BEST BUILD 5]` show on local and preview builds and
+      never in production. Send the Stoneworks owner's quote in his own words
+      (it goes in `results.stoneworks` in `config/home.ts`) and three more best
+      builds with their addresses, and Dessert Shot's live address so its name
+      becomes a link (all builds: `portfolioBuilds` in `config/site.ts`).
+- [ ] **KeyFoby video.** When you have it: the video file, a poster image, an
+      English captions file (WebVTT) and its title in your words. Then set
+      `results.keyfoby.video = { src, poster, captions, title }` in
+      `config/home.ts` (files under `public/videos/`, for example). That one
+      data change shows the player in the KeyFoby card; until then the card is
+      complete without it. A file hosted on another site also needs that host
+      added to `media-src` in `next.config.ts`.
+- [ ] **Rafi, the co-founder card.** Confirm "Rafi" is the name you want shown
+      (caption "Rafi, co-founder, Ottawa", `founders.people[1].caption` in
+      `config/home.ts`; yours is "Shajeed I., founder, Hamilton" in
+      `people[0]`). When there is a photo, add it to `founders.people[1].photo`
+      and the card shows both portraits side by side, with no other change.
+- [ ] **The Review Magnet photo is one file.** The homepage shows
+      `public/images/review-magnet/review-magnet.jpg` (4:5 portrait,
+      1440x1800): a hand holding KeyFoby's disc in front of a locksmith's van.
+      You asked for this scene on 2026-11-27. Your photo
+      (`docs/3.5/grm-keyfoby.jpg`, its GPS data since removed) was the
+      reference only: the disc is matched to it detail by detail and
+      everything around it is generated. To use another picture, replace that
+      one file; any version must keep the disc exactly as it is (arc, stars,
+      G, TAP, the K mark). Update `reviewMagnet.image.alt` if the new picture
+      shows something else.
+- [ ] **Does KeyFoby's disc have a QR code?** The section's text sells "a tap
+      chip and a QR code inside" (spec section 5) next to the photo of his
+      disc, whose face shows TAP and no code. If his has no QR code, say so and
+      the sentence or the photo changes.
+- [ ] **After-hours photos (dark mode).** Each industry photo has a night
+      version made with Higgsfield from your own hero photo
+      (`public/images/hero/{id}-night.jpg`), so dark mode shows the same shop
+      after closing. Approve them, or remove `nightSrc` in `heroImage()` to go
+      back to the day photo, slightly dimmed.
+- [ ] **Hero photo compositions.** The office photo is mirrored left to right
+      so the phone no longer hides the brass lamp at desktop width (its night
+      version too). On phones two scenes still lose their key object behind the
+      phone: the clinic's waiting chairs and the office's brass lamp (a phone
+      shows only the clinic's clipboard and the office's leather folder). On a
+      390px phone the phone covers the frame from about 20px to 405px down, so
+      the key object has to sit in the bottom quarter of the photo, under the
+      phone's foot, and on the right half for desktop. Decide: new photos (or
+      Higgsfield recompositions) of the office and the clinic, day and night,
+      with the lamp and the chairs low and to the right; or a separate
+      phone-only crop of each. Until then both scenes still read correctly
+      (a reception desk, an office desk).
+- [ ] **Small design calls you may reverse**, each a one-step change: the
+      calendar glyph in the phone's "Booked" card; chip text at 14px with
+      tighter padding on narrow phones; chips under the headline on desktop and
+      under the phone on phones; the phone before the lede on phones; KeyFoby
+      full width with Fixible and Stoneworks side by side; one live free tool
+      shown as a single row; the warm gold-tint booking band at night;
+      Stoneworks "grew revenue", the third fact on Fixible and Stoneworks, and
+      the Webline Plus setup clause; the phone nav scrolling away on the
+      homepage (the sticky bar takes over, now with the menu button and the
+      phone number beside "Book a call"); on phones, the chosen industry chip
+      outlined in ink instead of filled, and the chips in an even grid; the
+      loop drawn as a closed track (the way back runs above the steps on
+      desktop and beside them on phones) instead of a frame around them; the
+      demo's messages about 0.85s apart, so a run that starts on its own
+      settles inside 5 seconds (an accessibility rule for motion nobody asked
+      for); the hero tightening on short laptop windows so its buttons and
+      the booked card stay on the first screen.
+- [x] ~~"Custom 5-page site" against "up to 5 pages"~~. Closed: the Webline card
+      now says "Custom site of up to 5 pages, copy written for you", the scope
+      the Terms (config/legal.ts) and `/webline` state. If you sell exactly five
+      pages, change the Terms and `/webline` first, then this bullet.
+- [ ] **Copy the review changed, for you to approve** (each one line in
+      `config/home.ts`): the KeyFoby notes in the proof ledger now end
+      "Relationship: family business." and the Review Magnet text ends "Those
+      numbers are KeyFoby's. Relationship: family business." (spec section 6
+      requires "Family business" there; labelled, it reads as how we know him,
+      not as a description of his company); the Fixible ledger note and fact
+      say "our own repair shop" (it holds whichever way D6 goes); the Webline
+      Plus line, shown only once Plus is on sale, now reads "Webline Plus
+      replaces the care plan at {monthly} a month and adds missed-call
+      text-back and review requests, plus a one-time {setup} setup", so no one
+      adds it on top of Webline Care.
+- [ ] **What is KeyFoby to us, exactly?** "Family business" is the spec's word.
+      If the plain fact is, say, "my brother's business", say so and every
+      place that carries it (the two ledger notes, the Review Magnet text, the
+      KeyFoby card's Relationship fact and `proofWins` in `config/site.ts`)
+      changes together.
+- [ ] **"Book a 30-minute call"** on the hero's main button is the reference's
+      wording; PLAN 3.5 says the main button is "Book a call" everywhere. It
+      stays as you approved it; one word in `hero.primaryCta` if you want
+      "Book a call" there too (the band already says "A 30-minute call").
+- [ ] Optional: the loop intro's "Most businesses drop one of the four and
+      never see which." reads as a measured fact with no source behind it. It
+      is your approved copy; "Drop one of the four and you never see which."
+      says the same without the claim.
+- [ ] **Counsel: the included Review Magnet.** The Webline card says "1 Review
+      Magnet included", which the Terms' Webline package does not list yet, and
+      `/webline` does not mention it until Phase 4. Ship Phase 3 together with
+      Phase 4, and add the included magnet to the counsel review of the Terms.
+- [ ] **Before the Review Magnet goes on sale on its own:** it has no public buy
+      button yet, and its checkout would return buyers to the homepage, which
+      ignores `?checkout=`. Give it a buy path and an order confirmation page
+      before ticking Purchasable (`config/products.ts`, `review_magnet`).
+- [ ] **Free tools.** Only live tools are listed and counted ("One free tool"
+      today). When the review link generator and the AI search checker ship
+      (Phase 5), set `live: true` on each in `tools.items` (now in
+      `config/tools.ts`, a small file of its own so the nav stays light); the
+      Review Magnet's "Free: get your Google review link and QR code" link
+      appears with the first one.
+- [ ] **Cookie banner on phones.** On a first visit at phone width the banner
+      covers the lower part of the demo phone, including the "Booked" card,
+      until the visitor chooses. The demo now waits for that choice before it
+      plays on its own: until then the phone shows the conversation still,
+      from its start, and it plays from the top once the banner closes (a tap
+      on a chip or "Watch it answer a lead" still plays it at once), so the
+      booked card never lands behind the banner. A
+      shorter banner would need new banner wording; decide with the Phase 6
+      banner update (it adds Google).
+- [x] ~~The footer newsletter's "THE GROWTH MEMO" label~~. Dropped: no label
+      above headings anywhere; the heading names the newsletter. On the
+      homepage and `/for/*` the newsletter now sits under the footer links as
+      one quiet row with an outline Subscribe button, so the booking band stays
+      the page's last call to action; other pages keep it on top.
+- [ ] **Search engines and AI crawlers see the homepage's text as hidden.** The
+      site-wide loader (`app/loading.tsx`, your "loader everywhere" rule) wraps
+      every page in a loading boundary, so the HTML of `/`, `/for/*`, `/about`,
+      `/webline`, the guides and the case studies carries the whole page inside
+      a `hidden` block until scripts run, and the headline shows about 300ms
+      later than it could. Crawlers that do not run scripts (most AI crawlers)
+      may skip hidden text. Decide whether to keep the loader only on pages
+      that wait on the server (portal, admin, blog, tools) and let the static
+      pages render without it.
+- [ ] Optional: open the site in dark mode for visitors whose device is set to
+      dark. Today it always opens light until they press the toggle.
 
 ## Prices to set in Admin, Pricing
 
@@ -178,12 +336,15 @@ Live prices are never in code. Set these after the migrations are applied.
 
 ## Assets to supply
 
-- [ ] `tekmadev-3.5-homepage-reference.html`, copied into `docs/3.5/`. Phase 3
-      needs it.
-- [ ] KeyFoby video testimonial, and a dated screenshot of his review count.
+- [x] `tekmadev-3.5-homepage-reference.html`, copied into `docs/3.5/`.
+- [ ] KeyFoby video testimonial (the dated screenshot of his review count is
+      now a go-live blocker, at the top).
 - [ ] Stoneworks owner quote.
-- [ ] Founders photo and the co-founder's name.
-- [ ] A real photo of the Review Magnet (also for the Stripe product image
-      later).
-- [ ] Three more best builds for the portfolio row.
-- [ ] The demo phone number, once the missed-call automation behind it is live.
+- [ ] Rafi's photo (your portrait and his name are in).
+- [ ] Optional: a real photo of a Review Magnet in use (also for the Stripe
+      product image later). The homepage shows a generated scene around the
+      real disc; a new photo replaces the single file
+      `public/images/review-magnet/review-magnet.jpg` (4:5, portrait).
+- [ ] Three more best builds for the portfolio row, and Dessert Shot's address.
+- [x] The demo phone number: the homepage uses the company number
+      (1-866-966-1988), which answers with the AI receptionist.

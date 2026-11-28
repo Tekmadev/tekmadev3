@@ -1,0 +1,17 @@
+/* The booking band's calendar slot (components/home/b/CalendarSlot.tsx).
+   The fallback line arrives with a 200ms fade: a state change, motion M4
+   timing. Under reduced motion, or without the pre-paint motion flag, it
+   simply appears. Opacity only. */
+
+@keyframes fallback-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+:global(html[data-motion]) .fallback {
+  animation: fallback-in 200ms cubic-bezier(0.16, 1, 0.3, 1);
+}

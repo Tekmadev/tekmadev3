@@ -23,6 +23,7 @@
  */
 import { tierMeta, type PaidTierId } from "@/config/pricing";
 import { WEBLINE_TARGET_DAYS } from "@/config/webline-delivery";
+import { HOME_FAMILY_PATHS } from "@/config/industries";
 
 export type ProductId = "webline" | "webline_plus" | "review_magnet" | "pilot";
 
@@ -150,8 +151,9 @@ export const productMeta: ProductMeta[] = [
     currency: "cad",
     provisionsClient: true,
     sellFrom: { publicCheckout: true, portalPlans: true },
-    // The home page and llms.txt carry the Webline price.
-    revalidate: ["/", "/llms.txt"],
+    // The homepage, its industry routes (/for/*, from config/industries.ts, so a new
+    // industry is covered too) and llms.txt carry the Webline price.
+    revalidate: [...HOME_FAMILY_PATHS, "/llms.txt"],
     includedReviewMagnets: 1,
     onboarding: {
       targetLiveDays: WEBLINE_TARGET_DAYS,
@@ -208,8 +210,9 @@ export const productMeta: ProductMeta[] = [
     currency: "cad",
     provisionsClient: false,
     sellFrom: { publicCheckout: false, portalPlans: false },
-    // Phase 4 prints the Plus line on /webline.
-    revalidate: [],
+    // The homepage and its industry routes print the Plus line while Plus is on
+    // sale (with this setup fee); Phase 4 adds it to /webline.
+    revalidate: HOME_FAMILY_PATHS,
     checkout: {
       successPath: "/billing?care=success",
       cancelPath: "/billing?care=cancelled",
@@ -241,7 +244,9 @@ export const productMeta: ProductMeta[] = [
     id: "review_magnet",
     kind: "physical",
     name: "Review Magnet",
-    // Phase 3/5 gives it a home page section; point this at it then.
+    // The homepage has its section (#review-magnet). There is no public buy button yet: before
+    // ticking Purchasable, give it a buy path and point successPath and cancelPath (below) at a
+    // page that confirms the order; the homepage ignores ?checkout= (owner checklist, Phase 3).
     path: "/",
     tagline: "A custom-branded review stand. One tap or scan opens your Google review page.",
     promise: "More reviews from the customers you already have.",
@@ -257,14 +262,17 @@ export const productMeta: ProductMeta[] = [
       description:
         "A custom-branded review stand with NFC and a QR code. One tap or scan opens your Google review page. Made with your business name and shipped to you.",
       statementDescriptor: "TEKMADEV REVIEW MAGNET",
-      imagePath: null, // no real photo yet (owner asset)
+      // Not set yet: the homepage shows a generated scene around KeyFoby's real disc; the Stripe
+      // product image waits for the owner's own product photo (owner checklist, Assets).
+      imagePath: null,
       taxCode: "txcd_99999999", // General, tangible goods. Owner confirms with the accountant.
     },
     defaultAmount: 19700,
     currency: "cad",
     provisionsClient: false,
     sellFrom: { publicCheckout: true, portalPlans: false },
-    revalidate: ["/"],
+    // The homepage and its industry routes print the price while the magnet is on sale.
+    revalidate: HOME_FAMILY_PATHS,
     quantity: { min: 1, max: 10 },
     shipping: { countries: ["CA", "US"] },
     checkout: {
