@@ -1,13 +1,15 @@
 import { tierMeta } from "@/config/pricing";
-import { productMeta } from "@/config/products";
+import { planProducts } from "@/config/products";
 import { CLIENT_STATUS_LABEL } from "@/lib/clients-data";
 import { INTAKE_SECTIONS } from "@/lib/intake-schema";
 import { STAGES as WEB_STAGES } from "@/lib/onboarding-data";
 import { sectionActivityEvents, sectionsMeta } from "@/lib/admin-api/clients/sections";
 import {
   GUARANTEE_DEFAULTS,
+  PLAN_IDS,
   SETTABLE_GUARANTEE_STATUSES,
   STORED_TASK_KINDS,
+  isOneOf,
   type AppClientStatus,
   type AppGuaranteeStatus,
   type AppPlanId,
@@ -106,10 +108,18 @@ export const intakeSchema = INTAKE_SECTIONS.map((section) => ({
 
 export type PlanOption = { id: AppPlanId; name: string; kind: "growth" | "product"; guarantee: boolean; needsCarePlan: boolean };
 
-/** Growth plans (config/pricing.ts) then one-time products (config/products.ts). */
+/**
+ * Growth plans (config/pricing.ts) then the one-time products a client can be
+ * on (config/products.ts planProducts: Webline, Pilot). A care level or a
+ * shipped product is never a plan, so it is never offered. `guarantee` is
+ * always false: the bookings guarantee is retired for new clients (Tekmadev
+ * 3.5), and the field stays only because the app's schema has it.
+ */
 export const planOptions: PlanOption[] = [
-  ...tierMeta.map((t): PlanOption => ({ id: t.id, name: t.name, kind: "growth", guarantee: t.guarantee, needsCarePlan: false })),
-  ...productMeta.map((p): PlanOption => ({ id: p.id, name: p.name, kind: "product", guarantee: false, needsCarePlan: Boolean(p.care) })),
+  ...tierMeta.map((t): PlanOption => ({ id: t.id, name: t.name, kind: "growth", guarantee: false, needsCarePlan: false })),
+  ...planProducts().flatMap((p): PlanOption[] =>
+    isOneOf(PLAN_IDS, p.id) ? [{ id: p.id, name: p.name, kind: "product", guarantee: false, needsCarePlan: Boolean(p.care) }] : [],
+  ),
 ];
 
 /**
@@ -121,6 +131,8 @@ const CORE_ACTIVITY_EVENTS: Option<string>[] = [
   { value: "client.created", label: "Client created" },
   { value: "client.signed_up", label: "Signed up" },
   { value: "client.updated", label: "Account updated" },
+  { value: "client.upgraded", label: "Moved to a new plan" },
+  { value: "client.plan_conflict", label: "Bought a second plan" },
   { value: "client.status", label: "Status changed" },
   { value: "client.live", label: "Went live" },
   { value: "care.go_live_override", label: "Went live without a care plan" },

@@ -218,7 +218,7 @@ All four claims in the spec were checked in the code and in a browser at 375, 76
 ### Notes for Phase 1
 
 - Phase 1 does not change scroll or motion. These fixes ship with the homepage rebuild.
-- Components nothing will import once the homepage is rebuilt (check again then): `components/sections/WhatItIs.tsx`, `TheSystem.tsx`, `Pricing.tsx`, `Webline.tsx` (homepage promo). `PricingTiers.tsx` stays: `/start` uses it. `Proof.tsx`, `Hero.tsx`, `FAQ.tsx`, `FinalCTA.tsx` are replaced by the new sections.
+- Components nothing will import once the homepage is rebuilt (check again then): `components/sections/WhatItIs.tsx`, `TheSystem.tsx`, `Pricing.tsx`, `Webline.tsx` (homepage promo). `PricingTiers.tsx` stays: `/start` uses it. (Phase 2 replaced it with `components/start/StartLadder.tsx` and deleted it; later mentions of it in this file are historical.) `Proof.tsx`, `Hero.tsx`, `FAQ.tsx`, `FinalCTA.tsx` are replaced by the new sections.
 - Removing `whatItIs` from the homepage in Phase 1 (see PLAN section 4.9) makes `WhatItIs.tsx` dead early.
 
 ### Leave alone, and why

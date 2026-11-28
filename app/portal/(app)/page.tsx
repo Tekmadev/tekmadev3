@@ -46,6 +46,8 @@ export default async function PortalHome({ searchParams }: { searchParams: Promi
   const guarantee = guaranteeSummary(client, calls);
   const tier = client.plan_id ? getTierMeta(client.plan_id) : undefined;
   const product = getProductMeta(client.plan_id);
+  // What the account is: a website (Webline), the Pilot, or undefined for a tier.
+  const kind = product?.portal?.kind;
   const planLabel = tier ? `${tier.name} plan` : product ? product.name : "Your plan";
   const firstName = (member.name || "").split(" ")[0];
 
@@ -63,9 +65,11 @@ export default async function PortalHome({ searchParams }: { searchParams: Promi
 
       {params.welcome === "1" && (
         <Notice kind="ok">
-          {product
-            ? "You are in. Two things to do today: accept your agreement and tell us about your business. We start designing the moment we have them."
-            : "You are in. Two things to do today: accept your agreement and book your kickoff call. Everything else we handle."}
+          {kind === "pilot"
+            ? "You are in. Two things to do today: tell us about your business and book your kickoff call. We switch the Pilot on for the leads you already get as soon as we have them."
+            : kind === "website"
+              ? "You are in. Two things to do today: accept your agreement and tell us about your business. We start designing the moment we have them."
+              : "You are in. Two things to do today: accept your agreement and book your kickoff call. Everything else we handle."}
         </Notice>
       )}
       {params.checkout === "success" && <Notice kind="ok">Payment received. Your onboarding has started: the checklist below is yours.</Notice>}
@@ -78,7 +82,19 @@ export default async function PortalHome({ searchParams }: { searchParams: Promi
       ) : (
         <Panel title="Onboarding">
           <p className="text-sm text-ink-3">
-            {product ? "Your onboarding is complete. Your website is live." : "Your onboarding is complete. Your growth system is running."}
+            {kind === "pilot" ? (
+              <>
+                Your Pilot checklist is complete. Every lead it handles and every booking it makes shows on{" "}
+                <Link href="/calls" className="font-medium text-ink underline underline-offset-2 hover:text-gold-deep">
+                  Bookings
+                </Link>
+                .
+              </>
+            ) : kind === "website" ? (
+              "Your onboarding is complete. Your website is live."
+            ) : (
+              "Your onboarding is complete. Your growth system is running."
+            )}
           </p>
         </Panel>
       )}
@@ -87,7 +103,9 @@ export default async function PortalHome({ searchParams }: { searchParams: Promi
         <div className="flex flex-col gap-6 lg:col-span-3">
           <Panel
             title="What we need from you"
-            description={needFromYou.length ? "Short list. Each one unblocks the build." : undefined}
+            description={
+              needFromYou.length ? (kind === "pilot" ? "Short list. Each one gets your Pilot running." : "Short list. Each one unblocks the build.") : undefined
+            }
             action={
               <Link href="/onboarding" className="inline-flex items-center gap-1.5 text-sm text-ink-3 hover:text-ink">
                 Full checklist
@@ -96,7 +114,14 @@ export default async function PortalHome({ searchParams }: { searchParams: Promi
             }
           >
             {needFromYou.length === 0 ? (
-              <EmptyState title="Nothing waiting on you" body="We are building. You will hear from us at the next checkpoint." />
+              <EmptyState
+                title="Nothing waiting on you"
+                body={
+                  kind === "pilot"
+                    ? "We are setting up your Pilot. You will hear from us at the next checkpoint."
+                    : "We are building. You will hear from us at the next checkpoint."
+                }
+              />
             ) : (
               <ul>
                 {needFromYou.map((t) => (
@@ -145,9 +170,25 @@ export default async function PortalHome({ searchParams }: { searchParams: Promi
                 </div>
               )}
             </Panel>
+          ) : kind === "pilot" ? (
+            // The Pilot moves up from portal Plans, with what was paid credited toward the setup.
+            <Panel
+              title="Your Pilot"
+              action={
+                <Link href="/plans" className="inline-flex min-h-11 items-center gap-1.5 text-sm text-ink-3 hover:text-ink">
+                  See plans
+                  <LinkPending />
+                </Link>
+              }
+            >
+              <p className="text-sm text-ink-3">
+                A 21-day run on the leads you already get: missed-call text-back, a reply to every new lead in under a minute, follow-up and
+                online booking. Ready for more? Move to Convert or Grow from Plans, and what you paid for the Pilot comes off the setup.
+              </p>
+            </Panel>
           ) : (
             // Everyone without the retired guarantee lands here, which since Tekmadev 3.5
-            // includes new Grow and Let's Talk buyers, so only Convert is offered the upgrade.
+            // includes new Grow and Scale buyers, so only Convert is offered the upgrade.
             <Panel title={product ? `Your ${product.name}` : "Your plan"}>
               <p className="text-sm text-ink-3">
                 {product

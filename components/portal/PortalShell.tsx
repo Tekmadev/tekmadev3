@@ -31,10 +31,19 @@ import { LinkPending } from "@/components/portal/LinkPending";
 import { PendingSubmit } from "@/components/PendingSubmit";
 
 /**
- * Which sections this client has. Bookings only make sense on growth
- * plans; a lead (signed up, not paid) sees the short menu plus Plans.
+ * Which sections this client has. Bookings show for the growth plans and the
+ * Pilot, not for a website-only plan. A lead (signed up, not paid) sees the
+ * short menu plus Plans; any other client sees Plans only when their plan can
+ * move up from the portal (the Pilot).
  */
-export type PortalNavFeatures = { bookedCalls?: boolean; lead?: boolean; /** Created by a Stripe sandbox purchase. */ testAccount?: boolean };
+export type PortalNavFeatures = {
+  bookedCalls?: boolean;
+  /** Not a lead, and the plan upgrades from portal Plans. Ignored for a lead, who always sees Plans. */
+  plans?: boolean;
+  lead?: boolean;
+  /** Created by a Stripe sandbox purchase. */
+  testAccount?: boolean;
+};
 
 export type PortalNavCounts = {
   onboarding?: number;
@@ -114,7 +123,7 @@ export function PortalShell({
 
   const items = NAV.filter((item) => {
     if (features.lead) return LEAD_NAV.includes(item.href);
-    if (item.href === "/plans") return false;
+    if (item.href === "/plans") return Boolean(features.plans);
     return item.href !== "/calls" || features.bookedCalls !== false;
   });
 

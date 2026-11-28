@@ -1,6 +1,6 @@
 /**
  * Pricing for the admin API (app/api/admin/v1/pricing/**): growth plans,
- * Webline, and the sales tax switches. Owner writes, owner and staff reads
+ * every product in config/products.ts, and the sales tax switches. Owner writes, owner and staff reads
  * (lib/admin-api/permissions.ts).
  */
 export { getPricing, salesTaxView } from "./view";

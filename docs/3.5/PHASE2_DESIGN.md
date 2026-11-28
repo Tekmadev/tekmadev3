@@ -50,6 +50,19 @@ fact and may be printed.
 
 **A3. Nothing touches live Stripe during the build.** `.env.local` holds the LIVE secret key. No editor or reviewer may run anything that calls Stripe (no POST to /api/checkout, no portal checkout, no coupon creation, no sync script). Verify with pure fixtures and type checks only.
 
+**A4. Two copy lines were built differently on purpose; keep the code.** `/start` has no `Your plan` eyebrow (9.2, 9.3): an eyebrow over the H1 is a banned AI tell. The portal upgrade footnote (7.3) reads `Checkout opens on a secure payment page. Prices are in CAD.`, not `Checkout is handled by Stripe. Prices in CAD.`: client copy names no vendor. Do not put either back.
+
+**A5. Fixes from the Phase 2 review (2026-11-27), built.** They override the sections named.
+- 5.1 Pilot credit coupon: one coupon per Pilot order, not one per tier and hour. It applies to the setup product of every tier in the Pilot's `upgradeTo`, has `max_redemptions: 1` and no `redeem_by`, and is reused (from `orders.credit_coupon_id`) while it is unredeemed and still matches the amount, currency and products. A stale one is deleted before a new one is made. A redeemed one refuses the checkout (409, "Your Pilot credit was just used on another checkout"). Idempotency key `pilot_credit:{orderId}:{currency}:{amount}:{products}`, with one retry under a per-minute key after a transient Stripe error. With a Pilot credit, a setup price and no setup amount, the checkout refuses (503) instead of charging the full setup.
+- 6.1 Webhook: a re-delivery whose line items cannot be read keeps the stored quantity and unit price. A full refund of an unshipped Review Magnet sets `fulfillment_status = cancelled` and resolves its `order.fulfil` item; a partial refund or dispute adds "Not shipped yet: hold it until this is settled". A refund or dispute on a Pilot order already credited says so and sends `pilot.credit_conflict`. `markPilotCredited` reads the row back and returns `marked_refunded` when the Pilot no longer covers the credit (refunded or disputed while the checkout was open); the webhook sends `pilot.credit_conflict` instead of `pilot.credited`. The "no credit on the session" notice is skipped under a deal, and says "No Pilot credit was attached to this checkout" for a portal checkout. A care session that starts a second running care plan for the client sends `care.duplicate` (billing, critical, owner, needs action).
+- 6.7 Provisioning: a client on one plan who buys another it cannot move up to (Webline and the Pilot, either way, or a tier) keeps the plan; the order and member are linked but no run, welcome or purchase email is made. `ProvisionResult.planConflict` is set, the activity `client.plan_conflict` is logged, and both webhook callers send `client.plan_conflict` (clients, warning, needs action). Run target, welcome text and the Webline purchase email follow the client's plan after step 1.
+- 4.3 `findCreditablePilotOrder`: the customer and email fallbacks only consider an order that is unlinked or this client's. New `hasUsedPilotCredit(client)`: Plans says "already been used" only when it is true, otherwise "We could not find a Pilot payment to credit on this account. Email {email} and we apply it by hand."
+- 7.1 Care step: before a new care checkout opens, the client's previous one (the last `care.checkout_started`) is expired when still open; a just-paid one not yet recorded refuses with "Your card was just added and your plan is being set up."
+- 7.2 Billing: every first-charge sentence uses `careFirstChargeAt` (a date, or "today" once the delay has passed).
+- 9 `/start`: the Pilot card and the lede's last sentence show only when the Pilot is in the database and there is no deal (`COPY.ledeNoPilot`). Cards are a 4-row subgrid (head, price, button, the rest); "What your Build & Install covers" and Convert's "Only on Grow" are both collapsed `<details>`. The header is left-aligned below sm.
+- 2.1 Migration: `build.follow_up` is retitled "Build the follow-up sequence" and `kickoff.quick_win` made plan-neutral, only where they hold their seeded words; open `webline.welcome.care_plan` tasks with the seeded text get the new description.
+- 3.3 `isProductPlan` and `quantityFor` were removed: nothing called them. Review Magnet's `amountLabel` is "Unit price".
+
 
 ## 1. What Phase 2 delivers
 
@@ -1670,6 +1683,8 @@ Footnote: `A short call confirms fit before kickoff. Convert and Grow are month 
 | `withAttribution`, `RESERVED_METADATA_KEYS` | lib/checkout.ts | exported; base keys win |
 | `buildProductParams`, `buildPhysicalParams`, `buildCarePlanParams`, `withPilotCredit` | lib/checkout.ts | new (pure) |
 | `CarePlanInput` | lib/checkout.ts | `level` |
+| `parsePublicCheckoutBody(body)` | lib/checkout.ts | new (pure); the `/api/checkout` body check (plan or product, `sellFrom.publicCheckout`, finite quantity), used only by that route |
+| `PHASE2_ORDER_COLUMNS`, `withoutPhase2Columns`, `isUndefinedColumnError`, `OrderWriteError`, `OrderInsert` | lib/orders-data.ts | new; amendment A2 (retry an order write without the Phase 2 columns) |
 | `withTax` | lib/stripe-tax.ts | shipping auto |
 | `CheckoutButton` props | components/webline/CheckoutButton.tsx | `quantity` |
 | `handleOrderSession(stripe, s, status, lines)` | webhook route | `lines` |

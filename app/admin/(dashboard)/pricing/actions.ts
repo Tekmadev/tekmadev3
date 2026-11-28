@@ -7,9 +7,9 @@ import { getSupabaseAdmin } from "@/lib/supabase";
 import { getPlan } from "@/lib/pricing-data";
 import { syncPlanToStripe } from "@/lib/plan-sync";
 import { getProductMeta } from "@/config/products";
-import { business } from "@/config/site";
-import { getProduct } from "@/lib/products-data";
-import { reconcileProductCopy, syncCarePlanToStripe, syncProductToStripe } from "@/lib/product-sync";
+import { ApiError } from "@/lib/admin-api/errors";
+import type { ProductPatch } from "@/lib/admin-api/pricing/input";
+import { updateProductSettings } from "@/lib/admin-api/pricing/write";
 import { switchSalesTax } from "@/lib/stripe-tax";
 
 /**
@@ -85,18 +85,25 @@ export async function updatePlanAction(formData: FormData) {
 }
 
 /**
- * Updates a product (Webline): the one-time amount and, when the product has a
- * care plan, the monthly amount and how many days after purchase it starts.
- * Writes to the DB (the sales page, home page, and llms.txt re-render) and
- * creates new Stripe prices for whichever amount changed, archiving the old
- * ones. Stripe products are created on first save.
+ * Saves a product card from Admin, Pricing: the one-time amount (build fee,
+ * setup fee, unit price or Pilot fee, by product), the compare-at price,
+ * Purchasable and, when the product has a care plan, its monthly amount and
+ * first-charge delay. The form takes dollars; everything after the parsing is
+ * updateProductSettings (lib/admin-api/pricing/write.ts), the same save the
+ * Admin app makes: settings first, then each price is created in Stripe,
+ * written to the database, and only then is the old price archived. It also
+ * keeps the Stripe wording in step and revalidates the pages that show the
+ * product.
  */
 export async function updateProductAction(formData: FormData) {
   await requireAdminCapability("pricing.write");
 
   const productId = String(formData.get("product") || "");
   const meta = getProductMeta(productId);
-  const amountDollars = Number(formData.get("amount"));
+  // Back to the card that was saved, so its notice sits next to its fields.
+  const back = (query: string) => (meta ? `/admin/pricing?${query}&p=${meta.id}#product-${meta.id}` : `/admin/pricing?${query}`);
+  const amountRaw = String(formData.get("amount") ?? "").trim();
+  const amountDollars = amountRaw ? Number(amountRaw) : Number.NaN;
   const compareRaw = String(formData.get("compare_at") || "").trim();
   const compareDollars = compareRaw ? Number(compareRaw) : null;
   const active = formData.get("active") === "on";
@@ -116,87 +123,31 @@ export async function updateProductAction(formData: FormData) {
         trialDays < 1 ||
         trialDays > 365))
   ) {
-    redirect("/admin/pricing?e=input");
+    redirect(back("e=input"));
   }
-
-  const row = await getProduct(meta.id);
-  if (!row) redirect("/admin/pricing?e=notfound");
 
   const supabase = getSupabaseAdmin();
-  if (!supabase) redirect("/admin/pricing?e=config");
+  if (!supabase) redirect(back("e=config"));
 
-  const amountCents = Math.round(amountDollars * 100);
-  const update: Record<string, unknown> = {
-    amount: amountCents,
-    compare_at_amount: compareDollars === null ? null : Math.round(compareDollars * 100),
+  const patch: ProductPatch = {
+    amount: Math.round(amountDollars * 100),
+    compareAt: compareDollars === null ? null : Math.round(compareDollars * 100),
     active,
+    ...(hasCare ? { monthly: Math.round(monthlyDollars * 100), trialDays } : {}),
   };
 
-  const monthlyCents = hasCare ? Math.round(monthlyDollars * 100) : null;
-  if (hasCare) {
-    update.monthly_amount = monthlyCents;
-    update.monthly_trial_days = trialDays;
+  // redirect() throws, so the outcome is decided inside the try and acted on after it.
+  let outcome = "ok=1";
+  try {
+    await updateProductSettings(supabase, meta.id, patch);
+  } catch (err) {
+    if (err instanceof ApiError && err.code === "compare_at") outcome = "e=compare_at";
+    else if (err instanceof ApiError && err.status === 404) outcome = "e=notfound";
+    else if (err instanceof ApiError && err.code === "stripe") outcome = "e=stripe";
+    else outcome = "e=db";
+    console.error("[pricing] product save failed", meta.id, err instanceof Error ? err.message : String(err));
   }
-
-  const secret = process.env.STRIPE_SECRET_KEY;
-  if (secret && (row.amount !== amountCents || !row.stripe_price_id)) {
-    try {
-      const synced = await syncProductToStripe({
-        secret,
-        meta,
-        currency: row.currency || "cad",
-        amountCents,
-        imageUrl: `${business.url}${meta.path}/opengraph-image`,
-        existing: { productId: row.stripe_product_id, priceId: row.stripe_price_id },
-      });
-      update.stripe_product_id = synced.productId;
-      update.stripe_price_id = synced.priceId;
-    } catch (err) {
-      console.error("[pricing] Stripe product sync failed", err instanceof Error ? err.message : String(err));
-      redirect("/admin/pricing?e=stripe");
-    }
-  }
-
-  // Keep the wording on Stripe's payment page equal to the site's. A failure
-  // here is not worth blocking a price save over, so it is only logged.
-  const stripeProductId = (update.stripe_product_id as string | undefined) ?? row.stripe_product_id;
-  if (secret && stripeProductId) {
-    try {
-      await reconcileProductCopy({ secret, meta, productId: stripeProductId });
-    } catch (err) {
-      console.error("[pricing] Stripe product copy sync failed", err instanceof Error ? err.message : String(err));
-    }
-  }
-
-  // The start delay is read at checkout time, so only a new amount needs a new price.
-  if (secret && meta.care && monthlyCents !== null && (row.monthly_amount !== monthlyCents || !row.stripe_monthly_price_id)) {
-    try {
-      const synced = await syncCarePlanToStripe({
-        secret,
-        meta,
-        currency: row.currency || "cad",
-        monthlyCents,
-        existing: { productId: row.stripe_monthly_product_id, priceId: row.stripe_monthly_price_id },
-      });
-      update.stripe_monthly_product_id = synced.productId;
-      update.stripe_monthly_price_id = synced.priceId;
-    } catch (err) {
-      console.error("[pricing] Stripe care plan sync failed", err instanceof Error ? err.message : String(err));
-      redirect("/admin/pricing?e=stripe");
-    }
-  }
-
-  const { error } = await supabase.from("products").update(update).eq("id", meta.id);
-  if (error) {
-    console.error("[pricing] product update failed", error.message);
-    redirect("/admin/pricing?e=db");
-  }
-
-  revalidatePath(meta.path);
-  // The home page carries a Webline block with the live price on it.
-  revalidatePath("/");
-  revalidatePath("/llms.txt");
-  redirect("/admin/pricing?ok=1");
+  redirect(back(outcome));
 }
 
 /**

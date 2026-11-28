@@ -17,7 +17,8 @@ import type { AgreementKind } from "@/config/agreements";
  * guarantee counter. Server-only, same rules as clients-data.
  *
  * The bookings guarantee was retired for new buyers in Tekmadev 3.5
- * (config/pricing.ts sets `guarantee: false` on every tier). The counter and
+ * (config/pricing.ts carries no guarantee field since 3.5; new clients are
+ * never eligible, see lib/client-provisioning.ts). The counter and
  * its notifications below stay, and run only for clients whose account row
  * already has `guarantee_eligible = true` (owner decision D4). Text shown to
  * every client must not mention a guarantee.

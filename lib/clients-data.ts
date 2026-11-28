@@ -1,5 +1,5 @@
 import { getSupabaseAdmin } from "@/lib/supabase";
-import { offerName } from "@/config/products";
+import { getProductMeta, offerName } from "@/config/products";
 import { sendMail } from "@/lib/mail/send";
 import { clientWelcomeEmail } from "@/lib/mail/welcome";
 import { ADMIN_EVENTS, dayKey, hourKey, notifyAdmins, type AdminEventKey } from "@/lib/admin-notify";
@@ -246,10 +246,12 @@ export type ClientSubscription = {
   cancel_at_period_end: boolean;
   cancel_at: string | null;
   canceled_at: string | null;
+  /** Care plans only: the care level the client is on (webline, webline_plus). Null on a growth plan. */
+  product_id: string | null;
 };
 
 const SUBSCRIPTION_COLS =
-  "id,created_at,email,tier,status,current_period_end,amount_total,currency,stripe_customer_id,stripe_subscription_id,cancel_at_period_end,cancel_at,canceled_at";
+  "id,created_at,email,tier,status,current_period_end,amount_total,currency,stripe_customer_id,stripe_subscription_id,cancel_at_period_end,cancel_at,canceled_at,product_id";
 
 /** Most recent Stripe subscription for a client (by link, then by customer id). */
 export async function getLatestSubscriptionForClient(client: Client): Promise<ClientSubscription | null> {
@@ -411,6 +413,8 @@ export async function activateMembershipsForUser(userId: string, email: string |
           firstName: (name || m.name || "").split(" ")[0] || null,
           planName: offerName(m.client.plan_id),
           isOwner: m.role === "owner" || m.role === "admin",
+          // A Pilot account has its own first steps (no agreement yet, no build).
+          variant: getProductMeta(m.client.plan_id)?.portal?.kind === "pilot" ? "pilot" : "standard",
         });
         await createNotification({
           client_id: m.client_id,
@@ -555,6 +559,8 @@ const ACTIVITY_NOTIFICATIONS: Record<string, { event: AdminEventKey; actors: Act
   "client.signed_up": { event: "portal.lead_signed_up", actors: ["client"] },
   // Created by a purchase. An account a manager adds by hand is their own click, not news.
   "client.created": { event: "client.provisioned", actors: ["system"] },
+  // A purchase moved the client up a plan (Pilot to Convert or Grow). Staff moving one by hand is their own click.
+  "client.upgraded": { event: "client.upgraded", actors: ["system"] },
   // "client" too: a client inviting a teammate from the portal logs it as theirs.
   "member.invite_failed": { event: "member.invite_failed", actors: ["system", "admin", "client"] },
   "client.live": { event: "client.live", actors: ["admin", "system"] },

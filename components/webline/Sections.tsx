@@ -302,9 +302,25 @@ export function Proof() {
 /* Comparison                                                               */
 /* ------------------------------------------------------------------------ */
 
-function Cell({ value, highlight }: { value: WeblineCompareValue; highlight: boolean }) {
-  if (value === true) return <Check className={cn("mx-auto h-4 w-4", highlight ? "text-gold-deep" : "text-ink-2")} />;
-  if (value === false) return <X className="mx-auto h-4 w-4 text-ink-5" />;
+/** One value. A tick or a cross carries hidden text, so a screen reader says "Yes" or "No" instead of nothing. */
+function Cell({ value, highlight, align = "center" }: { value: WeblineCompareValue; highlight: boolean; align?: "center" | "start" }) {
+  const place = align === "center" ? "mx-auto" : "";
+  if (value === true) {
+    return (
+      <>
+        <Check aria-hidden className={cn(place, "h-4 w-4", highlight ? "text-gold-deep" : "text-ink-2")} />
+        <span className="sr-only">Yes</span>
+      </>
+    );
+  }
+  if (value === false) {
+    return (
+      <>
+        <X aria-hidden className={cn(place, "h-4 w-4 text-ink-5")} />
+        <span className="sr-only">No</span>
+      </>
+    );
+  }
   return <span className={cn("text-sm", highlight ? "font-medium text-ink" : "text-ink-2")}>{value}</span>;
 }
 
@@ -334,7 +350,15 @@ export function Compare({ money }: { money: Money }) {
   );
 }
 
-/** One comparison table. The last column is Webline and is highlighted. */
+/**
+ * One comparison table. The last column is Webline and is highlighted.
+ *
+ * Below sm the table would scroll sideways with Webline, the column being
+ * sold, off the screen and no hint to scroll (most /webline visits are on a
+ * phone). There each row is a block instead: the row label, Webline's value
+ * first, then the others, each with its column name. The table itself shows
+ * from sm up.
+ */
 function CompareTable({
   firstHeader,
   columns,
@@ -349,8 +373,37 @@ function CompareTable({
   minWidth?: string;
 }) {
   const last = columns.length - 1;
+  const fill = (v: WeblineCompareValue) => (typeof v === "string" ? fillWebline(v, money) : v);
+  // Webline first, then the others in their table order.
+  const order = [last, ...columns.map((_, i) => i).filter((i) => i !== last)];
   return (
-    <div className="overflow-x-auto rounded-3xl border border-line bg-surface">
+    <>
+    <ul className="divide-y divide-line overflow-hidden rounded-3xl border border-line bg-surface sm:hidden">
+      {rows.map((row) => (
+        <li key={row.label} className="px-5 py-4">
+          <p className="text-sm font-medium text-ink">{row.label}</p>
+          <dl className="mt-3 flex flex-col gap-2">
+            {order.map((i) => (
+              <div
+                key={columns[i]}
+                className={cn(
+                  "grid grid-cols-[7.5rem_1fr] items-start gap-3 rounded-xl px-3 py-2",
+                  i === last ? "bg-gold/[0.08]" : "",
+                )}
+              >
+                <dt className={cn("text-xs font-semibold uppercase tracking-wide", i === last ? "text-gold-deep" : "text-ink-3")}>
+                  {columns[i]}
+                </dt>
+                <dd className="flex items-center">
+                  <Cell value={fill(row.values[i])} highlight={i === last} align="start" />
+                </dd>
+              </div>
+            ))}
+          </dl>
+        </li>
+      ))}
+    </ul>
+    <div className="hidden overflow-x-auto rounded-3xl border border-line bg-surface sm:block">
       <table className={cn("w-full text-left", minWidth)}>
         <thead>
           <tr className="border-b border-line">
@@ -376,7 +429,7 @@ function CompareTable({
                 </th>
                 {row.values.map((v, i) => (
                   <td key={i} className={cn("px-4 py-3.5 text-center", i === last && "bg-gold/[0.08]")}>
-                    <Cell value={typeof v === "string" ? fillWebline(v, money) : v} highlight={i === last} />
+                    <Cell value={fill(v)} highlight={i === last} />
                   </td>
                 ))}
               </tr>
@@ -384,6 +437,7 @@ function CompareTable({
           </tbody>
         </table>
     </div>
+    </>
   );
 }
 

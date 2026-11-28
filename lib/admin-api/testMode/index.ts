@@ -26,7 +26,13 @@ export type TestCounts = { clients: number; orders: number; subscriptions: numbe
 export type TestModeView = {
   keysConfigured: boolean;
   webhookSecretConfigured: boolean;
-  catalog: { productId: string; name: string; priceReady: boolean; carePlanReady: boolean }[];
+  /**
+   * Every product and care plan in config/products.ts, in that order.
+   * `inDatabase` false: the owner has not applied the migration that seeds the
+   * product yet, so there is nothing to build and the row does not count as
+   * not ready.
+   */
+  catalog: { productId: string; name: string; inDatabase: boolean; priceReady: boolean; carePlanReady: boolean }[];
   counts: TestCounts;
   recentPurchases: {
     id: string;
@@ -133,6 +139,7 @@ export async function getTestMode(db: SupabaseClient): Promise<TestModeView> {
     return {
       productId: meta.id,
       name: meta.name,
+      inDatabase: Boolean(row),
       priceReady: Boolean(row?.stripe_test_price_id),
       // A product with no care plan has nothing to build here.
       carePlanReady: !meta.care || Boolean(row?.stripe_test_monthly_price_id),
@@ -159,8 +166,9 @@ export async function getTestMode(db: SupabaseClient): Promise<TestModeView> {
 
 /**
  * POST /test-mode/catalog (long job): builds or repairs the sandbox copy of
- * Webline and Webline Care (only what no longer matches), then answers the
- * whole status. 503 without a usable sandbox key.
+ * every product and care plan (only what no longer matches; a product not in
+ * the database yet is skipped), then answers the whole status. 503 without a
+ * usable sandbox key.
  */
 export async function rebuildTestCatalog(db: SupabaseClient): Promise<TestModeView> {
   if (!stripeSecret("test")) throw notConfigured();

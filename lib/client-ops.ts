@@ -128,6 +128,8 @@ export async function goLiveClient(client: Client, opts: { by: string; override?
     await completeTaskByKey(onboarding.id, "go_live.clock_start", opts.by);
     await completeTaskByKey(onboarding.id, "go_live.switch_on", opts.by);
     await completeTaskByKey(onboarding.id, "go_live.publish", opts.by);
+    // The Pilot's own go-live step (its 21 days start the day it is done).
+    await completeTaskByKey(onboarding.id, "pilot.go_live.switch_on", opts.by);
   }
   await logActivity({
     client_id: id,

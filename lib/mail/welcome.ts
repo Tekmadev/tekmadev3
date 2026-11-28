@@ -58,13 +58,22 @@ export function leadWelcomeEmail(opts: { businessName: string; firstName?: strin
   };
 }
 
-/** Someone who joined a paying account: the buyer, or a teammate they invited. */
+/**
+ * Someone who joined a paying account: the buyer, or a teammate they invited.
+ *
+ * `variant: "pilot"` is the owner's email for a Pilot account (Tekmadev 3.5):
+ * the Pilot has no agreement step yet (its agreement waits for counsel) and
+ * nothing to build, so its steps are the business profile, the kickoff call
+ * and the bookings. The teammate email is the same for every variant.
+ */
 export function clientWelcomeEmail(opts: {
   businessName: string;
   firstName?: string | null;
   planName?: string | null;
   /** Owners and admins bought it; members were invited onto it. */
   isOwner: boolean;
+  /** Which owner email. Default "standard" (growth plans and Webline). */
+  variant?: "standard" | "pilot";
 }): WelcomeEmail {
   const plan = opts.planName ? `${opts.planName} ` : "";
 
@@ -85,6 +94,8 @@ export function clientWelcomeEmail(opts: {
       }),
     };
   }
+
+  if (opts.variant === "pilot") return pilotOwnerWelcome(opts);
 
   return {
     subject: `Your ${business.name} onboarding has started`,
@@ -113,6 +124,50 @@ export function clientWelcomeEmail(opts: {
       cta: { label: "Open your onboarding", url: portalUrl("/onboarding") },
       // The booking page's address names the tool behind it, so it sits behind
       // the words and is never printed (3.5: no vendor in text a client reads).
+      note: [
+        `Need us before then? Reply to this email, call ${business.phone.display}, or `,
+        { text: "book your kickoff call", url: portal.kickoffCalUrl },
+        ".",
+      ],
+      footerNote: `You are receiving this because you have a ${business.name} account for ${opts.businessName}.`,
+    }),
+  };
+}
+
+/**
+ * The Pilot owner's welcome. The steps mirror the Pilot checklist in the
+ * portal (onboarding_task_templates, migration 20261127000002). If that
+ * checklist changes, change this with it. "21 days" is the Pilot's stated
+ * length; no other day count belongs here.
+ */
+function pilotOwnerWelcome(opts: { businessName: string; firstName?: string | null }): WelcomeEmail {
+  return {
+    subject: `Your ${business.name} Pilot has started`,
+    tags: [{ name: "template", value: "welcome-pilot" }],
+    html: renderMail({
+      preheader: "You're in. Two things to do today, and we handle the rest.",
+      heading: opts.firstName ? `Welcome aboard, ${opts.firstName}` : "Welcome aboard",
+      paragraphs: [
+        `Your Pilot account for ${opts.businessName} is live and your checklist is waiting in the portal.`,
+        "Two of those steps are yours today. The rest is on us.",
+      ],
+      steps: [
+        {
+          title: "Tell us about your business",
+          body: "Your services, your service area, and how leads reach you today. It is what we set the Pilot up from.",
+        },
+        {
+          title: "Book your kickoff call",
+          body: "We go through how leads reach you now and switch on the pieces the Pilot runs.",
+        },
+        {
+          title: "Then watch your bookings",
+          body: "Once the Pilot is switched on, every lead it handles and every booking it makes shows in your portal. The 21 days start that day.",
+        },
+      ],
+      cta: { label: "Open your onboarding", url: portalUrl("/onboarding") },
+      // Same as the standard email: the booking page's address names the tool
+      // behind it, so it sits behind the words and is never printed.
       note: [
         `Need us before then? Reply to this email, call ${business.phone.display}, or `,
         { text: "book your kickoff call", url: portal.kickoffCalUrl },

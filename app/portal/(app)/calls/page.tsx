@@ -24,7 +24,11 @@ export default async function CallsPage() {
     <div className="flex flex-col gap-6">
       <PageHeader
         title="Bookings"
-        subtitle="Every booking the system makes for you, and whether it counts. Spam, duplicates, out-of-area and wrong-service never count against you."
+        subtitle={
+          g.eligible
+            ? "Every booking the system makes for you, and whether it counts. Spam, duplicates, out-of-area and wrong-service never count against you."
+            : "Every booking the system makes for you."
+        }
       />
 
       {/* Four cards for a client who holds the retired guarantee, three for everyone else. */}

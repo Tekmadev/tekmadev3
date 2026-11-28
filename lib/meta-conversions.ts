@@ -89,7 +89,14 @@ export async function reportBooking(bookingUid: string): Promise<MetaSendResult>
   });
 }
 
-/** A paid Stripe checkout. Server only: the browser never sees the payment succeed. */
+/**
+ * A paid Stripe checkout. Server only: the browser never sees the payment succeed.
+ *
+ * `item` is the product or tier id. `numItems` is how many units were bought
+ * (a Review Magnet buyer picks 1 to 10), from the session's line items.
+ * `sourcePath` is the page the checkout started from (the product's own page;
+ * tiers start on /start), so a Webline purchase is no longer reported as /start.
+ */
 export async function reportPurchase(input: {
   contextId: unknown;
   sessionId: string;
@@ -99,18 +106,31 @@ export async function reportPurchase(input: {
   amountTotal: number | null;
   currency: string | null;
   item: string | null;
+  numItems?: number | null;
+  sourcePath?: string | null;
 }): Promise<MetaSendResult> {
   if (!input.amountTotal || input.amountTotal <= 0) return { status: "skipped", reason: "no_amount" };
   const context = await getAdContext(input.contextId);
   if (!context) return { status: "skipped", reason: "no_consent_context" };
+  const path = input.sourcePath && input.sourcePath.startsWith("/") ? input.sourcePath : "/start";
+  const numItems =
+    typeof input.numItems === "number" && Number.isFinite(input.numItems) && input.numItems >= 1 ? Math.floor(input.numItems) : null;
   return sendMetaEvent({
     event: "Purchase",
     eventId: purchaseEventId(input.sessionId),
     context,
     user: { email: input.email, phone: input.phone, ...splitName(input.name) },
-    sourceUrl: `${business.url}/start`,
+    sourceUrl: `${business.url}${path}`,
+    // The session total, tax included, in the session currency (CAD), uppercased by sendMetaEvent.
     value: input.amountTotal / 100,
     currency: input.currency ?? "cad",
-    custom: input.item ? { content_name: input.item } : undefined,
+    custom: input.item
+      ? {
+          content_name: input.item,
+          content_ids: [input.item],
+          content_type: "product",
+          ...(numItems ? { num_items: numItems } : {}),
+        }
+      : undefined,
   });
 }

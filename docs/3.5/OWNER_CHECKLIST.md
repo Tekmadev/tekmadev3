@@ -19,7 +19,22 @@ release; Phase 8 finishes it. Section numbers refer to
       live account is shared with content.tekmadev.com, so check that site
       first. The code already restricts this site's checkouts to card.
 - [ ] **Apply the migrations** in `supabase/migrations/` dated 2026-11-27 or
-      later, on go-live day, in file-name order.
+      later, on go-live day, in file-name order, and **before** deploying the
+      3.5 code: the Phase 2 webhook writes the new order columns that
+      `20261127000002_phase2_offers.sql` adds. Before applying that file, check
+      the six templates it edits in Admin, Clients, Templates
+      (`webline.welcome.care_plan` and the five website tasks
+      `intake.brand_assets`, `intake.access_domain`, `build.website`,
+      `review.website`, `go_live.publish`). If the code ever goes out first, a
+      paid order is still saved, and the inbox shows "Database update missing"
+      with what to copy back once the file is applied.
+- [ ] **Counsel: Terms for the three new offers.** Sections for Webline Plus (a
+      care level of Webline Care), the Review Magnet (made to order: refunds,
+      defects, shipping) and the Pilot (scope, the 21 days, refunds, the credit
+      toward Convert or Grow), and a Pilot agreement summary in
+      `config/agreements.ts` (kind `other`). Then turn on the
+      `pilot.welcome.sign_agreement` template in Admin, Clients, Templates.
+      Keep Webline Plus, Review Magnet and Pilot paused until this is done.
 - [ ] **Pause or replace every running ad** that mentions payment plans, the
       old guarantee, "Ready before you are" or "Recommended by AI", including
       any using the old `docs/ads/webline-ad-v2.png`.
@@ -33,7 +48,9 @@ release; Phase 8 finishes it. Section numbers refer to
 - [ ] **D2.** Whether to print "live on the date we agree, or your first month
       is free". Not printed until you decide.
 - [ ] **D3. Confirm the Webline Plus setup fee and the standalone prices** in
-      `docs/3.5/SERVICE_SHEET.md`.
+      `docs/3.5/SERVICE_SHEET.md`, and what Webline Plus includes: "Everything
+      in Webline Care, missed-call text-back, a review request after every job,
+      monthly search upkeep".
 - [ ] **D4. Clients who already hold the 30-bookings guarantee.** The code
       honours it for them (portal tracker, billing row, notifications), and a
       plan change no longer clears it. List the clients with
@@ -49,8 +66,27 @@ release; Phase 8 finishes it. Section numbers refer to
       repair experience"; confirm them if you want them back.
 - [ ] **D8.** French, the United States and Europe as served markets (JSON-LD
       and llms.txt), and the "100% Canadian owned and operated" badge.
-- [ ] Confirm the Convert plan's "12 automatic follow-ups". Still shown on
-      `/start` and the portal Plans page.
+- [ ] Confirm the Convert follow-up line, now "Follow-up until the lead books
+      or says no". It replaces "12 automatic follow-ups" on `/start` and the
+      portal Plans page. Confirm, or ask for a number back.
+- [ ] Confirm Grow still includes email and SMS campaigns, payments and
+      invoicing, and a dedicated strategist. They stay on `/start` and the
+      portal Plans page, and on Convert's "Only on Grow" list, as before 3.5.
+- [ ] Confirm what the Pilot includes, as written on `/start` and in its
+      checklist (missed-call text-back, a reply to every new lead in under a
+      minute, follow-up, online booking, a results call). Its internal admin
+      go-live target is 7 days; clients never see it.
+- [ ] Review Magnet shipping: shipping to Canada and the United States is
+      included in the price (no shipping charge at checkout). Confirm, or ask
+      for a shipping fee.
+- [ ] Review Magnet tax: the Stripe product uses the tangible goods tax code
+      `txcd_99999999`. Confirm with the accountant, including sales to the
+      United States.
+- [ ] Clients who bought Webline, Convert or Grow before 3.5 do not get the
+      included Review Magnet task. Decide whether to send them one anyway.
+- [ ] A client added in the admin with "No plan yet" now gets only the
+      business profile task (the five website tasks are no longer universal).
+      Confirm.
 - [ ] Confirm the footer line "Built · Installed · Running", or use "We build
       it, we run it, and we answer for the result."
 - [ ] Confirm whether you sell organic social media management. The guides no
@@ -70,13 +106,41 @@ Live prices are never in code. Set these after the migrations are applied.
 - [ ] Review Magnet: $197 each.
 - [ ] Webline stays $997 once plus Webline Care at $77 a month. Leave every
       compare-at price empty.
+- [ ] For Webline Plus, Review Magnet and Pilot: set the price (Webline Plus
+      monthly first charge after 30 days), then press Save. Save creates the
+      live Stripe products and prices; the Webline Plus monthly product and
+      the Webline Care description are kept in step on every Save.
 
 ## Things only you can do
 
 - [ ] Stripe: press Save on Webline in Admin, Pricing (live and test mode) to
-      push the new product description. Edit the Webline Care product
-      description in the Stripe dashboard. Confirm the customer portal allows
-      only cards.
+      push the new product description and the Webline Care description
+      (Save keeps the care description in step since Phase 2, so it no longer
+      needs a hand edit in the Stripe dashboard). Confirm the customer portal
+      allows only cards.
+- [ ] Admin, Test mode: Set up test catalog, then rehearse each new offer: buy
+      the Pilot on `/start`, buy a Review Magnet from the Test mode page
+      (quantity, shipping, review link), buy Webline and pick Webline Plus at
+      the test client's care step. Check the order, the client and its
+      checklist, and the notifications.
+- [ ] After the rehearsal (and counsel): tick Purchasable on Pilot and Review
+      Magnet, and "Offered at the care step" on Webline Plus.
+- [ ] The Pilot credit toward Convert or Grow cannot be rehearsed in the
+      sandbox. Watch the first real upgrade in Stripe: the coupon should sit on
+      the Build & Install line only.
+- [ ] Keep the two runbooks at hand: when a client asks to move from Webline
+      Care to Webline Plus, or the inbox says "Pilot credit needs a look",
+      follow `docs/3.5/PHASE2_DESIGN.md` sections 11.1 and 11.2. Two more inbox
+      items need you by hand: "Two care plans running" (cancel one in Stripe
+      and refund anything charged twice) and "Bought a second plan" (a Webline
+      client bought the Pilot, or the reverse: no checklist was started, so set
+      it up with them).
+- [ ] Stripe, Settings, Customer emails: make sure receipts for successful
+      payments are on. Review Magnet buyers get only Stripe's receipt. The
+      account is shared with content.tekmadev.com, so check that site is fine
+      with it.
+- [ ] If a Stripe product named "Tekmadev Let's Talk" exists, rename it
+      "Tekmadev Scale".
 - [ ] CRM: paste the regenerated marketing templates (welcome, newsletter,
       nurture-1, nurture-2, nurture-3, reengage, webline) from
       `docs/email-templates/marketing/<name>.html`, never the `_preview-`
@@ -119,6 +183,7 @@ Live prices are never in code. Set these after the migrations are applied.
 - [ ] KeyFoby video testimonial, and a dated screenshot of his review count.
 - [ ] Stoneworks owner quote.
 - [ ] Founders photo and the co-founder's name.
-- [ ] A real photo of the Review Magnet.
+- [ ] A real photo of the Review Magnet (also for the Stripe product image
+      later).
 - [ ] Three more best builds for the portfolio row.
 - [ ] The demo phone number, once the missed-call automation behind it is live.

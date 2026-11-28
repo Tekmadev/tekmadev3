@@ -77,14 +77,28 @@ export async function getTaxStatus(mode: StripeMode, opts: { fresh?: boolean } =
   return status;
 }
 
-/** The same session, with tax switched on. A returning customer's address is refreshed from what they type. */
+/**
+ * The same session, with tax switched on. A returning customer's address is
+ * refreshed from what they type. When the session ships something (Review
+ * Magnet), the ship-to is saved too: Stripe Tax uses the shipping address when
+ * there is one, so for a returning customer the rate must follow the province
+ * they ship to, not an old address on file (trap T9).
+ */
 export function withTax(params: Stripe.Checkout.SessionCreateParams): Stripe.Checkout.SessionCreateParams {
   return {
     ...params,
     automatic_tax: { enabled: true },
     // The rate depends on where the buyer is, so an address is always collected.
     billing_address_collection: "required",
-    ...(params.customer ? { customer_update: { ...params.customer_update, address: "auto" } } : {}),
+    ...(params.customer
+      ? {
+          customer_update: {
+            ...params.customer_update,
+            address: "auto",
+            ...(params.shipping_address_collection ? { shipping: "auto" } : {}),
+          },
+        }
+      : {}),
   };
 }
 

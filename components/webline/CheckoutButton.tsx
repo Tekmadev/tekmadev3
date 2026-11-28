@@ -32,6 +32,7 @@ export function CheckoutButton({
   variant = "primary",
   size = "md",
   location = "page",
+  quantity,
 }: {
   productId: string;
   purchasable: boolean;
@@ -41,6 +42,12 @@ export function CheckoutButton({
   size?: keyof typeof SIZE;
   /** Where on the page this button sits (for analytics). */
   location?: string;
+  /**
+   * Shipped products (Review Magnet): the starting quantity. The buyer can
+   * still change it on the payment page; the server clamps it to the
+   * product's range and ignores it for anything else.
+   */
+  quantity?: number;
 }) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -71,12 +78,22 @@ export function CheckoutButton({
     const mctx = getMetaContextId();
     const checkoutAttribution = mctx ? { ...attribution, mctx } : attribution;
     trackMeta("InitiateCheckout", { content_name: productId });
-    captureEvent("begin_checkout", { product: productId, location, ...attribution });
+    const hasQuantity = typeof quantity === "number" && Number.isFinite(quantity);
+    captureEvent("begin_checkout", {
+      product: productId,
+      location,
+      ...attribution,
+      ...(hasQuantity ? { quantity: String(quantity) } : {}),
+    });
     try {
       const res = await fetch("/api/checkout", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ product: productId, attribution: checkoutAttribution }),
+        body: JSON.stringify({
+          product: productId,
+          attribution: checkoutAttribution,
+          ...(hasQuantity ? { quantity } : {}),
+        }),
       });
       const data: { url?: string; error?: string } = await res.json();
       if (data.url) {

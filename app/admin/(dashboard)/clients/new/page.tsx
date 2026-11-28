@@ -3,7 +3,7 @@ import { adminCan, requireAdminCapability } from "@/lib/admin";
 import { getLead, type Lead } from "@/lib/admin-api/leads";
 import { webApiContext } from "@/lib/admin-web-context";
 import { tierMeta } from "@/config/pricing";
-import { productMeta } from "@/config/products";
+import { planProducts } from "@/config/products";
 import { PageHeader, Panel, Notice } from "@/components/admin/ui";
 import { Field, btnGhost, btnPrimary, inputCls, selectCls } from "@/components/portal/ui";
 import { SubmitButton } from "@/components/portal/SubmitButton";
@@ -74,7 +74,7 @@ export default async function NewClientPage({ searchParams }: { searchParams: Pr
         subtitle={
           lead
             ? `From the lead ${leadLabel(lead)}. The lead's finder and booker get the credit.`
-            : "For Let's Talk deals, outreach and anyone who did not pay through the site. Paid checkouts create accounts automatically."
+            : "For Scale deals, outreach and anyone who did not pay through the site. Paid checkouts create accounts automatically."
         }
       />
 
@@ -120,20 +120,20 @@ export default async function NewClientPage({ searchParams }: { searchParams: Pr
           <Field label="Phone" htmlFor="phone">
             <input id="phone" name="phone" type="tel" inputMode="tel" maxLength={40} autoComplete="tel" defaultValue={lead?.phone ?? ""} className={inputCls} />
           </Field>
-          <Field label="Plan" htmlFor="plan_id" help="Drives which checklist tasks are created. No plan gives a new client the bookings guarantee (retired in 3.5).">
+          <Field label="Plan" htmlFor="plan_id" help="Drives which checklist tasks are created. New clients are never guarantee-eligible.">
             <select id="plan_id" name="plan_id" defaultValue="grow" className={selectCls}>
               <optgroup label="Growth plans">
                 {tierMeta.map((t) => (
                   <option key={t.id} value={t.id}>
                     {t.name}
-                    {t.guarantee ? " (guarantee)" : ""}
                   </option>
                 ))}
               </optgroup>
+              {/* Only products that are an account (Webline, Pilot). Webline Plus and the Review Magnet never are. */}
               <optgroup label="One-time products">
-                {productMeta.map((pr) => (
+                {planProducts().map((pr) => (
                   <option key={pr.id} value={pr.id}>
-                    {pr.name} (one-time, website only)
+                    {pr.name} (one-time)
                   </option>
                 ))}
               </optgroup>

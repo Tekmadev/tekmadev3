@@ -1,21 +1,37 @@
 import { NextResponse, after, type NextRequest } from "next/server";
 import Stripe from "stripe";
 import { getSupabaseAdmin } from "@/lib/supabase";
-import { provisionClient } from "@/lib/client-provisioning";
+import { provisionClient, type ProvisionResult } from "@/lib/client-provisioning";
 import { runCrmOutbox } from "@/lib/crm/outbox";
-import { createNotification, getClientById, getClientByStripeCustomer, logActivity, updateClient } from "@/lib/clients-data";
+import {
+  CARE_OK_STATUSES,
+  createNotification,
+  getClientById,
+  getClientByStripeCustomer,
+  logActivity,
+  updateClient,
+} from "@/lib/clients-data";
 import { completeTaskByKey, getActiveOnboarding } from "@/lib/onboarding-data";
-import { getProductMeta } from "@/config/products";
+import { getProductMeta, offerName } from "@/config/products";
 import { reportPurchase } from "@/lib/meta-conversions";
 import { stripeFor, webhookSecret, type StripeMode } from "@/lib/stripe-mode";
 import { hourKey, moneyLabel, notifyAdmins, resolveAdminNotifications } from "@/lib/admin-notify";
+import { formatMoney } from "@/lib/money";
+import { pilotCreditFromSession, routeCheckoutSession, sessionLineSummary } from "@/lib/checkout-math";
+import { findCreditablePilotOrder, markPilotCredited, pilotPaymentCovers, type MarkCreditResult } from "@/lib/pilot-credit";
+import { careStartedCopy, fulfilmentNotice } from "@/lib/order-notices";
 import {
+  PHASE2_ORDER_COLUMNS,
   getOrderByPaymentIntent,
   getOrderBySession,
+  isUndefinedColumnError,
+  linkOrderToExistingClient,
   orderFromSession,
   paymentMethodLabel,
   updateOrder,
   upsertOrder,
+  withoutPhase2Columns,
+  type OrderRow,
   type OrderStatus,
 } from "@/lib/orders-data";
 
@@ -41,15 +57,104 @@ function idOf(ref: string | { id: string } | null | undefined): string | null {
 /** Terminal money states never get downgraded by a late-arriving session event. */
 const FINAL: OrderStatus[] = ["refunded", "partially_refunded", "disputed"];
 
+type LineSummary = { quantity: number; unitAmount: number | null };
+
+/**
+ * A payment session's line items, read once per event and handed to both the
+ * Meta report and the order (quantity, unit price). Webhook payloads never
+ * carry expanded line items, so this is normally one Stripe call. An error is
+ * logged and gives null: the order is then saved as quantity 1, and a shipped
+ * order's inbox item says the quantity is not confirmed.
+ */
+async function readLines(stripe: Stripe, s: Stripe.Checkout.Session): Promise<LineSummary | null> {
+  try {
+    const inline = sessionLineSummary(s);
+    if (inline) return inline;
+    const list = await stripe.checkout.sessions.listLineItems(s.id, { limit: 10 });
+    return sessionLineSummary({ ...s, line_items: list });
+  } catch (err) {
+    console.error("[stripe webhook] line items lookup failed", err instanceof Error ? err.message : String(err));
+    return null;
+  }
+}
+
+/**
+ * The write named a column the table does not have yet: Postgres 42703, or
+ * PostgREST PGRST204. lib/orders-data.ts and lib/pilot-credit.ts throw an
+ * OrderWriteError that keeps the code; the message test is a backstop for any
+ * error that arrives without one.
+ */
+function missingColumn(err: unknown): boolean {
+  if (isUndefinedColumnError(err)) return true;
+  const msg = err instanceof Error ? err.message : String(err);
+  return /\b42703\b|PGRST204|column .+ does not exist|could not find the '.+' column/i.test(msg);
+}
+
+const PHASE2_MIGRATION = "supabase/migrations/20261127000002_phase2_offers.sql";
+
+/**
+ * Saves the order row. Amendment A2 (docs/3.5/PHASE2_DESIGN.md, section 0): if
+ * this code ever runs against a database without the Phase 2 order columns,
+ * the upsert fails with an undefined-column error. A paid order is never lost
+ * to that: it is saved again with only the columns that existed before, the
+ * owner is told the migration is missing (critical), and everything that was
+ * not stored rides along in the notification's data so it can be copied back.
+ * The handler carries on with the session's values for the new fields.
+ */
+async function saveOrder(s: Stripe.Checkout.Session, row: ReturnType<typeof orderFromSession>): Promise<OrderRow> {
+  try {
+    return await upsertOrder(row);
+  } catch (err) {
+    if (!missingColumn(err)) throw err;
+    const reason = err instanceof Error ? err.message : String(err);
+    console.error(`[stripe webhook] orders is missing the Phase 2 columns (${reason}). Saving ${s.id} without them.`);
+    // Same row minus the new columns.
+    const saved = await upsertOrder(withoutPhase2Columns(row));
+    const buyer = row.business_name || row.name || row.email || "A buyer";
+    await notifyAdmins({
+      event: "system.migration_missing",
+      severity: "critical",
+      title: `${buyer}'s order was saved without its quantity, shipping and checkout details`,
+      body: `The orders table does not have the columns from ${PHASE2_MIGRATION}, so the Phase 2 migration is missing. The payment is recorded. Apply the migration, then add what was not stored (quantity ${row.quantity}, ship-to address, checkout fields, all in this notification's data) from this payment in Stripe.${s.livemode ? "" : " Stripe sandbox."}`,
+      url: saved.client_id ? `/admin/clients/${saved.client_id}` : "/admin/subscriptions",
+      entity: { type: "order", id: saved.id },
+      clientId: saved.client_id ?? null,
+      actor: { type: "system", label: row.email },
+      isTest: !s.livemode,
+      dedupeKey: `migration_missing:order:${s.id}`,
+      data: {
+        migration: PHASE2_MIGRATION,
+        error: reason,
+        stripe_checkout_session_id: s.id,
+        not_stored: Object.fromEntries(
+          PHASE2_ORDER_COLUMNS.filter((k) => k in row).map((k) => [k, (row as Record<string, unknown>)[k] ?? null]),
+        ),
+      },
+    });
+    return { ...row, ...saved } as OrderRow;
+  }
+}
+
 /**
  * One-time purchase (Checkout in `payment` mode): record the order, then, once
- * paid, provision the portal account. Idempotent on the session id. The
- * payment method type is read off the charge, so every order records how it
- * was paid. Checkout is card only since Tekmadev 3.5 (lib/checkout.ts), so an
- * order paid any other way predates it; the record stays as Stripe reported it.
+ * paid, provision the portal account for a product that has one (Webline,
+ * Pilot). A shipped product (Review Magnet) never creates an account: the
+ * order is linked to an existing client when there is one, and staff get the
+ * "make and ship it" item. Idempotent on the session id. The payment method
+ * type is read off the charge, so every order records how it was paid.
+ * Checkout is card only since Tekmadev 3.5 (lib/checkout.ts), so an order paid
+ * any other way predates it; the record stays as Stripe reported it.
  */
-async function handleOrderSession(stripe: Stripe, s: Stripe.Checkout.Session, status: OrderStatus) {
-  const productId = typeof s.metadata?.product === "string" ? s.metadata.product : null;
+async function handleOrderSession(stripe: Stripe, s: Stripe.Checkout.Session, status: OrderStatus, lines: LineSummary | null) {
+  const meta = getProductMeta(s.metadata?.product);
+  const productId = meta?.id ?? null;
+  // orders.product_id is a foreign key to products. An id our catalogue does
+  // not know (a typo, a retired product, a checkout made by hand in Stripe)
+  // would fail the write on every retry, so it is recorded as null and named
+  // in the notification instead.
+  const rawProduct = typeof s.metadata?.product === "string" ? s.metadata.product.trim() : "";
+  const unknownProduct = rawProduct && !meta ? rawProduct : null;
+  const physical = meta?.kind === "physical";
 
   let paymentMethodType: string | null = null;
   const piId = idOf(s.payment_intent);
@@ -64,35 +169,64 @@ async function handleOrderSession(stripe: Stripe, s: Stripe.Checkout.Session, st
   }
 
   const existing = await getOrderBySession(s.id);
-  const row = orderFromSession(s, { productId, paymentMethodType, status });
+  const row = orderFromSession(s, {
+    productId,
+    paymentMethodType,
+    status,
+    // A re-delivery whose line items could not be read keeps what the first delivery stored.
+    quantity: lines?.quantity ?? existing?.quantity ?? 1,
+    unitAmount: lines?.unitAmount ?? existing?.unit_amount ?? null,
+    physical,
+  });
   if (existing) {
     if (existing.paid_at) row.paid_at = existing.paid_at;
     if (FINAL.includes(existing.status)) row.status = existing.status;
+    // A stand already marked shipped, delivered or cancelled is never reset by a re-delivery.
+    if (existing.fulfillment_status) row.fulfillment_status = existing.fulfillment_status;
   }
-  const order = await upsertOrder(row);
+  const order = await saveOrder(s, row);
 
-  // Day 0 of onboarding: the paid customer becomes a portal account and gets
-  // their invite within minutes. Never let this break the order record above;
-  // a failure here is logged and can be re-run from admin (Add client).
   if (order.status === "paid" && order.email) {
-    const businessName = order.business_name || order.name || order.email.split("@")[1] || "New client";
-    try {
-      await provisionClient({
-        client_id: s.client_reference_id ?? null,
-        business_name: businessName,
-        email: order.email,
-        name: order.name,
-        phone: order.phone,
-        plan_id: productId,
-        stripe_customer_id: order.stripe_customer_id,
-        order_id: order.id,
-        actor_type: "system",
-        actor_email: null,
-        is_test: !s.livemode,
-      });
-    } catch (err) {
-      console.error("[stripe webhook] client provisioning failed", err instanceof Error ? err.message : String(err));
-      await notifyProvisionFailed(s, order.email, err);
+    if (meta?.provisionsClient) {
+      // Day 0 of onboarding: the paid customer becomes a portal account and
+      // gets their invite within minutes. Never let this break the order
+      // record above; a failure here is logged and can be re-run from admin
+      // (Add client).
+      const businessName = order.business_name || order.name || order.email.split("@")[1] || "New client";
+      try {
+        const result = await provisionClient({
+          client_id: s.client_reference_id ?? null,
+          business_name: businessName,
+          email: order.email,
+          name: order.name,
+          phone: order.phone,
+          plan_id: productId,
+          stripe_customer_id: order.stripe_customer_id,
+          order_id: order.id,
+          actor_type: "system",
+          actor_email: null,
+          is_test: !s.livemode,
+        });
+        order.client_id = result.client.id;
+        await notifyPlanConflict(s, result);
+      } catch (err) {
+        console.error("[stripe webhook] client provisioning failed", err instanceof Error ? err.message : String(err));
+        await notifyProvisionFailed(s, order.email, err);
+      }
+    } else {
+      // A shipped product, or one we do not know, never creates an account,
+      // an invite or a checklist. A buyer who is already a client (same mode)
+      // gets the order on their account. A failed link loses nothing: the
+      // order is saved and staff are told about it below.
+      try {
+        const linked = await linkOrderToExistingClient(order, {
+          clientReferenceId: s.client_reference_id ?? null,
+          isTest: !s.livemode,
+        });
+        if (linked) order.client_id = linked;
+      } catch (err) {
+        console.error("[stripe webhook] order not linked to a client", err instanceof Error ? err.message : String(err));
+      }
     }
   }
 
@@ -102,11 +236,50 @@ async function handleOrderSession(stripe: Stripe, s: Stripe.Checkout.Session, st
   // succeeded, a retry) are one row. A re-delivery that lands after the order
   // was refunded or disputed keeps that final status and says nothing new.
   if (!(existing && FINAL.includes(existing.status))) {
+    const url = order.client_id ? `/admin/clients/${order.client_id}` : "/admin/subscriptions";
+    const common = {
+      url,
+      entity: { type: "order", id: order.id },
+      clientId: order.client_id ?? null,
+      actor: { type: "stripe" as const, label: order.email },
+      isTest: !s.livemode,
+    };
+    const baseData = {
+      email: order.email,
+      product: productId,
+      amount_total: order.amount_total,
+      currency: order.currency,
+      payment_method: order.payment_method_type,
+      stripe_checkout_session_id: s.id,
+    };
+
+    if (physical && meta && order.status === "paid") {
+      // The inbox item is the to-do: make the stand and ship it.
+      const notice = fulfilmentNotice(order, meta.name);
+      await notifyAdmins({
+        ...common,
+        event: "order.fulfil",
+        title: notice.title,
+        body: lines ? notice.body : `${notice.body} · Quantity not confirmed: check the order in Stripe`,
+        dedupeKey: `order:${s.id}:fulfil`,
+        data: {
+          ...baseData,
+          quantity: order.quantity,
+          unit_amount: order.unit_amount,
+          shipping_name: order.shipping_name,
+          shipping_address: order.shipping_address,
+          checkout_fields: order.checkout_fields,
+        },
+      });
+      return;
+    }
+
     const buyer = order.business_name || order.name || order.email || "Someone";
     const amount = moneyLabel(order.amount_total, order.currency);
-    const what = getProductMeta(productId)?.name ?? "a one-time purchase";
+    const what = meta?.name ?? "a one-time purchase";
     const method = paymentMethodLabel(order.payment_method_type);
     await notifyAdmins({
+      ...common,
       event: order.status === "paid" ? "order.paid" : order.status === "failed" ? "order.payment_failed" : "order.pending",
       title:
         order.status === "paid"
@@ -114,23 +287,43 @@ async function handleOrderSession(stripe: Stripe, s: Stripe.Checkout.Session, st
           : order.status === "failed"
             ? `${buyer}'s payment of ${amount} for ${what} failed`
             : `${buyer}'s payment of ${amount} for ${what} is processing`,
-      body: [order.email, method && method !== "-" ? method : null, s.livemode ? null : "Stripe sandbox"].filter(Boolean).join(" · "),
-      url: order.client_id ? `/admin/clients/${order.client_id}` : "/admin/subscriptions",
-      entity: { type: "order", id: order.id },
-      clientId: order.client_id ?? null,
-      actor: { type: "stripe", label: order.email },
-      isTest: !s.livemode,
+      body: [
+        order.email,
+        method && method !== "-" ? method : null,
+        unknownProduct ? `Unknown product "${unknownProduct}", recorded without a product` : null,
+        s.livemode ? null : "Stripe sandbox",
+      ]
+        .filter(Boolean)
+        .join(" · "),
       dedupeKey: `order:${s.id}:${order.status}`,
-      data: {
-        email: order.email,
-        product: productId,
-        amount_total: order.amount_total,
-        currency: order.currency,
-        payment_method: order.payment_method_type,
-        stripe_checkout_session_id: s.id,
-      },
+      data: { ...baseData, ...(unknownProduct ? { unknown_product: unknownProduct } : {}) },
     });
   }
+}
+
+/**
+ * A client on one plan paid for another it cannot move up to (a Webline
+ * client buying the Pilot, a Pilot client buying Webline). Provisioning linked
+ * the payment and started nothing (ProvisionResult.planConflict): staff set it
+ * up by hand. Never throws.
+ */
+async function notifyPlanConflict(s: Stripe.Checkout.Session, result: ProvisionResult): Promise<void> {
+  if (!result.planConflict) return;
+  const { from, to } = result.planConflict;
+  const fromName = offerName(from) ?? from;
+  const toName = offerName(to) ?? to;
+  await notifyAdmins({
+    event: "client.plan_conflict",
+    title: `${result.client.business_name} is on ${fromName} and bought ${toName}: set it up by hand`,
+    body: `The payment is recorded on their account. Their plan is still ${fromName} and no ${toName} checklist was started, so decide with them what the purchase is for.${s.livemode ? "" : " Stripe sandbox."}`,
+    url: `/admin/clients/${result.client.id}`,
+    entity: { type: "client", id: result.client.id },
+    clientId: result.client.id,
+    actor: { type: "stripe", label: s.customer_details?.email ?? s.customer_email ?? null },
+    isTest: !s.livemode,
+    dedupeKey: `plan_conflict:${s.id}`,
+    data: { from, to, stripe_checkout_session_id: s.id, amount_total: s.amount_total ?? null, currency: s.currency ?? null },
+  });
 }
 
 /** Someone paid and has no portal account. The worst silent failure there is. */
@@ -147,14 +340,17 @@ async function notifyProvisionFailed(s: Stripe.Checkout.Session, email: string |
   });
 }
 
-/** Trial end or period end, whichever the subscription is in, as ISO. */
 /**
  * A paid checkout is reported to Meta when the buyer accepted advertising
  * cookies: `mctx` is only in the metadata if they did. Keyed on the session
  * id, so a webhook retry or the async-payment event cannot count it twice.
  * Never throws and never blocks the order handling that follows.
+ *
+ * `numItems` comes from the line items the order branch already read (one
+ * read per event, shared with the order). The page reported is the product's
+ * own page; tiers start on /start.
  */
-async function reportPurchaseToMeta(s: Stripe.Checkout.Session): Promise<void> {
+async function reportPurchaseToMeta(s: Stripe.Checkout.Session, opts: { numItems?: number | null } = {}): Promise<void> {
   // A sandbox purchase is not a conversion. Telling Meta about one would train
   // the ads on money that never moved.
   if (!s.livemode) return;
@@ -169,12 +365,15 @@ async function reportPurchaseToMeta(s: Stripe.Checkout.Session): Promise<void> {
       amountTotal: s.amount_total ?? null,
       currency: s.currency ?? null,
       item: s.metadata.product ?? s.metadata.tier ?? null,
+      numItems: opts.numItems ?? null,
+      sourcePath: getProductMeta(s.metadata.product)?.path ?? "/start",
     });
   } catch (err) {
     console.error("[stripe webhook] meta purchase report failed", err instanceof Error ? err.message : String(err));
   }
 }
 
+/** Trial end or period end, whichever the subscription is in, as ISO. */
 function periodEndOf(sub: Stripe.Subscription): string | null {
   // current_period_end moved to the subscription item in recent API versions.
   const end = sub.status === "trialing" && sub.trial_end ? sub.trial_end : (sub.items?.data?.[0]?.current_period_end ?? null);
@@ -259,33 +458,79 @@ async function handleCareSession(stripe: Stripe, s: Stripe.Checkout.Session) {
     await updateClient(client.id, { stripe_customer_id: customerId }, "stripe");
   }
 
+  // The portal closes an earlier care checkout before it opens a new one, but
+  // two pages opened before that, or a page paid as the other was opened, can
+  // still both go through. Two running plans is two monthly charges: the owner
+  // cancels one in Stripe.
+  if (subId) {
+    const { data: others, error: othersError } = await supabase
+      .from("subscriptions")
+      .select("stripe_subscription_id,product_id,status")
+      .eq("client_id", client.id)
+      .eq("kind", "care")
+      .in("status", [...CARE_OK_STATUSES])
+      .neq("stripe_subscription_id", subId);
+    if (othersError) console.error("[stripe webhook] care duplicate check failed", othersError.message);
+    const other = (others ?? [])[0] as { stripe_subscription_id: string | null; product_id: string | null; status: string | null } | undefined;
+    if (other) {
+      const otherName = getProductMeta(other.product_id)?.care?.name ?? "another care plan";
+      const thisName = meta?.care?.name ?? "a care plan";
+      await notifyAdmins({
+        event: "care.duplicate",
+        title: `${client.business_name} has two care plans running: cancel one in Stripe`,
+        body: `They just set up ${thisName} while ${otherName} is already ${other.status ?? "running"}. Both bill monthly. Keep the one they chose, cancel the other in Stripe, and refund anything charged twice.${s.livemode ? "" : " Stripe sandbox."}`,
+        url: `/admin/clients/${client.id}`,
+        entity: { type: "subscription", id: subId },
+        clientId: client.id,
+        actor: { type: "stripe", label: s.customer_details?.email ?? s.customer_email ?? null },
+        isTest: !s.livemode,
+        dedupeKey: `care_duplicate:${subId}`,
+        data: {
+          stripe_subscription_id: subId,
+          product: meta?.id ?? null,
+          other_stripe_subscription_id: other.stripe_subscription_id,
+          other_product: other.product_id,
+          other_status: other.status,
+        },
+      });
+    }
+  }
+
   const onboarding = await getActiveOnboarding(client.id);
   if (onboarding && meta?.care) await completeTaskByKey(onboarding.id, meta.care.taskKey, "stripe");
 
+  // The level the client picked (Webline Care, or Webline Plus, which also
+  // charges its setup at this checkout). Both tick the same care task above.
   const planName = meta?.care?.name ?? "Monthly plan";
   const firstCharge = sub?.status === "trialing" && sub.trial_end ? new Date(sub.trial_end * 1000) : null;
   const firstChargeText = firstCharge
     ? firstCharge.toLocaleDateString("en-CA", { month: "long", day: "numeric", year: "numeric", timeZone: "America/Toronto" })
     : null;
+  const paidToday =
+    typeof s.amount_total === "number" && s.amount_total > 0 ? formatMoney(s.amount_total, s.currency ?? "cad", { code: true }) : null;
+  // The activity reaches the admin inbox as care.started (ACTIVITY_NOTIFICATIONS), with the amount.
+  const copy = careStartedCopy({ planName, paidToday, firstChargeText });
 
   await logActivity({
     client_id: client.id,
     actor_type: "system",
     event: "care.started",
     entity_type: "subscription",
-    summary: firstChargeText ? `${planName} set up. First charge ${firstChargeText}.` : `${planName} set up.`,
-    data: { stripe_subscription_id: subId, status: sub?.status ?? null },
+    summary: copy.summary,
+    data: {
+      stripe_subscription_id: subId,
+      status: sub?.status ?? null,
+      product: meta?.id ?? null,
+      amount_paid_today: typeof s.amount_total === "number" ? s.amount_total : null,
+      currency: s.currency ?? null,
+    },
     visibility: "client",
   });
   await createNotification({
     client_id: client.id,
     template_key: "care_started",
     subject: `${planName} is set up`,
-    // One true statement about the care plan (Tekmadev 3.5): month to month,
-    // managed from Billing. Never a bare "cancel anytime".
-    body: firstChargeText
-      ? `Thanks. Nothing was charged today. Your first monthly charge is on ${firstChargeText}. The plan is month to month, and you manage it from Billing.`
-      : "Thanks. Your plan is active. It is month to month, and you manage it from Billing.",
+    body: copy.body,
     action_url: "/billing",
   });
 }
@@ -319,9 +564,11 @@ async function handleChargeEvent(event: Stripe.Event) {
 
   let patch: Partial<typeof order> = {};
   let summary = "";
+  let fullRefund = false;
   if (event.type === "charge.refunded") {
     const ch = obj as Stripe.Charge;
     const full = ch.refunded || (ch.amount_refunded ?? 0) >= (ch.amount ?? 0);
+    fullRefund = full;
     patch = {
       amount_refunded: ch.amount_refunded ?? 0,
       status: full ? "refunded" : ch.amount_refunded > 0 ? "partially_refunded" : order.status,
@@ -335,14 +582,44 @@ async function handleChargeEvent(event: Stripe.Event) {
     return;
   }
 
+  // A shipped product not made yet (Review Magnet). Its "Order to ship" inbox
+  // item is the only fulfilment record in 3.5, so a refund or dispute has to
+  // reach it: a full refund cancels the stand and closes the to-do; anything
+  // else keeps it open with a hold. Only rows written after the Phase 2
+  // migration have the column, so it is safe to write here.
+  const unshipped = order.fulfillment_status === "unfulfilled";
+  if (unshipped && fullRefund) patch.fulfillment_status = "cancelled";
+  const holdNote = unshipped && !fullRefund ? "Not shipped yet: hold it until this is settled." : null;
+
+  // A Pilot payment whose credit already came off a Convert or Grow setup: the
+  // money was refunded or disputed after it was spent. For a chargeback, the
+  // credited checkout is the evidence the owner needs.
+  const creditedNote = order.credited_at
+    ? `This Pilot payment was already credited (${moneyLabel(order.credit_amount ?? 0, order.currency)}) toward checkout ${order.credited_session_id ?? "on record"}.`
+    : null;
+
   await updateOrder(order.id, patch);
+  if (unshipped && fullRefund) {
+    await resolveAdminNotifications({ events: ["order.fulfil"], entityId: order.id });
+  }
   const disputed = event.type === "charge.dispute.created";
+  const notes = {
+    ...(holdNote ? { fulfilment_note: holdNote } : {}),
+    ...(creditedNote
+      ? { credited_note: creditedNote, credit_amount: order.credit_amount, credited_session_id: order.credited_session_id }
+      : {}),
+  };
   await notifyAdmins({
     event: disputed ? "order.disputed" : "order.refunded",
     title: `${order.business_name || order.name || order.email || "An order"}: ${summary}`,
-    body: disputed
-      ? "Stripe sets a deadline to respond with evidence. Open the dispute in Stripe now."
-      : order.email,
+    body:
+      [
+        disputed ? "Stripe sets a deadline to respond with evidence. Open the dispute in Stripe now." : order.email,
+        unshipped && fullRefund ? "The stand was not shipped, so it is cancelled." : holdNote,
+        creditedNote,
+      ]
+        .filter(Boolean)
+        .join(" ") || null,
     url: "/admin/subscriptions",
     entity: { type: "order", id: order.id },
     clientId: order.client_id ?? null,
@@ -350,8 +627,28 @@ async function handleChargeEvent(event: Stripe.Event) {
     isTest: order.livemode === false,
     // Partial refunds repeat for real, so this one is keyed on the delivery.
     dedupeKey: `evt:${event.id}`,
-    data: { order_id: order.id, email: order.email, ...patch },
+    data: { order_id: order.id, email: order.email, ...patch, ...notes },
   });
+  if (creditedNote) {
+    await notifyAdmins({
+      event: "pilot.credit_conflict",
+      title: `${order.business_name || order.name || order.email || "A client"}'s Pilot payment was ${disputed ? "disputed" : "refunded"} after its credit was used`,
+      body: `${creditedNote} Decide whether the credit still stands.${order.livemode === false ? " Stripe sandbox." : ""}`,
+      url: order.client_id ? `/admin/clients/${order.client_id}` : "/admin/subscriptions",
+      entity: { type: "order", id: order.id },
+      clientId: order.client_id ?? null,
+      actor: { type: "stripe", label: order.email },
+      isTest: order.livemode === false,
+      dedupeKey: `pilot_conflict:evt:${event.id}`,
+      data: {
+        pilot_order_id: order.id,
+        credit_amount: order.credit_amount,
+        credited_session_id: order.credited_session_id,
+        event: event.type,
+        ...patch,
+      },
+    });
+  }
   if (order.client_id) {
     await logActivity({
       client_id: order.client_id,
@@ -361,6 +658,193 @@ async function handleChargeEvent(event: Stripe.Event) {
       entity_id: order.id,
       summary,
       data: { order_id: order.id, payment_method: paymentMethodLabel(order.payment_method_type), ...patch },
+    });
+  }
+}
+
+/**
+ * The Pilot order's credited_session_id, to tell a retry of the same checkout
+ * from a second one, and whether its payment still covers the credit (a
+ * refund or dispute may have landed between the first delivery and this one).
+ */
+async function creditedSessionOf(
+  orderId: string,
+  livemode: boolean,
+  amountCents: number,
+): Promise<{ sessionId: string | null; covered: boolean }> {
+  const supabase = getSupabaseAdmin();
+  if (!supabase) return { sessionId: null, covered: true };
+  const { data, error } = await supabase
+    .from("orders")
+    .select("credited_session_id,status,amount_total,amount_tax,amount_refunded")
+    .eq("id", orderId)
+    .eq("livemode", livemode)
+    .maybeSingle();
+  // A database error is the webhook's to retry, like the mark itself.
+  if (error) throw new Error(`Pilot credit check failed: ${error.message}`);
+  if (!data) return { sessionId: null, covered: true };
+  return {
+    sessionId: (data.credited_session_id as string | null | undefined) ?? null,
+    covered: pilotPaymentCovers(data as Pick<OrderRow, "status" | "amount_total" | "amount_tax" | "amount_refunded">, amountCents),
+  };
+}
+
+/**
+ * The Pilot credit, settled after provisioning (docs/3.5/PHASE2_DESIGN.md,
+ * section 6.1). A Convert or Grow checkout a Pilot client starts in the portal
+ * carries the credit in its metadata and a one-off coupon on the setup. Here
+ * the Pilot order is marked used, once: markPilotCredited is a conditional
+ * update, so a Stripe retry is safe, and a database error is rethrown (the
+ * webhook answers 500 and Stripe retries). The mark runs even if provisioning
+ * failed, because the money already moved. Notifications never throw.
+ */
+async function settlePilotCredit(s: Stripe.Checkout.Session, result: ProvisionResult | null): Promise<void> {
+  const email = s.customer_details?.email ?? s.customer_email ?? null;
+  const tierName = offerName(s.metadata?.tier) ?? s.metadata?.tier ?? "a growth plan";
+  const businessField = s.custom_fields?.find((f) => f.key === "business_name")?.text?.value?.trim();
+  const who = result?.client.business_name || businessField || s.customer_details?.name || email || "A client";
+  const clientId = result?.client.id ?? null;
+  const byHand = "Apply it by hand (section 11 of docs/3.5/PHASE2_DESIGN.md).";
+  const common = {
+    url: clientId ? `/admin/clients/${clientId}` : "/admin/subscriptions",
+    clientId,
+    actor: { type: "stripe" as const, label: email },
+    isTest: !s.livemode,
+  };
+  const sandbox = s.livemode ? "" : " Stripe sandbox.";
+
+  const credit = pilotCreditFromSession(s);
+  if (credit) {
+    if (s.status !== "complete") return;
+    const data = {
+      pilot_order_id: credit.orderId,
+      amount_cents: credit.amountCents,
+      coupon_id: credit.couponId,
+      tier: s.metadata?.tier ?? null,
+      stripe_checkout_session_id: s.id,
+      offered_cents: Number(s.metadata?.pilot_credit_amount) || null,
+      amount_discount: s.total_details?.amount_discount ?? null,
+    };
+
+    // The coupon did not come off (nothing was discounted): the Pilot order stays unused.
+    if (credit.amountCents <= 0) {
+      await notifyAdmins({
+        ...common,
+        event: "pilot.credit_conflict",
+        title: `${who} moved to ${tierName} but the Pilot credit did not apply. ${byHand}`,
+        body: `The checkout carried the Pilot credit, but Stripe discounted nothing.${sandbox}`,
+        entity: { type: "order", id: credit.orderId },
+        dedupeKey: `pilot_conflict:${s.id}`,
+        data,
+      });
+      return;
+    }
+
+    let outcome: MarkCreditResult;
+    try {
+      outcome = await markPilotCredited({
+        orderId: credit.orderId,
+        amountCents: credit.amountCents,
+        sessionId: s.id,
+        couponId: credit.couponId,
+        livemode: s.livemode,
+      });
+    } catch (err) {
+      if (!missingColumn(err)) throw err;
+      // Amendment A2: the credit columns do not exist yet. Retrying cannot help
+      // until the migration is applied, so the owner is told instead of Stripe
+      // retrying for days.
+      console.error("[stripe webhook] Pilot credit not marked: the Phase 2 columns are missing", err instanceof Error ? err.message : String(err));
+      await notifyAdmins({
+        ...common,
+        event: "system.migration_missing",
+        severity: "critical",
+        title: `${who}'s Pilot credit was applied in Stripe but not marked used`,
+        body: `The orders table does not have the columns from ${PHASE2_MIGRATION}, so the Phase 2 migration is missing. Apply it, then mark the Pilot order used by hand (section 11.2 of docs/3.5/PHASE2_DESIGN.md), or the same credit can be offered again.${sandbox}`,
+        entity: { type: "order", id: credit.orderId },
+        dedupeKey: `migration_missing:credit:${s.id}`,
+        data: { ...data, migration: PHASE2_MIGRATION, error: err instanceof Error ? err.message : String(err) },
+      });
+      return;
+    }
+
+    // Already used, by this same checkout: a Stripe retry, nothing new happened.
+    if (outcome === "already_credited") {
+      const prior = await creditedSessionOf(credit.orderId, s.livemode, credit.amountCents);
+      if (prior.sessionId === s.id) outcome = prior.covered ? "marked" : "marked_refunded";
+    }
+
+    if (outcome === "marked_refunded") {
+      // Spent in Stripe (the coupon was redeemed), but the Pilot money is gone:
+      // refunded or disputed while the checkout was open.
+      await notifyAdmins({
+        ...common,
+        event: "pilot.credit_conflict",
+        title: `${who}'s Pilot payment was refunded or disputed, but its credit was still applied to the ${tierName} setup`,
+        body: `This checkout took ${moneyLabel(credit.amountCents, s.currency)} off the setup. The Pilot order is marked used. Decide whether to charge the difference or let it stand.${sandbox}`,
+        entity: { type: "order", id: credit.orderId },
+        dedupeKey: `pilot_conflict:${s.id}`,
+        data: { ...data, outcome },
+      });
+      return;
+    }
+
+    if (outcome === "marked") {
+      const from = offerName(result?.upgradedFrom) ?? "Pilot";
+      await notifyAdmins({
+        ...common,
+        event: "pilot.credited",
+        title: `${who} moved from ${from} to ${tierName}: ${moneyLabel(credit.amountCents, s.currency)} Pilot credit applied to the setup`,
+        body: [email, s.livemode ? null : "Stripe sandbox"].filter(Boolean).join(" · ") || null,
+        entity: { type: "order", id: credit.orderId },
+        dedupeKey: `pilot_credit:${credit.orderId}`,
+        data,
+      });
+      return;
+    }
+
+    await notifyAdmins({
+      ...common,
+      event: "pilot.credit_conflict",
+      title: `${who}'s Pilot credit was applied to a second checkout. Check both purchases in Stripe.`,
+      body:
+        outcome === "already_credited"
+          ? `The Pilot order was already marked used by another checkout. This one took ${moneyLabel(credit.amountCents, s.currency)} off the setup.${sandbox}`
+          : `The Pilot order this checkout names was not found (in this mode). It took ${moneyLabel(credit.amountCents, s.currency)} off the setup.${sandbox}`,
+      entity: { type: "order", id: credit.orderId },
+      dedupeKey: `pilot_conflict:${s.id}`,
+      data: { ...data, outcome },
+    });
+    return;
+  }
+
+  // No credit on the session, yet a Pilot client moved up. Either they bought
+  // from the public /start (anonymous, so no credit could be offered) or the
+  // portal could not attach it.
+  if (result?.upgradedFrom && getProductMeta(result.upgradedFrom)?.creditsTowardSetup) {
+    // A deal link waived the setup, so there is nothing for the credit to come
+    // off, and none is due (design 5.1: a deal wins over the credit).
+    const deal = typeof s.metadata?.deal === "string" && s.metadata.deal ? s.metadata.deal : null;
+    if (deal) return;
+    const open = await findCreditablePilotOrder(result.client);
+    if (!open) return;
+    const why = s.client_reference_id
+      ? "No Pilot credit was attached to this checkout."
+      : "They bought from the public page, so no credit was offered at checkout.";
+    await notifyAdmins({
+      ...common,
+      event: "pilot.credit_conflict",
+      title: `${who} moved to ${tierName} but the Pilot credit did not apply. ${byHand}`,
+      body: `${why} Unused Pilot payment: ${moneyLabel(open.netPaidCents, open.order.currency)} before tax.${sandbox}`,
+      entity: { type: "order", id: open.order.id },
+      dedupeKey: `pilot_conflict:${s.id}`,
+      data: {
+        pilot_order_id: open.order.id,
+        net_paid_cents: open.netPaidCents,
+        tier: s.metadata?.tier ?? null,
+        stripe_checkout_session_id: s.id,
+        portal_checkout: Boolean(s.client_reference_id),
+      },
     });
   }
 }
@@ -609,21 +1093,26 @@ export async function POST(req: NextRequest) {
   try {
     if (event.type === "checkout.session.completed") {
       const s = event.data.object as Stripe.Checkout.Session;
-      await reportPurchaseToMeta(s);
+      const route = routeCheckoutSession(s);
 
-      if (s.mode === "subscription" && s.metadata?.kind === "care") {
+      if (route === "care") {
+        await reportPurchaseToMeta(s);
         await handleCareSession(stripe, s);
         return NextResponse.json({ received: true });
       }
 
-      if (s.mode === "payment") {
+      if (route === "order") {
+        // Read once, used twice: the Meta report's item count and the order's quantity.
+        const lines = await readLines(stripe, s);
+        await reportPurchaseToMeta(s, { numItems: lines?.quantity ?? null });
         // Card payments confirm synchronously (checkout is card only); a
         // still-processing payment leaves the order pending until
         // async_payment_succeeded.
-        await handleOrderSession(stripe, s, s.payment_status === "paid" ? "paid" : "pending");
+        await handleOrderSession(stripe, s, s.payment_status === "paid" ? "paid" : "pending", lines);
         return NextResponse.json({ received: true });
       }
 
+      await reportPurchaseToMeta(s);
       const customerId = idOf(s.customer);
       const email = s.customer_details?.email ?? s.customer_email ?? null;
       const { data: subRow, error: subWriteError } = await supabase
@@ -663,11 +1152,13 @@ export async function POST(req: NextRequest) {
       // Day 0 of onboarding: the paid customer becomes a portal account and
       // gets their invite within minutes. Never let this break the billing
       // record above; a failure here is logged and can be re-run from admin.
+      // A Pilot client buying Convert or Grow is upgraded here (upgradedFrom).
+      let provisioned: ProvisionResult | null = null;
       if (email) {
         const businessField = s.custom_fields?.find((f) => f.key === "business_name");
         const businessName = businessField?.text?.value?.trim() || s.customer_details?.name || email.split("@")[1] || "New client";
         try {
-          await provisionClient({
+          provisioned = await provisionClient({
             client_id: s.client_reference_id ?? null,
             business_name: businessName,
             email,
@@ -680,16 +1171,23 @@ export async function POST(req: NextRequest) {
             actor_email: null,
             is_test: !s.livemode,
           });
+          await notifyPlanConflict(s, provisioned);
         } catch (err) {
           console.error("[stripe webhook] client provisioning failed", err instanceof Error ? err.message : String(err));
           await notifyProvisionFailed(s, email, err);
         }
       }
+
+      // After provisioning: mark a Pilot credit used, or tell the owner it needs a hand.
+      await settlePilotCredit(s, provisioned);
     } else if (event.type === "checkout.session.async_payment_succeeded") {
-      await reportPurchaseToMeta(event.data.object as Stripe.Checkout.Session);
-      await handleOrderSession(stripe, event.data.object as Stripe.Checkout.Session, "paid");
+      const s = event.data.object as Stripe.Checkout.Session;
+      const lines = await readLines(stripe, s);
+      await reportPurchaseToMeta(s, { numItems: lines?.quantity ?? null });
+      await handleOrderSession(stripe, s, "paid", lines);
     } else if (event.type === "checkout.session.async_payment_failed") {
-      await handleOrderSession(stripe, event.data.object as Stripe.Checkout.Session, "failed");
+      const s = event.data.object as Stripe.Checkout.Session;
+      await handleOrderSession(stripe, s, "failed", await readLines(stripe, s));
     } else if (event.type === "charge.refunded" || event.type === "charge.dispute.created") {
       await handleChargeEvent(event);
     } else if (event.type === "invoice.paid" || event.type === "invoice.payment_failed") {
