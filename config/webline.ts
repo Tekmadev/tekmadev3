@@ -215,6 +215,37 @@ export const webline = {
   },
 
   /**
+   * Webline against the two do-it-yourself platforms buyers ask about most.
+   * Shown right under the table above. Every cell about WordPress or Wix must
+   * stay true and checkable, because it names a real product:
+   * - Wix: a site cannot be moved to another host, only its domain can
+   *   (support.wix.com, "Exporting or Embedding Your Wix Site Elsewhere").
+   * - WordPress: keeping core, themes and plugins updated is the main security
+   *   job, and plugin and theme auto-updates are off by default
+   *   (developer.wordpress.org/advanced-administration/security/ and
+   *   wordpress.org/documentation/article/plugins-themes-auto-updates/).
+   * No prices, speed or ranking claims about either: we cannot source them.
+   * Re-check both sources before changing a cell.
+   */
+  platforms: {
+    headline: "What about WordPress or Wix?",
+    intro:
+      "Both are good tools if you want to build and look after a website yourself. Webline is for a business that wants it built, found and looked after for them.",
+    firstHeader: "What it takes",
+    columns: ["WordPress", "Wix", "Webline"],
+    rows: [
+      { label: "Who builds it", values: ["You, or a developer you hire", "You, starting from a template", "We design and build it for you"] },
+      { label: "Copy written for you", values: [false, false, true] },
+      { label: "SEO setup", values: ["Plugins you install and set up", "Built-in settings you fill in", "Done for you, with schema and a sitemap"] },
+      { label: "AI search (GEO, AEO)", values: ["Up to you", "Up to you", true] },
+      { label: "Updates and security", values: ["You keep core, theme and plugins updated", "Handled by Wix", "Done for you, month to month"] },
+      { label: "Small edits after launch", values: ["You, or your developer", "You", "Included in Webline Care"] },
+      { label: "Moving it later", values: ["Yes, it is yours to move", "Only the domain can leave Wix", "Yes, we move it to hosting in your name"] },
+      { label: "Price", values: ["Hosting, a theme and plugins, plus your time", "A monthly plan, for as long as you use it", "{price} once, then {monthly} a month"] },
+    ],
+  },
+
+  /**
    * The design approval promise. It must never say more than the Terms
    * (config/legal.ts, Section 5A): concept first in the portal, one revision
    * round, a full refund of the build fee if the client does not wish to go
@@ -262,6 +293,10 @@ export const webline = {
     {
       q: "What exactly is included in Webline?",
       a: "A custom-designed website of up to 5 pages with the copy written for you, the SEO foundation (metadata, schema markup, sitemap, Search Console), the GEO and AEO layer for AI search (llms.txt, FAQ markup, entity-rich copy), lead capture (contact form, click-to-call, booking link, analytics), launch on your domain with SSL, a walkthrough video, and 30 days of post-launch fixes. After launch, Webline Care hosts and maintains it for {monthly} a month, starting {days} days after you buy.",
+    },
+    {
+      q: "Why not just build it on WordPress or Wix?",
+      a: "You can, and both work well if you want to build and look after the site yourself. On WordPress you keep the core, the theme and the plugins updated, or pay someone to. A Wix site stays on Wix, because Wix does not let you move a site to another host. With Webline we design the site, write the copy, set it up for Google and AI search, and look after it for {monthly} a month. If you ever leave, we move it to hosting in your name when you ask.",
     },
     {
       q: "What do SEO, GEO, and AEO mean?",

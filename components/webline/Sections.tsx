@@ -310,19 +310,52 @@ function Cell({ value, highlight }: { value: WeblineCompareValue; highlight: boo
 
 export function Compare({ money }: { money: Money }) {
   const c = webline.compare;
-  const last = c.columns.length - 1;
+  const p = webline.platforms;
   return (
     <Section id="compare" className="border-t border-line bg-bg-2 py-24 sm:py-32">
       <Reveal>
         <Eyebrow>{c.eyebrow}</Eyebrow>
         <h2 className="display-xl mt-6 text-balance text-4xl sm:text-5xl">{c.headline}</h2>
       </Reveal>
-      <Reveal delay={0.1} className="mt-12 overflow-x-auto rounded-3xl border border-line bg-surface">
-        <table className="w-full min-w-[640px] text-left">
-          <thead>
-            <tr className="border-b border-line">
-              <th className="px-5 py-4 text-xs font-medium uppercase tracking-wide text-ink-4">What you get</th>
-              {c.columns.map((col, i) => (
+      <Reveal delay={0.1} className="mt-12">
+        <CompareTable firstHeader="What you get" columns={c.columns} rows={c.rows} money={money} />
+      </Reveal>
+
+      <div id="wordpress-or-wix" className="mt-20 scroll-mt-24 sm:mt-24">
+        <Reveal>
+          <h3 className="display-l text-balance text-3xl sm:text-4xl">{p.headline}</h3>
+          <p className="mt-5 max-w-2xl text-lg leading-snug text-ink-2">{p.intro}</p>
+        </Reveal>
+        <Reveal delay={0.1} className="mt-10">
+          <CompareTable firstHeader={p.firstHeader} columns={p.columns} rows={p.rows} money={money} minWidth="min-w-[560px]" />
+        </Reveal>
+      </div>
+    </Section>
+  );
+}
+
+/** One comparison table. The last column is Webline and is highlighted. */
+function CompareTable({
+  firstHeader,
+  columns,
+  rows,
+  money,
+  minWidth = "min-w-[640px]",
+}: {
+  firstHeader: string;
+  columns: readonly string[];
+  rows: readonly { label: string; values: readonly WeblineCompareValue[] }[];
+  money: Money;
+  minWidth?: string;
+}) {
+  const last = columns.length - 1;
+  return (
+    <div className="overflow-x-auto rounded-3xl border border-line bg-surface">
+      <table className={cn("w-full text-left", minWidth)}>
+        <thead>
+          <tr className="border-b border-line">
+            <th className="px-5 py-4 text-xs font-medium uppercase tracking-wide text-ink-4">{firstHeader}</th>
+            {columns.map((col, i) => (
                 <th
                   key={col}
                   className={cn(
@@ -336,7 +369,7 @@ export function Compare({ money }: { money: Money }) {
             </tr>
           </thead>
           <tbody>
-            {c.rows.map((row) => (
+            {rows.map((row) => (
               <tr key={row.label} className="border-b border-line last:border-0">
                 <th scope="row" className="px-5 py-3.5 text-sm font-medium text-ink">
                   {row.label}
@@ -350,8 +383,7 @@ export function Compare({ money }: { money: Money }) {
             ))}
           </tbody>
         </table>
-      </Reveal>
-    </Section>
+    </div>
   );
 }
 
