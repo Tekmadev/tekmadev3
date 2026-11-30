@@ -8,6 +8,8 @@ export const homeType = {
   h2: "font-display text-[clamp(34px,4.2vw,52px)] font-extrabold leading-[0.98] tracking-[-0.035em] text-balance",
   /** Booking band h2 only: 40 to 72px. */
   bandH2: "font-display text-[clamp(40px,5.2vw,72px)] font-extrabold leading-[0.94] tracking-[-0.04em] text-balance",
+  /** The h1 of every page but the homepage (Phase 4): 40 to 72px. */
+  pageH1: "font-display text-[clamp(40px,5.6vw,72px)] font-extrabold leading-[0.95] tracking-[-0.04em] text-balance",
   /** h3 on offer cards and loop steps: 26 / 30px. */
   h3: "text-[26px] font-bold leading-[1.05] tracking-[-0.03em] text-balance lg:text-[30px]",
   /** h3 on the smaller result cards: 24 / 26px. */

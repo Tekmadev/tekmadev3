@@ -2,7 +2,7 @@ import { cn } from "@/lib/cn";
 import { Container } from "@/components/home/ui/Container";
 
 export type SectionTone = "bone" | "paper" | "band";
-export type SectionSize = "L" | "M" | "ledger";
+export type SectionSize = "L" | "M" | "ledger" | "top";
 
 const TONE: Record<SectionTone, string> = {
   bone: "bg-bg text-ink",
@@ -16,13 +16,18 @@ const SIZE: Record<SectionSize, string> = {
   L: "py-20 md:py-[104px] lg:py-[136px]",
   M: "py-16 md:py-[88px] lg:py-[104px]",
   ledger: "py-8 md:py-10",
+  // The first section of every page but the homepage (Phase 4): the top padding
+  // clears the fixed 64px (72px from 1024) site header.
+  top: "pt-[104px] pb-12 md:pt-[120px] md:pb-14 lg:pt-[136px] lg:pb-[72px]",
 };
 
 /**
- * One homepage section: background, band rules and the padding scale. Each
- * section is a <section id aria-labelledby> with its own h2 (the ledger's is
- * visually hidden). `aliasIds` keeps old links landing here: a zero-height
- * element with each old id sits at the top of the section (legacyAnchors).
+ * One section of the homepage or, since Phase 4, of any page: background, band
+ * rules and the padding scale. Each section is a <section id aria-labelledby>
+ * with its own h2 (the ledger's is visually hidden); a page's first section
+ * uses size "top" (PageHeader does). `aliasIds` keeps old links landing here:
+ * a zero-height element with each old id sits at the top of the section
+ * (legacyAnchors).
  */
 export function HomeSection({
   id,

@@ -9,6 +9,7 @@ import { business, menuMoreLinks, navCopy, navLinks, portalNav, type NavLink } f
 import { liveTools } from "@/config/tools";
 import { portalOrigin } from "@/lib/portal-host";
 import { ThemeToggle } from "@/components/ThemeToggle";
+import { SkipLink } from "@/components/SkipLink";
 import { Container } from "@/components/home/ui/Container";
 import { buttonClass, buttonLabelClass } from "@/components/home/ui/button-styles";
 import { homeTrack } from "@/components/home/ui/track";
@@ -22,20 +23,6 @@ const portalHref = portalOrigin();
 function visibleLinks(): NavLink[] {
   const anyLive = liveTools().length > 0;
   return navLinks.filter((l) => !l.needsLiveTool || anyLive);
-}
-
-/**
- * The skip link's jump: <main> is not focusable on its own (a click on plain
- * text must never reset the Tab start point to the top of the page), so it
- * takes focus for this one jump and gives the attribute back when focus moves
- * on. The link's own #main navigation still scrolls and updates the address.
- */
-function focusMain() {
-  const main = document.getElementById("main");
-  if (!main) return;
-  main.setAttribute("tabindex", "-1");
-  main.focus({ preventScroll: true });
-  main.addEventListener("blur", () => main.removeAttribute("tabindex"), { once: true });
 }
 
 /**
@@ -103,15 +90,8 @@ export function Nav() {
 
   return (
     <>
-      {home ? (
-        <a
-          href="#main"
-          onClick={focusMain}
-          className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-3 focus:z-[70] focus:inline-flex focus:h-11 focus:items-center focus:rounded-full focus:bg-ink focus:px-5 focus:text-[15px] focus:font-medium focus:text-bg"
-        >
-          {navCopy.skip}
-        </a>
-      ) : null}
+      {/* First in the tab order on every page with the site header (components/SkipLink.tsx). */}
+      <SkipLink />
       <div ref={sentinelRef} aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-px" />
 
       <header data-site-nav className={cn("inset-x-0 top-0 z-50", home ? "absolute lg:fixed" : "fixed")}>
@@ -320,12 +300,11 @@ function MobileMenu({
             onClick={follow}
             className="flex items-center gap-4 rounded-3xl border border-line-strong bg-surface px-5 py-4 transition-colors duration-150 hover:border-ink/30"
           >
-            <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-gold-tint text-gold-deep dark:text-gold">
-              <UserRound aria-hidden strokeWidth={2} className="h-5 w-5" />
-            </span>
+            {/* The icon in ink, as on the desktop Client login pill: gold never decorates an icon (PHASE3_DESIGN 1.3). */}
+            <UserRound aria-hidden strokeWidth={2} className="h-5 w-5 shrink-0 text-ink-2" />
             <span className="min-w-0">
               <span className="block text-[16px] font-semibold text-ink">{portalNav.label}</span>
-              <span className="block text-[14px] leading-snug text-ink-3">{portalNav.hint}</span>
+              <span className="block text-[14px] leading-snug text-ink-3 text-pretty">{portalNav.hint}</span>
             </span>
           </a>
           <a

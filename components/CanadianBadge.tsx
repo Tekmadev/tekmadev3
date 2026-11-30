@@ -64,7 +64,8 @@ export function CanadianBadge({
         <MapleLeaf className="h-6 w-6 shrink-0 text-canada" />
         <div>
           <p className="text-sm font-semibold text-ink">{canadian.label}</p>
-          <p className="mt-0.5 text-xs text-ink-3">{canadian.tagline}</p>
+          {/* 14px: nothing smaller carries text (PHASE4_PLAN A2). */}
+          <p className="mt-0.5 text-[14px] leading-[1.35] text-ink-3">{canadian.tagline}</p>
         </div>
       </div>
     );
@@ -74,7 +75,7 @@ export function CanadianBadge({
     <span
       title={canadian.label}
       className={cn(
-        "inline-flex items-center gap-2 rounded-full border border-line-strong bg-surface/70 px-3 py-1.5 text-xs font-medium text-ink-2",
+        "inline-flex items-center gap-2 rounded-full border border-line-strong bg-surface/70 px-3 py-1.5 text-[14px] font-medium text-ink-2",
         className,
       )}
     >

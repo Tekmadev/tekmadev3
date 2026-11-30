@@ -1,6 +1,6 @@
-# Tekmadev 3.5: legal changes (Phase 1)
+# Tekmadev 3.5: legal changes (Phases 1 and 4)
 
-Written 2026-11-27 on branch `release/3.5`. This file lists every change Phase 1 made to the Terms of Service, the client agreement summaries and the portal Agreements page, with the old text, the new text and the reason. It is for the owner and for counsel.
+Written 2026-11-27 on branch `release/3.5`. This file lists every change Phase 1 made to the Terms of Service, the client agreement summaries and the portal Agreements page, with the old text, the new text and the reason; section 8 adds the one change Phase 4 made (2026-11-29). It is for the owner and for counsel.
 
 **Counsel review is still open.** The Terms were a professional starting draft before this release (`config/legal.ts`, header comment) and they still are. Nothing in this release replaces a review by an Ontario and Quebec lawyer. Put the Section 4 grandfather clause in front of counsel first.
 
@@ -319,3 +319,31 @@ The comment above `termsLastUpdated` in `config/site.ts` was already rewritten i
 5. Summary and Terms mismatches, all client-favourable in the summary: "Cancel any month" against 30 days' written notice; "the moment it is live" against "on payment in full"; "when you ask" against a request within 30 days after the final period.
 6. Late-payment interest (D5): keep, or replace with a flat late fee.
 7. Older Terms versions (before 2026-10-06) with "Qualified Booked Call" and, for a few months in mid 2026, a refund remedy in Section 5: Section 4 now carries over every term, condition, remedy and exclusion of the accepted version wherever it appears (including its Fees section), and names both defined terms. Confirm that covers them, and that naming the 2026-10-06 version by its label, not a publication date, is right given that it went live on 2026-10-07 or later.
+
+## 8. Phase 4: the included Review Magnet in Section 5A
+
+Written 2026-11-29 on branch `release/3.5` (Phase 4, `docs/3.5/PHASE4_PLAN.md` 4.8). One change to the Terms of Service, for counsel to review with the rest of this file.
+
+### 8.1 Section 5A, the Webline package: one Review Magnet added
+
+`config/legal.ts`, Section 5A, the first Webline paragraph, end of the "the package includes" list.
+
+Old:
+
+> ...launch on the Client's domain with SSL; a walkthrough video; and 30 days of post-launch fixes limited to defects and minor content edits.
+
+New:
+
+> ...launch on the Client's domain with SSL; a walkthrough video; one Review Magnet, a custom-branded review stand with a tap chip and a QR code that opens the Client's Google review page, made with the Client's business name and shipped to one address in Canada or the United States; and 30 days of post-launch fixes limited to defects and minor content edits.
+
+Reason: spec 3.5 section 5 includes one Review Magnet with every Webline purchase. From Phase 4 the site says so on `/webline` (the buy card, "What you get" and the FAQ), on the homepage Webline card, in `llms.txt` and in the Webline Stripe product description (`config/products.ts`). The Terms define what the package includes, so they now list it too, in the same words the product page uses.
+
+What did not change:
+
+- Nothing else in the legal text. `termsLastUpdated` in `config/site.ts` does not move for this: the whole 3.5 Terms version is dated by owner decision D7 (section 6 above), and the release guard in `config/legal.ts` stays.
+- The Webline Agreement summary in `config/agreements.ts` (the portal's acceptance screen) does not list the magnet today. Left as it is, for counsel (question 2 below).
+
+### 8.2 Questions for counsel (Phase 4)
+
+1. The design-approval refund (Section 5A): if a buyer takes the full refund before approving the concept, what happens to a Review Magnet that is already made or shipped? Options: make it only after the concept is approved (the owner's decision, see the owner checklist), or let the buyer keep it. The Terms should say which.
+2. Should the Webline Agreement summary in `config/agreements.ts` list the included Review Magnet as well? Changing it changes the text a Webline buyer accepts in the portal.

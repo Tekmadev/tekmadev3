@@ -235,6 +235,19 @@ export const demo: {
   sr: { business: "Your business", customer: "Customer", missedCall: "Missed call, 2:14 PM" },
 };
 
+/** The missed-call demo as a section of its own on /tools (Phase 4). Also llms.txt. */
+export const toolsDemo = {
+  id: "missed-call-demo",
+  /** Its name in lists (the /tools ItemList JSON-LD, llms.txt). */
+  name: "Missed-call demo",
+  heading: "Watch a missed call turn into a booking.",
+  body: "Pick your kind of business and press play. When you miss a call, the system texts the caller back, answers the question, offers two times and books the one they pick. Every call, form and message gets a reply in under a minute, day or night.",
+  book: "Book a call",
+  /** One sentence for llms.txt. */
+  summary:
+    "A sample conversation on the free tools page: pick a kind of business and watch a missed call get a text back, two times offered and a booking made. A client's own conversation is written around their services, prices and hours.",
+} as const;
+
 /* ---------- prices (filled on the server, components/home/ui/prices.ts) ---------- */
 
 export type HomePrices = {
@@ -273,42 +286,63 @@ export const NO_PRICES: HomePrices = {
 
 /* ---------- proof ledger ---------- */
 
-export type LedgerItem = { figure: string; label: string; note: string };
+/** Stable ids, so other pages pick ledger items by id (ledgerItems()), never by position or label. */
+export type LedgerId = "keyfoby-leads" | "keyfoby-reviews" | "fixible" | "built";
+
+export type LedgerItem = { id: LedgerId; figure: string; label: string; note: string };
 
 /**
  * Four numbers, each with its source line. Every one is a spec section 6
- * claim with the words that must appear with it ("Family business", "about
- * 18 months", "our own repair shop"). "Family business" is KeyFoby's
- * relationship to us, so it is labelled as one, the same way the result cards
- * label it. The two review numbers need the owner's dated screenshot (owner
- * checklist, go-live blockers).
+ * claim with the words that must appear with it ("about 18 months", "our own
+ * repair shop", and KeyFoby's two halves: what we built, including help
+ * building his ads, and that he ran the ads himself). The relationship is
+ * labelled the same way the result cards label it. Owner decisions of
+ * 2026-11-29 override spec section 6 for KeyFoby (docs/3.5/PLAN.md section
+ * 4): he is a client, shown as one wherever a relationship is shown, and his
+ * line is "We built the website and its search rankings, and helped build his
+ * ads. He ran the ads himself." A short form keeps both halves and never says
+ * or implies that we ran his ads. The two review numbers need the owner's
+ * dated screenshot (owner checklist, go-live blockers).
  */
 export const proof: { srHeading: string; items: readonly LedgerItem[] } = {
   srHeading: "Proof",
   items: [
     {
+      id: "keyfoby-leads",
       figure: "50+",
       label: "leads a week, up from 2 or 3",
-      note: "KeyFoby, mobile locksmith. Our website and rankings, his own ads. Relationship: family business.",
+      note: "KeyFoby, mobile locksmith. Our website and rankings, and help building his ads. He ran them. Relationship: client.",
     },
     {
+      id: "keyfoby-reviews",
       figure: "50",
       label: "Google reviews in 2 weeks",
-      note: "KeyFoby again, after one Review Magnet. His first 200 took about 18 months. Relationship: family business.",
+      note: "KeyFoby again, after one Review Magnet. His first 200 took about 18 months. Relationship: client.",
     },
     {
+      id: "fixible",
       figure: "$0",
       label: "in ads, with calls every day",
       // "Our own repair shop" holds whichever way owner decision D6 (company or founder) goes.
       note: "Fixible, our own repair shop. Google and AI search only.",
     },
     {
+      id: "built",
       figure: "20+",
       label: "websites and systems built",
       note: `Shipped by our own developers since ${business.foundingYear}, from ${canadian.teamPlaces}.`,
     },
   ],
 };
+
+/** Ledger items by id, in the order asked. Throws on an unknown id, so a renamed item fails the build. */
+export function ledgerItems(ids: readonly LedgerId[]): LedgerItem[] {
+  return ids.map((id) => {
+    const item = proof.items.find((x) => x.id === id);
+    if (!item) throw new Error(`config/home: no proof item with id "${id}"`);
+    return item;
+  });
+}
 
 /* ---------- the loop ---------- */
 
@@ -400,8 +434,10 @@ export const results: {
   keyfoby: {
     id: "keyfoby",
     title: "KeyFoby went from 2 or 3 leads a week to more than 50.",
-    body: "A mobile car locksmith in Hamilton who was getting by on Facebook Marketplace. We built the website and its search rankings. He ran his own ads to it.",
-    facts: { built: "Website and search rankings", ownerDid: "His own ads", relationship: "Family business" },
+    // Owner decisions 2026-11-29: a client, and we helped build his ads while he ran them himself.
+    body: "A mobile car locksmith in Hamilton who was getting by on Facebook Marketplace. We built the website and its search rankings, and helped build his ads. He ran the ads himself.",
+    facts: { built: "Website, search rankings and help building his ads", ownerDid: "The ads himself", relationship: "Client" },
+    caseStudySlug: "keyfoby",
     video: null,
   },
   fixible: {
@@ -417,6 +453,7 @@ export const results: {
     title: "Stoneworks Interlock grew revenue from $8K to $31K a month in 5 months.",
     body: "We built the site. The owner ran his own ads to it.",
     facts: { built: "Website", ownerDid: "His own ads", relationship: "Client" },
+    caseStudySlug: "stoneworks",
     quotePlaceholder: "[OWNER QUOTE, in his words]",
   },
   moreBuilds: { label: "More builds", placeholders: ["[BEST BUILD 3]", "[BEST BUILD 4]", "[BEST BUILD 5]"] },
@@ -560,8 +597,9 @@ export const reviewMagnet: {
   label: "The Review Magnet",
   heading: "200 reviews took about 18 months. The next 50 took 2 weeks.",
   body: "A custom-branded stand we print for your counter or van, with a tap chip and a QR code inside. The customer taps their phone and lands on your Google review page.",
-  // Spec section 6: "Family business." must appear with these numbers. It is the relationship, so it is labelled as one.
-  source: "Those numbers are KeyFoby's. Relationship: family business.",
+  // Whose numbers these are, and the relationship, labelled as one. KeyFoby is a client (owner
+  // decision of 2026-11-29, docs/3.5/PLAN.md section 4).
+  source: "Those numbers are KeyFoby's. Relationship: client.",
   image: {
     src: "/images/review-magnet/review-magnet.jpg",
     width: 1440,
@@ -631,7 +669,13 @@ export type Founder = {
  * next/image, never the original). A photo on people[1] later shows two
  * captioned portraits side by side, with no other change.
  */
-export const founders: { people: readonly Founder[]; statement: string } = {
+export const founders: {
+  people: readonly Founder[];
+  statement: string;
+  /** Accessible name of a profile link beside the portrait (FoundersCard `profiles`); homeA11y.externalSuffix follows it. */
+  profileLabel: string;
+} = {
+  profileLabel: "{name} on {network}",
   people: [
     {
       // The founder's public name is "Shajeed I." (owner rule, 2026-09-20).

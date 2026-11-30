@@ -241,6 +241,16 @@ export const brand = {
 };
 
 /**
+ * The root share card (app/opengraph-image.tsx, also the Twitter card and the
+ * share image of every page that uses socialMeta()). Its headline is
+ * `brand.slogan`, set on three lines there.
+ */
+export const shareCard = {
+  label: "Built by developers",
+  footer: "We build websites that get found, and the system that books every lead.",
+};
+
+/**
  * Mirror of the @theme block in app/globals.css (light) and the `html.dark`
  * block (dark). Tailwind utilities still read the CSS vars; these objects are
  * only for places that cannot read CSS vars: Cal embed cssVarsPerTheme, OG
@@ -300,7 +310,7 @@ export const themeDark: typeof theme = {
 };
 
 /**
- * Company facts shown as stats (hero, client rail, /grow). Only facts from
+ * Company facts shown as stats (/grow, /about, llms.txt). Only facts from
  * spec section 6 belong here, and each must be one the owner can defend with a
  * document or a named person.
  *
@@ -352,7 +362,7 @@ export type ProofBasis = {
  * never animated or derived. No field carries a delivery time or a day count.
  */
 export type ProofWin = {
-  /** Stable id for lookups (config/clients.ts, case studies). Never a label. */
+  /** Stable id for lookups (case studies, the /grow welcome page). Never a label. */
   id: string;
   /** Plain words, the way a customer would say it. */
   industry: string;
@@ -388,14 +398,19 @@ export const proofWins: ProofWin[] = [
     location: "Hamilton, Ontario",
     company: "KeyFoby",
     url: "https://keyfoby.com",
+    // Literal on purpose, as Fixible's below. llms.txt prints it only while the study is published.
+    caseStudy: "/case-studies/keyfoby",
     headline: "50+ a week",
     framing: "Leads a week, up from 2 or 3",
     before: "2 or 3 leads a week, from Facebook Marketplace",
     after: "More than 50 leads a week",
+    // Owner decisions of 2026-11-29 (they override spec section 6; docs/3.5/PLAN.md section 4):
+    // KeyFoby is a client, and we helped build his ads while he ran them himself. The grep gate
+    // (docs/3.5/grep-gate.mjs) fails if the old relationship or ads wording comes back.
     basis: {
-      built: "The website and its search rankings",
-      ownerDid: "Ran his own ads",
-      relationship: "Family business",
+      built: "The website, its search rankings and help building his ads",
+      ownerDid: "Ran the ads himself",
+      relationship: "Client",
     },
   },
   {
@@ -421,6 +436,7 @@ export const proofWins: ProofWin[] = [
     industry: "Interlock and hardscaping",
     company: "Stoneworks Interlock",
     url: "https://stoneworksinterlock.com",
+    caseStudy: "/case-studies/stoneworks",
     headline: "$31K a month",
     framing: "Revenue, up from $8K in 5 months",
     before: "$8K a month",
@@ -432,23 +448,6 @@ export const proofWins: ProofWin[] = [
     },
   },
 ];
-
-/**
- * A result as one sentence, from its words: "From {before} to {after}." when
- * there is a starting point, otherwise the `after` phrase alone. A comma goes
- * before "to" when `before` already has one, so the sentence still reads
- * ("From 2 or 3 leads a week, from Facebook Marketplace, to more than 50 leads
- * a week."). The first letter of `after` is lowered to sit mid-sentence, so
- * keep `after` from starting with a proper noun when it has a `before`. Every
- * page that prints a result as a sentence uses this, so one result is never
- * worded two ways.
- */
-export function proofResultSentence(w: ProofWin): string {
-  const after = w.after.replace(/\.$/, "");
-  if (!w.before) return `${after}.`;
-  const joiner = w.before.includes(",") ? ", to " : " to ";
-  return `From ${w.before}${joiner}${after.charAt(0).toLowerCase()}${after.slice(1)}.`;
-}
 
 /** A website we built, named with no result attached. */
 export type PortfolioBuild = {
@@ -470,92 +469,6 @@ export const portfolioBuilds: PortfolioBuild[] = [
   { id: "dessertshot", name: "Dessert Shot", industry: "Food business" },
 ];
 
-export type SystemStep = {
-  n: string;
-  label: string;
-  title: string;
-  body: string;
-  spec: string;
-};
-
-/**
- * The loop: Found, Answered, Booked, Reviewed. More reviews lift the ranking,
- * which feeds step one. Read by llms.txt only since the 3.5 homepage rebuild:
- * the homepage loop and its HowTo JSON-LD come from config/home.ts (`loop`).
- * Phase 4 moves llms.txt there too. "Under a minute" and "day or night" are
- * capabilities, never written as a measured average.
- */
-export const systemSteps: SystemStep[] = [
-  {
-    n: "01",
-    label: "Found",
-    title: "Customers find you on Google and in AI search.",
-    body: "We build your website and keep it ranking on Google and in AI search like ChatGPT and Gemini, so people who need you find you first.",
-    spec: "Website and search",
-  },
-  {
-    n: "02",
-    label: "Answered",
-    title: "Every call and message gets a reply.",
-    body: "New leads get a reply in under a minute, day or night. An AI receptionist answers when you can't, and a missed call gets a text back.",
-    spec: "Under a minute",
-  },
-  {
-    n: "03",
-    label: "Booked",
-    title: "The job lands on your calendar.",
-    body: "The customer picks a time that works. Follow-up keeps going until they book or say no, so nobody falls through.",
-    spec: "Calendar and follow-up",
-  },
-  {
-    n: "04",
-    label: "Reviewed",
-    title: "Every customer is asked for a review.",
-    body: "After the job, every customer gets a review request. More reviews lift your ranking, which brings in the next customer.",
-    spec: "Review requests",
-  },
-];
-
-export type FAQ = { q: string; a: string };
-
-/**
- * The FAQ in llms.txt. Since the 3.5 homepage rebuild the homepage FAQ and its
- * FAQPage JSON-LD come from config/home.ts (faqItems()); Phase 4 moves
- * llms.txt there too. The ownership answer must match the Terms: the client
- * owns the domain, website content, ad accounts and customer data; the
- * automation and AI setup is ours.
- */
-export const faqs: FAQ[] = [
-  {
-    q: "What does Tekmadev do?",
-    a: "We bring you customers who are ready to book. We build your website so it gets found on Google and in AI search, answer every call and message in under a minute, put the job on your calendar, and ask every customer for a review after the job. Developers build it, run it and answer for the result.",
-  },
-  {
-    q: "Who is it for?",
-    a: "Any business where a customer books a job, a visit or a consultation: home services, auto services, clinics, professional offices and others. If your customers book time with you, the system fits.",
-  },
-  {
-    q: "Do you guarantee results?",
-    a: "We do not promise a number of customers, because your market, your offer and your prices decide that as much as we do. What we put in writing: Webline comes with a design approval or a full refund, every plan is month to month, and you keep your domain, your website content, your ad accounts and your customer data.",
-  },
-  {
-    q: "How long until it is live?",
-    a: "Live as soon as your onboarding is finished. How long onboarding takes depends on your business and the tools you already use, and you can follow every step in your client portal.",
-  },
-  {
-    q: "Who runs the system after it is built?",
-    a: "We do. The same developers who build it keep it running, tune it and answer for the result. You see every lead and every booking in your portal.",
-  },
-  {
-    q: "Do I own what you build?",
-    a: "You own your domain, your website content, your ad accounts and all of your customer data. The automation and AI setup is ours, and it runs for as long as you are a client. If you leave, we export your data to you on request.",
-  },
-  {
-    q: "What if I don’t get enough leads yet?",
-    a: "Then we start with getting found: a website that ranks on Google and shows up in AI search. Our Grow plan adds Google and Meta ads, built and run by us, with the ad spend paid by you directly to Google and Meta.",
-  },
-];
-
 export type NavLink = {
   href: string;
   label: string;
@@ -567,8 +480,8 @@ export type NavLink = {
  * The four section links in the header (Tekmadev 3.5, Phase 3). On the
  * homepage family (`/`, `/for/*`) every `/#x` renders as `#x`, so a click never
  * drops the visitor's industry; elsewhere they lead back to the homepage.
- * Guides and Blog moved to the menu and the footer, where they stay live for
- * search.
+ * Guides and Blog are in the footer only (Phase 4), where they stay live for
+ * search; the newsletter too.
  */
 export const navLinks: NavLink[] = [
   { href: "/#loop", label: "How it works" },
@@ -577,12 +490,15 @@ export const navLinks: NavLink[] = [
   { href: "/#tools", label: "Free tools", needsLiveTool: true },
 ];
 
-/** The phone menu lists these under the four section links. */
+/**
+ * The phone menu lists these under the four section links. Guides and Blog
+ * left the menu in Phase 4: they live in the footer's Tekmadev column only,
+ * which every page with the site footer shows.
+ */
 export const menuMoreLinks: NavLink[] = [
   { href: "/webline", label: "Webline" },
   { href: "/case-studies", label: "Case studies" },
-  { href: "/guides", label: "Guides" },
-  { href: "/blog", label: "Blog" },
+  { href: "/about", label: "About" },
   { href: "/#faq", label: "FAQ" },
 ];
 
@@ -603,6 +519,22 @@ export const navCopy = {
   menuLabel: "Menu",
   /** aria-label of the footer link groups. */
   footerNavLabel: "Footer",
+};
+
+/**
+ * The 404 page (app/not-found.tsx). The phone number after `phoneLead` always
+ * comes from `business.phone`, as a tel: link. `metaTitle` is the browser tab
+ * title, run through the root template ("Page not found · Tekmadev"), so a tab
+ * or a shared broken link never carries the homepage's title. Next marks the
+ * page noindex itself.
+ */
+export const notFoundCopy = {
+  metaTitle: "Page not found",
+  title: "We could not find that page.",
+  body: "The link may be broken, or the page may have moved. Everything else on the site still works.",
+  home: "Back to the homepage",
+  book: "Book a call",
+  phoneLead: "Or call",
 };
 
 /**
@@ -696,7 +628,7 @@ export const footerCopy = {
 export const newsletterCopy = {
   title: "The plays that fill calendars, in your inbox.",
   blurb:
-    "One or two emails a month on getting found, replying fast and booking more of the customers you already get. No fluff. Unsubscribe anytime.",
+    "One or two emails a month on getting found, replying fast and booking more of the customers you already get. Unsubscribe anytime.",
   cta: "Subscribe",
   placeholder: "you@company.com",
   disclaimer:

@@ -1,72 +1,131 @@
 import { brand, business, canadian, heroStat } from "@/config/site";
+import { goLive, writingItems, type LedgerId } from "@/config/home";
+import { REVENUE_LEAK_SLUG, TOOLS_PATH } from "@/config/lead-magnets";
 
 /**
- * The About page. Two readers at once: a business owner deciding whether to
- * trust us, and a search or AI engine working out what Tekmadev is.
+ * The About page (Tekmadev 3.5, Phase 4: the /about page in
+ * docs/3.5/PHASE4_PLAN.md). Two readers at once: a business owner checking
+ * who is behind the offer, and a search or AI engine working out what
+ * Tekmadev is.
  *
  * So it is written answer-first under question-shaped headings (the form AI
  * engines quote), it states the entity facts plainly and identically to the
- * rest of the site, and it makes the case plainly: name the real problem, say
- * who answers for the result, and show only proof we can document.
+ * rest of the site, and it shows only proof we can document.
  *
- * One hard rule: nothing here that we cannot stand behind. Only the claims in
- * section 6 of the 3.5 spec appear as facts. No review ratings: an invented
- * 4.9 star rating was removed from the site on 2026-09-19 and nothing like it
- * comes back.
- *
- * Tekmadev 3.5 (2026-11-27) reverses two earlier notes that lived here:
- * - The aggregate stats this file once printed were never confirmed with a
- *   document, so the note that recorded them as confirmed (2026-09-20) was
- *   wrong. They are removed. The only company numbers are the founding year
- *   2019 and "20+ websites and systems built since 2019", read from
- *   config/site.ts by key.
- * - The owner rule of 2026-09-29 that the site never says Fixible is ours is
- *   reversed. Fixible is named plainly as our own repair shop.
- * The bookings guarantee is retired, so nothing here promises a number.
- * Phase 4 rewrites this page in full; Phase 1 only removed what was false.
+ * Rules that hold here:
+ * - Developers first. This is the only page that may say "marketing
+ *   technology" (spec section 3, Voice). Not in the meta title or description
+ *   either: those travel to share cards and search results.
+ * - Only the claims in spec section 6 appear as facts, each with the words that
+ *   must go with it. The company numbers are the founding year and "20+
+ *   websites and systems built since 2019", read from config/site.ts by key.
+ *   The aggregate stats this file once printed were never documented and are
+ *   gone for good. No ratings and no review markup: an invented 4.9 rating was
+ *   removed on 2026-09-19 and nothing like it comes back.
+ * - Fixible is our own repair shop (3.5 reverses the 2026-09-29 rule that
+ *   hid it). The results rows read their titles, bodies and facts from
+ *   config/home.ts `results`, so they never drift from the homepage.
+ * - No results guarantee in any wording. "What we put in writing" is
+ *   brand.promises plus the go-live line from writingItems(goLive), so it
+ *   follows the owner's D1 and D2 switches with the homepage.
+ * - The founder's public name is "Shajeed I."; the co-founder is "Rafi". The
+ *   founders card and its captions come from config/home.ts `founders`.
  */
 
 export const ABOUT_PATH = "/about";
 
 const built = heroStat("built");
+const office = business.registeredOffice;
 
-export const about = {
-  metaTitle: "About Tekmadev: developers who answer for the result",
-  metaDescription: brand.subhead,
+type ResultKey = "keyfoby" | "fixible" | "stoneworks";
 
-  eyebrow: "About Tekmadev",
-  h1: "We build the system that brings you clients. Then we run it.",
+export const about: {
+  metaTitle: string;
+  metaDescription: string;
+  h1: string;
+  actions: { book: string; cases: string };
+  /** The ledger band under the header: the founding year, then two homepage proof items by id. */
+  ledger: { srHeading: string; founded: { figure: string; label: string; note: string }; fromHome: readonly LedgerId[] };
+  who: { heading: string; answer: string };
+  why: { heading: string; answer: string; body: readonly string[] };
+  what: { heading: string; answer: string; groups: readonly { title: string; text: string }[] };
+  different: {
+    heading: string;
+    answer: string;
+    points: readonly { title: string; text: string; link?: { href: string; label: string } }[];
+  };
+  results: {
+    heading: string;
+    answer: string;
+    readLink: string;
+    /** Screen readers only, after readLink, so a list of links still says which study each one opens. */
+    readLinkContext: string;
+    note: string;
+    order: readonly ResultKey[];
+  };
+  factsHeading: string;
+  /** Entity facts, stated once and identically to the footer and the schema. `track: "phone"` reports phone_click. */
+  facts: readonly { label: string; value: string; href?: string; track?: "phone" }[];
+  faq: { heading: string; items: readonly { q: string; a: string }[] };
+  cta: {
+    heading: string;
+    body: string;
+    /** The body while the calculator is not live, so the band never points at a tool that is not there. */
+    bodyNoTool: string;
+    /** Shown only while the calculator is live (config/tools.ts `toolById("revenue-leak")?.live`). */
+    secondary: { label: string; href: string };
+  };
+} = {
+  metaTitle: "About Tekmadev: the developers who build it and run it",
+  metaDescription:
+    "A team of developers in Hamilton and Ottawa, Ontario. Since 2019 we have built and run websites that get found and the systems that answer and book every lead.",
 
-  // The quotable definition. It is business.description itself, so it stays
-  // identical to llms.txt and the schema.
-  definition: business.description,
+  h1: "We are developers who build marketing technology, and we run what we build.",
+
+  actions: { book: "Book a call", cases: "See the case studies" },
+
+  ledger: {
+    srHeading: "Company facts",
+    founded: {
+      figure: String(business.foundingYear),
+      label: "Founded",
+      note: `${business.legalName}, an ${office.province} company.`,
+    },
+    fromHome: ["built", "fixible"],
+  },
+
+  who: {
+    heading: "Who runs Tekmadev?",
+    answer: `Tekmadev was founded in ${business.foundingYear} by ${business.privacyOfficer.name}, and is run today by its two co-founders from ${canadian.teamPlaces}.`,
+  },
 
   why: {
     heading: "Why does Tekmadev exist?",
+    // No unsourced "most businesses" claim (spec section 3): the answer states the mechanism, not a measured rate.
     answer:
-      "Because most service businesses lose leads they already have. The follow-up is split across five vendors, and each one owns a single piece of it.",
+      "Because a lead is easy to lose when the follow-up is split across five vendors and each one owns a single piece of it.",
     body: [
       "The web designer blames the ads. The ads person blames the phones. The phones go to voicemail at 6 pm, and the lead books with whoever answered first. Everyone did their job, and nobody owned the result.",
-      "We built Tekmadev to own it. One team, one system, and one number that matters: bookings on your calendar.",
+      "We built Tekmadev to own it: one team runs one system, and the number that matters is bookings on your calendar.",
     ],
   },
 
   what: {
-    heading: "What does Tekmadev actually do?",
+    heading: "What does Tekmadev build?",
     answer:
-      "Everything between a stranger searching for what you sell and that person sitting on your calendar. We build it, connect it, and keep it running.",
+      "We are an engineering team, and what we build is marketing technology: the website, the search work, the ads, and the system that answers, books and follows up with every lead. We build it, connect it and keep it running.",
     groups: [
       {
         title: "Get found",
-        text: "Websites built to rank on Google and to be recommended by AI search like ChatGPT and Gemini (SEO, AEO and GEO), with online booking and a blog that answers what your buyers ask.",
+        text: "Websites built to rank on Google and to be recommended by AI search such as ChatGPT and Gemini (SEO, AEO and GEO), with online booking and a blog that answers what your buyers ask.",
       },
       {
         title: "Get leads",
-        text: "Google and Meta ads, and the landing pages and funnels that turn a click into an inquiry. You pay the ad spend directly to Google and Meta.",
+        text: "Google and Meta ads, and the landing pages that turn a click into an inquiry. You pay the ad spend directly to Google and Meta.",
       },
       {
         title: "Never miss one",
-        text: "An AI receptionist that answers every call around the clock, an instant text back on missed calls, and email and SMS follow-up that keeps going until they book.",
+        text: "An AI receptionist that answers every call around the clock, a text back on missed calls, and email and SMS follow-up that keeps going until they book or say no.",
       },
       {
         title: "Close and keep them",
@@ -74,7 +133,7 @@ export const about = {
       },
       {
         title: "Build what is missing",
-        text: "Web apps, mobile apps, e-commerce, custom AI integrations and design, for when the growth plan needs something that does not exist yet.",
+        text: "Web apps, mobile apps, e-commerce, custom AI integrations and design, for when the business needs something that does not exist yet.",
       },
     ],
   },
@@ -90,7 +149,8 @@ export const about = {
       },
       {
         title: "We put in writing only what we control",
-        text: brand.promises.join(" "),
+        // The first two promises, then the go-live line from the homepage switch (D1, D2).
+        text: [brand.promises[0], brand.promises[1], writingItems(goLive)[1].title].join(" "),
         link: { href: "/terms", label: "Read our Terms" },
       },
       {
@@ -102,32 +162,30 @@ export const about = {
 
   results: {
     heading: "What results has Tekmadev produced?",
-    answer: `Since ${business.foundingYear}, Tekmadev has built ${built.value} websites and systems. KeyFoby, a mobile car locksmith in Hamilton, went from 2 or 3 leads a week, from Facebook Marketplace, to more than 50 a week. We built the website and its search rankings. He ran his own ads. Family business.`,
-    // Company facts only, looked up by key. No averages, no lift, no response time.
-    stats: [heroStat("built"), heroStat("founded")].map(({ value, label }) => ({ value, label })),
-    body: "Every result we print names what we built, what the owner did himself, and our relationship to the business. Your numbers depend on your market, your offer and your close rate.",
-    link: { href: "/case-studies", label: "See the case studies" },
-  },
-
-  proof: {
-    heading: "Can you show it working for a local business?",
-    answer:
-      "Yes. Fixible is our own repair shop in Hamilton, and it runs on the same system we sell. It gets calls every day with $0 in ads, through Google and AI search.",
-    body: "We built its website and the Google and AI search work behind it. The shop runs no ads, ever. Customers say ChatGPT and Gemini sent them.",
-    link: {
-      href: "/case-studies/fixible",
-      label: "Read the Fixible case study",
-    },
-  },
-
-  who: {
-    heading: "Who runs Tekmadev?",
-    answer: `Tekmadev was founded in ${business.foundingYear} by ${business.privacyOfficer.name}, and is run today by its two co-founders from ${canadian.teamPlaces}.`,
-    body: canadian.long,
+    // Company level on purpose: each result, with the words that must go with it, is in the rows right below
+    // (config/home.ts `results`), so the answer never repeats a row or prints a number without its line.
+    answer: `Since ${business.foundingYear}, Tekmadev has built ${built.value} websites and systems. Three of them are below, with their numbers.`,
+    readLink: "Read the case study",
+    readLinkContext: "about {name}",
+    note: "Every result we print names what we built, what the owner did himself, and our relationship to the business. Your numbers depend on your market, your offer and your close rate.",
+    order: ["keyfoby", "fixible", "stoneworks"],
   },
 
   factsHeading: "Tekmadev at a glance",
+  facts: [
+    { label: "Legal name", value: business.legalName },
+    { label: "Founder", value: business.privacyOfficer.name },
+    { label: "Founded", value: String(business.foundingYear) },
+    { label: "Head office", value: `${office.city}, ${office.province}, ${office.country}` },
+    { label: "Address", value: `${office.line1}, ${office.city}, ${office.province} ${office.postalCode}` },
+    { label: "Team", value: canadian.teamPlaces },
+    { label: "Phone", value: business.phone.display, href: `tel:${business.phone.tel}`, track: "phone" },
+    { label: "Email", value: business.email, href: `mailto:${business.email}` },
+    { label: "Ownership", value: canadian.label },
+    { label: "Serves", value: business.areasServed.map((a) => a.name).join(", ") },
+  ],
 
+  // Also the FAQPage JSON-LD, character for character: the page renders these strings as they are.
   faq: {
     heading: "Questions people ask about Tekmadev",
     items: [
@@ -137,22 +195,24 @@ export const about = {
       },
       {
         q: "Where is Tekmadev located?",
-        a: `Tekmadev Innovations Inc. has its head office at ${business.registeredOffice.line1}, ${business.registeredOffice.city}, ${business.registeredOffice.province}, Canada, and its co-founders work from ${canadian.teamPlaces}. It is 100% Canadian owned and operated, and works with clients remotely.`,
+        a: `${business.legalName} has its head office at ${office.line1}, ${office.city}, ${office.province}, ${office.country}, and its co-founders work from ${canadian.teamPlaces}. It is 100% Canadian owned and operated, and works with clients remotely.`,
       },
       {
         q: "Who owns Tekmadev?",
-        a: `Tekmadev Innovations Inc. is a privately held Canadian company. It was founded by ${business.privacyOfficer.name} and is run by its two co-founders.`,
+        a: `${business.legalName} is a privately held Canadian company. It was founded by ${business.privacyOfficer.name} and is run by its two co-founders.`,
       },
       {
         q: "When was Tekmadev founded?",
-        a: `Tekmadev was founded in ${business.foundingYear} by ${business.privacyOfficer.name}. It has built ${built.value} websites and systems since then.`,
+        // ", and" rather than a full stop: the name ends in a period ("Shajeed I."), so a stop would print two in a row.
+        a: `Tekmadev was founded in ${business.foundingYear} by ${business.privacyOfficer.name}, and it has built ${built.value} websites and systems since then.`,
       },
       {
+        // Asks the question people type and answers it. Tekmadev is never called one (PHASE4_PLAN 1.4 #13).
         q: "Is Tekmadev an agency?",
         a: "No. We are a team of developers. We build the website and the system behind it, run it, and answer for the result.",
       },
       {
-        // Same answer as the homepage FAQ ("Do you guarantee results?" in config/site.ts).
+        // The same promises as "What we put in writing" on the homepage, in one answer.
         q: "Does Tekmadev guarantee results?",
         a: "We do not promise a number of customers, because your market, your offer and your prices decide that as much as we do. What we put in writing: Webline comes with a design approval or a full refund, every plan is month to month, and you keep your domain, your website content, your ad accounts and your customer data.",
       },
@@ -160,16 +220,18 @@ export const about = {
         q: "What kinds of businesses does Tekmadev work with?",
         a: `${brand.audience}. It also builds websites on their own through its Webline product.`,
       },
+      {
+        // Spec section 6, Fixible, with "our own repair shop". It replaces the separate proof block the page used to have.
+        q: "Can you show it working for a local business?",
+        a: "Yes. Fixible is our own repair shop in Hamilton, and it runs on the same system we sell. It gets calls every day with $0 in ads, through Google and AI search, and customers say ChatGPT and Gemini sent them.",
+      },
     ],
   },
 
   cta: {
     heading: "Want to see where your leads are leaking?",
-    body: "Book a call and we will map it with you, or run the numbers yourself first. Either way you leave knowing what it is costing you.",
-    primary: { href: "/#book", label: "Book a call" },
-    secondary: {
-      href: "/tools/revenue-leak-calculator",
-      label: "Run the free Revenue Leak Calculator",
-    },
+    body: "Book a call and we will map it with you. Or run the numbers yourself first with the free calculator.",
+    bodyNoTool: "Book a call and we will map it with you.",
+    secondary: { label: "Run the Revenue Leak Calculator", href: `${TOOLS_PATH}/${REVENUE_LEAK_SLUG}` },
   },
-} as const;
+};

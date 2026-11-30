@@ -92,7 +92,7 @@ export function FeatureResultCard({
   copy: ResultCopy;
   video: ResultVideo | null;
   labels: ResultFacts;
-  /** A published case study for this result (none for KeyFoby until Phase 4 adds one). */
+  /** A published case study for this result (KeyFoby's since Phase 4). Omit it where the page has no exits, such as /grow. */
   titleHref?: string;
 }): React.JSX.Element {
   const titleId = `${copy.id}-title`;

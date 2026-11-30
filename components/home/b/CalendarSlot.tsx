@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/cn";
 import { anchors, booking } from "@/config/home";
 import { LazyBookingEmbed } from "@/components/LazyBookingEmbed";
+import type { BookingEmbedProps } from "@/components/BookingEmbed";
 import { CalendarFallback } from "@/components/home/b/CalendarFallback";
 import styles from "./calendar.module.css";
 
@@ -39,9 +40,11 @@ function CalendarSkeleton() {
           <span key={i} className="mx-auto h-2 w-6 rounded-full bg-line-strong" />
         ))}
       </div>
+      {/* Under 1024 the box can be 960px wide: square cells would push the third time slot out of
+          the 720px box, so their height stops at 68px there (from 1024 the column keeps them square). */}
       <div className="mt-4 grid grid-cols-7 gap-2">
         {Array.from({ length: 35 }, (_, i) => (
-          <span key={i} className="aspect-square rounded-lg border border-line-strong" />
+          <span key={i} className="aspect-square rounded-lg border border-line-strong max-lg:max-h-[68px]" />
         ))}
       </div>
       {/* Where the open times will list. */}
@@ -74,8 +77,21 @@ function CalendarSkeleton() {
  * (tabIndex -1), named "Booking calendar". `children` is for server-rendered
  * content that sits over the box, such as the no-JavaScript fallback; it
  * renders after the loading line, so without JavaScript it covers it.
+ *
+ * `embed` is passed to the calendar as is (the /grow welcome page's prefill
+ * and lead reference; props must be final on the first render, see
+ * BookingEmbed). `fallbackLocation` is the fallback line's tracking location.
+ * The homepage passes neither.
  */
-export function CalendarSlot({ children }: { children?: React.ReactNode }) {
+export function CalendarSlot({
+  children,
+  embed,
+  fallbackLocation,
+}: {
+  children?: React.ReactNode;
+  embed?: BookingEmbedProps;
+  fallbackLocation?: string;
+}) {
   const ref = useRef<HTMLDivElement>(null);
   const [phase, setPhase] = useState<Phase>("loading");
 
@@ -141,12 +157,12 @@ export function CalendarSlot({ children }: { children?: React.ReactNode }) {
       // not edited because other pages use it.
       className="relative rounded-2xl [&>div:first-child>div]:shadow-none"
     >
-      <LazyBookingEmbed />
+      <LazyBookingEmbed {...embed} />
       {phase === "loading" ? <CalendarSkeleton /> : null}
       {children}
       {/* Present from the start, so a screen reader announces the line when it fills. */}
       <div role="status" className={failed ? cn("absolute inset-0", styles.fallback) : "sr-only"}>
-        {failed ? <CalendarFallback /> : null}
+        {failed ? <CalendarFallback location={fallbackLocation} /> : null}
       </div>
     </div>
   );

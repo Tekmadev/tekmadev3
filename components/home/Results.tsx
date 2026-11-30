@@ -17,7 +17,7 @@ import { FeatureResultCard, ResultCard } from "@/components/home/a/ResultCards";
  * - KeyFoby's video testimonial appears only once config/home.ts
  *   results.keyfoby.video is set; until then the card is complete without it.
  * - A title links to its case study only while that study is published
- *   (Fixible today; KeyFoby and Stoneworks get theirs in Phase 4).
+ *   (all three have a study since Phase 4; config/case-studies.ts `published`).
  * - Bracket text (the Stoneworks quote, best builds 3 to 5) goes through
  *   <Placeholder>, so it shows in dev and previews and never in production.
  * - A build links out only when it has a live URL; the others are plain names,
@@ -76,8 +76,9 @@ export function Results(): React.JSX.Element {
               </li>
             ))}
           </ul>
-          {moreBuilds.placeholders.map((text) => (
-            <Placeholder key={text} text={text} />
+          {/* Keyed by position, never by the bracket text, so no copy of it can reach the page data. */}
+          {moreBuilds.placeholders.map((text, i) => (
+            <Placeholder key={`build-${i}`} text={text} />
           ))}
         </div>
       </div>

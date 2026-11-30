@@ -266,6 +266,8 @@ All five are 1280x1600. The middle dot in "Missed call · 2:14 PM" and the slots
 | item 3 | **$0** / in ads, with calls every day / Fixible, the repair shop our founder owns. Google and AI search only. |
 | item 4 | **20+** / websites and systems built / Shipped by our own developers since 2019, from Hamilton and Ottawa, Ontario. |
 
+Note, 2026-11-29: the owner decided that KeyFoby is a client and that his line is "We built the website and its search rankings, and helped build his ads. He ran the ads himself." This supersedes the "family business" and "his own ads" wording in items 1 and 2 above (and in 2.6, 2.8 and 13 below). Items 1 and 2 now read "KeyFoby, mobile locksmith. Our website and rankings, and help building his ads. He ran them. Relationship: client." and "KeyFoby again, after one Review Magnet. His first 200 took about 18 months. Relationship: client." The rows above are kept as the Phase 3 history; `docs/3.5/PLAN.md` 4.20 is the rule.
+
 ### 2.5 The loop (`loop`)
 
 | Key | Text |
@@ -297,6 +299,8 @@ All five are 1280x1600. The middle dot in "Missed call · 2:14 PM" and the slots
 | `results.moreBuilds.label` | More builds |
 | builds | Down2Detail (link to https://down2detail.ca, new tab), Dessert Shot (plain text until a URL is in `portfolioBuilds`), PLACEHOLDER "[BEST BUILD 3]", "[BEST BUILD 4]", "[BEST BUILD 5]" |
 | external link suffix (NEW UI COPY, screen readers only) | (opens in a new tab) |
+
+Note, 2026-11-29 (owner decisions, `docs/3.5/PLAN.md` 4.20): the KeyFoby body and facts above are superseded. The body now ends "We built the website and its search rankings, and helped build his ads. He ran the ads himself." and the facts are "Website, search rankings and help building his ads / The ads himself / Client".
 
 2.6.1 When `results.keyfoby.video` is set: `<video controls preload="none" playsInline poster={poster}>` with `<track kind="captions" srcLang="en" label="English" src={captions} default>`, `aria-label={title}`. No autoplay, no loop, no muted autoplay. The owner supplies `title` (for example "KeyFoby's owner on what changed"); it is never written for him.
 
@@ -338,6 +342,8 @@ No link to `/start` anywhere (it is private and noindexed). Pilot and Scale prin
 | facts | **2** / included with Convert and Grow; **1** / included with Webline; **{magnetPrice}** / each on its own (third cell only while the magnet is on sale) |
 | `reviewMagnet.freeLink` | Free: get your Google review link and QR code (to `/tools/review-link-generator`, only while that tool is live) |
 | `reviewMagnet.image.alt` | The Review Magnet we made for KeyFoby: a round tap disc with a Google G and five stars. (The lead updates it if the final photo shows something else.) |
+
+Note, 2026-11-29 (owner decisions, `docs/3.5/PLAN.md` 4.20): KeyFoby is a client. The numbers' source line, `reviewMagnet.source` in `config/home.ts`, now reads "Those numbers are KeyFoby's. Relationship: client."
 
 ### 2.9 Free tools (`tools`)
 
@@ -450,6 +456,8 @@ Removed: the "Technology, Marketing, Development" pillars and the uppercase mono
 | 26 | [Booking calendar embeds here] | The live calendar | Owner input |
 | 27 | Tekmadev Innovation Inc. | Tekmadev Innovations Inc. | Legal name |
 | 28 | [KeyFoby video testimonial goes here] | Nothing until `results.keyfoby.video` is set | Owner input |
+
+Note, 2026-11-29: rows 2 and 5 are superseded for KeyFoby by the owner's decisions (`docs/3.5/PLAN.md` 4.20). He is a client, so "A family business." becomes "Relationship: client.", and his line is "We built the website and its search rankings, and helped build his ads. He ran the ads himself."
 
 Kept, flagged for the owner: "Custom 5-page site" where `/webline` says "up to 5 pages" (true as the maximum, the owner may prefer the exact words).
 
@@ -1088,7 +1096,7 @@ The design, truth and engineering reviews of the integrated page, as fixed. Wher
 - **Booking band:** while the calendar loads, a static calendar skeleton (the loading line as the month name, two arrow buttons, a weekday row, a 7x5 day grid, three time slots) fills the reserved box.
 - **Footer:** no "THE GROWTH MEMO" kicker; the newsletter heading is balanced. On the homepage family (`<Footer newsletter="after" />`) the newsletter sits under the link columns as one compact row with an outline Subscribe button, so the booking band stays the last call to action; other pages keep it on top. The colophon lines are balanced. The email field uses the site's focus ring.
 - **Review Magnet photo:** the fix pass swapped in a crop of the owner's photo; the release lead put the generated scene back (1440x1800, no metadata), because the owner asked for exactly that on 2026-11-27: his photo, `docs/3.5/grm-keyfoby.jpg` (its GPS block since removed), is the reference only, the disc is matched to it detail by detail, and only the hand, the van and the sky are generated. `reviewMagnet.body` is the product; `reviewMagnet.source` ("Those numbers are KeyFoby's. Relationship: family business.") follows it on the page and never goes into the JSON-LD.
-- **Copy (truth review):** ledger KeyFoby notes end "Relationship: family business."; the Fixible note and fact say "our own repair shop"; the Webline bullet is "Custom site of up to 5 pages, copy written for you" (the Terms' scope); the Plus line is "Webline Plus replaces the care plan at {plusMonthly} a month and adds missed-call text-back and review requests" plus the setup clause.
+- **Copy (truth review):** ledger KeyFoby notes end "Relationship: family business." (superseded 2026-11-29: KeyFoby is a client, the notes end "Relationship: client." and the source line above reads "Those numbers are KeyFoby's. Relationship: client."; `docs/3.5/PLAN.md` 4.20); the Fixible note and fact say "our own repair shop"; the Webline bullet is "Custom site of up to 5 pages, copy written for you" (the Terms' scope); the Plus line is "Webline Plus replaces the care plan at {plusMonthly} a month and adds missed-call text-back and review requests" plus the setup clause.
 - **JSON-LD:** the Review Magnet offer describes the product and the included counts; its item is a Product only while it has a printed price (a Thing otherwise).
 - **Config split:** the free tools moved to `config/tools.ts` and the industry routes to `config/industries.ts` (both re-exported by `config/home.ts`), so the nav no longer pulls the homepage copy into every page's bundle; `config/products.ts` revalidates `HOME_FAMILY_PATHS`, so a new industry route is covered without editing it.
 - **Prices:** `getHomePrices()` throws while the site is serving when the products table was not read (no webline row), so a background regeneration keeps the last good page instead of publishing one without prices; during the build and in development it still renders without prices.

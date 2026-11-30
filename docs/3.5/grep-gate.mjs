@@ -9,6 +9,9 @@
  *   node docs/3.5/grep-gate.mjs --review   also lists every use of "agency" and
  *                                          every vendor name, for a human read
  *   node docs/3.5/grep-gate.mjs --quiet    one line per check, no hit lines
+ *   node docs/3.5/grep-gate.mjs --self-test
+ *                                          runs the KeyFoby rule (below) on
+ *                                          built-in good and bad samples only
  *
  * It needs only Node and git. It reads every file git tracks, plus new files
  * that are not ignored, so a claim cannot hide in a file that is not committed
@@ -112,6 +115,71 @@ const REVIEW_CHECKS = [
   ],
 ];
 
+/**
+ * KeyFoby wording (owner decisions of 2026-11-29, which override spec section
+ * 6 for KeyFoby; docs/3.5/PLAN.md section 4). He is a client, and his line is
+ * "We built the website and its search rankings, and helped build his ads. He
+ * ran the ads himself." The old relationship label ("family business") and the
+ * old ads line ("his own ads") must not come back with him.
+ *
+ * Per line is not enough here: the old words often sit a sentence or a line
+ * after his name (a fact table, the next string in a config entry). So the rule
+ * reads the text after every "KeyFoby", up to KEYFOBY_WINDOW characters (a few
+ * sentences), and stops at the next business's name: one string can describe
+ * KeyFoby and then Stoneworks, whose own line keeps "ran his own ads to it",
+ * and Dessert Shot may still be called a family business. It fails on the old
+ * words inside that window. Scope: what reaches a visitor or an email reader
+ * (app, components, config, content, lib and the email templates), comments
+ * included, so nobody copies the old line back from a comment.
+ */
+const KEYFOBY_SCOPE = ["app/", "components/", "config/", "content/", "lib/", "docs/email-templates/"];
+const KEYFOBY_WINDOW = 700;
+const NEXT_BUSINESS = /stoneworks|fixible|down2detail|dessert\s*shot/i;
+const KEYFOBY_OLD = [
+  ["family business", /family[- ]business/gi],
+  ["his own ads", /\b(his|its) own (ads|advertising)\b/gi],
+];
+
+/** Every old-wording hit after a "KeyFoby" in one text: [{ label, offset }]. */
+function keyfobyHits(text) {
+  const hits = new Map();
+  const re = /keyfoby/gi;
+  let m;
+  while ((m = re.exec(text))) {
+    const start = m.index + m[0].length;
+    let win = text.slice(start, start + KEYFOBY_WINDOW);
+    const stop = win.search(NEXT_BUSINESS);
+    if (stop !== -1) win = win.slice(0, stop);
+    for (const [label, pattern] of KEYFOBY_OLD) {
+      for (const found of win.matchAll(pattern)) {
+        hits.set(`${label}@${start + found.index}`, { label, offset: start + found.index });
+      }
+    }
+  }
+  return [...hits.values()];
+}
+
+if (args.has("--self-test")) {
+  const bad = [
+    "KeyFoby, a mobile car locksmith in Hamilton, went from 2 or 3 leads a week to more than 50. We built the website and its search rankings. He ran his own ads. Family business.",
+    'title: "KeyFoby went from 2 or 3 leads a week to more than 50.",\n    body: "A mobile car locksmith in Hamilton.",\n    facts: { built: "Website", ownerDid: "His own ads", relationship: "Client" },',
+    'title: "KeyFoby went from 2 or 3 leads a week to more than 50.",\n    facts: { built: "Website", ownerDid: "The ads himself", relationship: "Family business" },',
+    "Those numbers are KeyFoby's. Relationship: family business.",
+    "KeyFoby ran its own advertising. We did not run his ads.",
+  ];
+  const good = [
+    "KeyFoby, a mobile car locksmith in Hamilton, went from 2 or 3 leads a week to more than 50. We built the website and its search rankings, and helped build his ads. He ran the ads himself.",
+    "KeyFoby went from 2 or 3 leads a week to more than 50. He ran the ads himself. Stoneworks Interlock, a client: revenue went from $8K to $31K a month in 5 months. We built the site. The owner ran his own ads to it.",
+    "KeyFoby is a client. Dessert Shot is a family business.",
+    `KeyFoby is a client.${" ".repeat(KEYFOBY_WINDOW)}A family business with his own ads, far away.`,
+  ];
+  let wrong = 0;
+  for (const s of bad) if (keyfobyHits(s).length === 0) (wrong += 1), console.log(`MISSED (should fail): ${s.slice(0, 120)}`);
+  for (const s of good) if (keyfobyHits(s).length > 0) (wrong += 1), console.log(`FALSE HIT (should pass): ${s.slice(0, 120)}`);
+  console.log(wrong ? `KeyFoby rule self-test: FAILED (${wrong})` : `KeyFoby rule self-test: PASSED (${bad.length} bad caught, ${good.length} good passed)`);
+  process.exit(wrong ? 1 : 0);
+}
+
 function listFiles() {
   const out = execFileSync("git", ["ls-files", "-co", "--exclude-standard", "-z"], {
     encoding: "utf8",
@@ -168,6 +236,27 @@ for (const [label, pattern, opts] of CHECKS) {
   total += hits.length;
   console.log(`FAIL  ${label.padEnd(20)} ${hits.length} hit(s)`);
   if (!QUIET) for (const h of hits) console.log(`        ${h}`);
+}
+
+{
+  console.log("\n== KeyFoby is a client, and we helped build his ads (owner decisions 2026-11-29)");
+  const hits = [];
+  for (const [file, lines] of cache) {
+    if (!KEYFOBY_SCOPE.some((p) => file.startsWith(p))) continue;
+    const text = lines.join("\n");
+    for (const h of keyfobyHits(text)) {
+      const line = text.slice(0, h.offset).split("\n").length;
+      hits.push(`${file}:${line}: [${h.label}] ${lines[line - 1].trim().slice(0, 150)}`);
+    }
+  }
+  const label = "old KeyFoby wording";
+  if (hits.length === 0) console.log(`ok    ${label}`);
+  else {
+    failed += 1;
+    total += hits.length;
+    console.log(`FAIL  ${label.padEnd(20)} ${hits.length} hit(s)`);
+    if (!QUIET) for (const h of hits) console.log(`        ${h}`);
+  }
 }
 
 if (REVIEW) {

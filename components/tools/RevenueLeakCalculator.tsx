@@ -15,7 +15,11 @@ import {
 } from "@/lib/revenue-leak";
 import { getAttribution } from "@/lib/attribution";
 import { getMetaContextId, newEventId, trackMeta } from "@/lib/meta-pixel";
+import { cn } from "@/lib/cn";
 import { BlackHole } from "@/components/BlackHole";
+import { ButtonLink } from "@/components/home/ui/ButtonLink";
+import { buttonClass, buttonLabelClass } from "@/components/home/ui/button-styles";
+import { homeType } from "@/components/home/ui/type";
 
 type Status = "idle" | "loading" | "done" | "error";
 
@@ -30,6 +34,22 @@ const DEFAULTS: LeakAnswers = {
   missedCallsPerWeek: 8,
   followUpBand: "one_two",
 };
+
+/*
+ * Shared looks (Tekmadev 3.5, Phase 4: the Phase 3 world). Fields sit on the
+ * paper tone with a 1px line-strong edge and the site's one focus ring: the
+ * global :focus-visible ring on selects and text inputs, and the same ring
+ * drawn around a number field's whole box (the input inside it draws none).
+ * Labels are 15px 600 ink, help text 14px ink-3. Nothing under 14px carries
+ * text, and ink-3 is the lightest text colour.
+ */
+const FIELD_LABEL = "text-[15px] font-semibold leading-[1.35] text-ink";
+const FIELD_HELP = "mt-2 text-[14px] leading-[1.45] text-ink-3 text-pretty";
+const FIELD_BOX = "min-h-12 w-full rounded-xl border border-line-strong text-base text-ink transition-colors duration-150";
+/** A 16px icon centred on the first line of 14px text (line 20px); 15px text adds a pixel. */
+const LINE_ICON = "mt-[2px] h-4 w-4 shrink-0";
+/** The gate's error line, which the email field points at while it is invalid. */
+const ERROR_ID = "leak-error";
 
 function utmFields(): Record<string, string> {
   const attr = getAttribution();
@@ -150,10 +170,10 @@ export function RevenueLeakCalculator() {
   }
 
   return (
-    <div className="grid grid-cols-1 gap-10 lg:grid-cols-12 lg:gap-14">
+    <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
       {/* Inputs */}
-      <div className="lg:col-span-7">
-        <div className="rounded-3xl border border-line-strong bg-surface p-6 sm:p-8">
+      <div className="min-w-0 lg:col-span-7">
+        <div className="rounded-[24px] border border-line-strong bg-surface p-6 lg:p-8">
           <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
             <NumberField
               id="leadsPerMonth"
@@ -213,14 +233,16 @@ export function RevenueLeakCalculator() {
           <div
             ref={breakdownRef}
             tabIndex={-1}
-            className="mt-6 rounded-3xl border border-line-strong bg-surface p-6 outline-none sm:p-8"
+            className="mt-6 rounded-[24px] border border-line-strong bg-surface p-6 outline-none lg:p-8"
           >
-            <p className="eyebrow">{c.breakdown.heading}</p>
+            <h3 className="text-[17px] font-semibold leading-[1.35] tracking-[-0.01em] text-ink">
+              {c.breakdown.heading}
+            </h3>
 
             {tight ? (
-              <p className="mt-5 text-base leading-relaxed text-ink-2">{c.result.tightBody}</p>
+              <p className={cn(homeType.body, "mt-4")}>{c.result.tightBody}</p>
             ) : (
-              <dl className="mt-6 flex flex-col gap-5">
+              <dl className="mt-5 border-t border-line-strong">
                 <LineItem
                   label={c.breakdown.slowReply.label}
                   body={c.breakdown.slowReply.body}
@@ -239,34 +261,29 @@ export function RevenueLeakCalculator() {
               </dl>
             )}
 
-            <div className="mt-8 grid grid-cols-2 gap-4 border-t border-line pt-6">
-              <div>
-                <p className="text-xs uppercase tracking-wide text-ink-4">{c.breakdown.rateNow}</p>
-                <p className="display-m number-tabular mt-1 text-2xl text-ink-2">{normalized.closeRate}%</p>
+            {/* One subgrid row for the labels and one for the figures, so the two figures share a baseline when a label wraps. */}
+            <dl className="mt-5 grid grid-cols-2 gap-x-6 gap-y-2 border-t border-line-strong pt-5">
+              <div className="row-span-2 grid min-w-0 grid-rows-subgrid">
+                <dt className={homeType.factLabel}>{c.breakdown.rateNow}</dt>
+                <dd className={cn(homeType.figure, "self-end text-[28px] text-ink-2")}>{normalized.closeRate}%</dd>
               </div>
-              <div>
-                <p className="text-xs uppercase tracking-wide text-ink-4">{c.breakdown.rateFixed}</p>
-                <p className="display-m number-tabular mt-1 text-2xl text-ink">
-                  {result.recoveredCloseRate}%
-                </p>
+              <div className="row-span-2 grid min-w-0 grid-rows-subgrid">
+                <dt className={homeType.factLabel}>{c.breakdown.rateFixed}</dt>
+                <dd className={cn(homeType.figure, "self-end text-[28px] text-ink")}>{result.recoveredCloseRate}%</dd>
               </div>
-            </div>
+            </dl>
 
             {!tight && (
-              <p className="mt-6 text-base leading-relaxed text-ink-2">
-                <span className="number-tabular font-semibold text-ink">
-                  {result.extraDealsPerMonth}
-                </span>{" "}
+              <p className={cn(homeType.body, "mt-6")}>
+                <span className="font-semibold tabular-nums text-ink">{result.extraDealsPerMonth}</span>{" "}
                 {c.breakdown.extra}, and about{" "}
-                <span className="number-tabular font-semibold text-ink">
-                  {result.extraAppointmentsPerMonth}
-                </span>{" "}
+                <span className="font-semibold tabular-nums text-ink">{result.extraAppointmentsPerMonth}</span>{" "}
                 {c.breakdown.appointments}.
               </p>
             )}
 
-            <p className="mt-6 flex items-start gap-2 text-sm leading-relaxed text-ink-3">
-              <Check className="mt-0.5 h-4 w-4 shrink-0 text-gold-deep" />
+            <p className="mt-6 flex items-start gap-2.5 text-[14px] leading-[1.45] text-ink-3">
+              <Check aria-hidden strokeWidth={2} className={cn(LINE_ICON, "text-ink-3")} />
               {emailed
                 ? "A copy is on its way to your inbox."
                 : "Saved. If the emailed copy does not arrive, this page has everything."}
@@ -276,10 +293,10 @@ export function RevenueLeakCalculator() {
       </div>
 
       {/* Result + gate */}
-      <div className="lg:col-span-5">
+      <div className="min-w-0 lg:col-span-5">
         <div className="lg:sticky lg:top-28">
-          <div className="relative overflow-hidden rounded-3xl border border-line-strong bg-bg-2 p-7 sm:p-8">
-            <p className="eyebrow">{c.result.eyebrow}</p>
+          <div className="relative overflow-hidden rounded-[24px] border border-line-strong bg-bg-2 p-6 lg:p-8">
+            <p className={homeType.factLabel}>{c.result.label}</p>
 
             <p role="status" aria-live="polite" className="sr-only">
               {tight
@@ -289,45 +306,46 @@ export function RevenueLeakCalculator() {
 
             {tight ? (
               <>
-                <p className="display-l mt-4 text-2xl leading-tight text-ink sm:text-3xl">
+                <p className="mt-3 text-[24px] font-bold leading-[1.1] tracking-[-0.03em] text-ink text-balance lg:text-[26px]">
                   {c.result.tightHeading}
                 </p>
-                <p className="mt-4 text-sm leading-relaxed text-ink-3">{c.result.tightBody}</p>
+                <p className={cn(homeType.fine, "mt-3")}>{c.result.tightBody}</p>
               </>
             ) : (
               <>
-                <p className="mt-4 text-sm text-ink-3">{c.result.heading}</p>
-                <p className="display-xxl number-tabular mt-1 text-5xl text-ink sm:text-6xl">
+                <p className="mt-3 text-[16px] leading-[1.4] text-ink-2">{c.result.heading}</p>
+                {/* Any width of figure fits: a sum too long for one line breaks rather than overflow. */}
+                <p className={cn(homeType.figure, "mt-2 text-[48px] text-ink [overflow-wrap:anywhere] lg:text-[56px]")}>
                   {formatDollars(result.monthlyLeak)}
                 </p>
-                <p className="mt-1 text-sm text-ink-3">{c.result.perMonth}</p>
+                <p className="mt-2 text-[15px] leading-[1.4] text-ink-3">{c.result.perMonth}</p>
 
-                <div className="mt-6 flex items-start gap-2.5 rounded-2xl border border-signal/30 bg-signal/[0.06] px-4 py-3">
-                  <TrendingDown className="mt-0.5 h-4 w-4 shrink-0 text-signal" />
-                  <p className="text-sm leading-relaxed text-ink-2">
+                <p className="mt-5 flex items-start gap-2.5 text-[15px] leading-[1.45] text-ink-2 text-pretty">
+                  <TrendingDown aria-hidden strokeWidth={2} className={cn(LINE_ICON, "mt-[3px] text-signal")} />
+                  <span>
                     {c.result.annualPrefix}{" "}
-                    <span className="number-tabular font-semibold text-ink">
-                      {formatDollars(result.annualLeak)}
-                    </span>{" "}
+                    <span className="font-semibold tabular-nums text-ink">{formatDollars(result.annualLeak)}</span>{" "}
                     {c.result.annualSuffix}
-                  </p>
-                </div>
+                  </span>
+                </p>
               </>
             )}
 
-            <div className="my-7 h-px w-full bg-line" />
+            <div aria-hidden className="my-7 h-px w-full bg-line-strong" />
 
             {unlocked ? (
               <div>
-                <p className="text-sm font-semibold text-ink">{c.plan.heading}</p>
-                <a
+                <p className="text-[17px] font-semibold leading-[1.35] tracking-[-0.01em] text-ink">{c.plan.panel}</p>
+                <ButtonLink
                   href={c.plan.ctaHref}
-                  className="group mt-5 inline-flex w-full items-center justify-center gap-2 rounded-full bg-ink px-6 py-4 text-sm font-medium text-bg transition-colors hover:bg-ink-2"
+                  size="lg"
+                  icon="arrow"
+                  track={{ event: "book_call_click", location: "calculator_result" }}
+                  className="mt-5 w-full"
                 >
                   {c.plan.cta}
-                  <ArrowRight className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-0.5" />
-                </a>
-                <p className="mt-4 text-center text-xs leading-relaxed text-ink-4">{c.plan.ctaNote}</p>
+                </ButtonLink>
+                <p className="mt-4 text-[14px] leading-[1.45] text-ink-3 text-pretty">{c.plan.ctaNote}</p>
               </div>
             ) : (
               <form onSubmit={onSubmit} noValidate className="flex flex-col gap-4">
@@ -339,11 +357,11 @@ export function RevenueLeakCalculator() {
                 </div>
 
                 <div>
-                  <p className="flex items-center gap-2 text-sm font-semibold text-ink">
-                    <Lock className="h-3.5 w-3.5 text-gold-deep" />
+                  <h3 className="flex items-start gap-2.5 text-[17px] font-semibold leading-[1.35] tracking-[-0.01em] text-ink">
+                    <Lock aria-hidden strokeWidth={2} className="mt-[3px] h-4 w-4 shrink-0 text-ink-3" />
                     {c.gate.heading}
-                  </p>
-                  <p className="mt-2 text-sm leading-relaxed text-ink-3">{c.gate.body}</p>
+                  </h3>
+                  <p className={cn(homeType.fine, "mt-2")}>{c.gate.body}</p>
                 </div>
 
                 <Text id="leak-name" name="name" label={c.gate.nameLabel} autoComplete="given-name" />
@@ -363,37 +381,45 @@ export function RevenueLeakCalculator() {
                   invalid={fieldError}
                 />
 
-                <label className="flex cursor-pointer items-start gap-2.5 text-xs leading-relaxed text-ink-3">
+                {/* The whole label is the target: 44px tall at the least, so the 16px box is easy to hit. */}
+                <label className="flex min-h-11 cursor-pointer items-start gap-3 py-1 text-[14px] leading-[1.45] text-ink-3">
                   <input
                     type="checkbox"
                     name="consent_marketing"
-                    className="mt-0.5 h-4 w-4 shrink-0 rounded border-line-strong accent-gold"
+                    className="mt-[2px] h-4 w-4 shrink-0 cursor-pointer accent-[var(--color-ink)]"
                   />
                   {c.gate.consentLabel}
                 </label>
 
+                {/* Disabled only while sending: the loader and the label say so, so it keeps full strength. */}
                 <button
                   type="submit"
                   disabled={status === "loading"}
-                  className="group inline-flex min-h-[52px] items-center justify-center gap-2 rounded-full bg-ink px-6 text-sm font-medium text-bg transition-colors hover:bg-ink-2 disabled:cursor-not-allowed disabled:opacity-60"
+                  className={buttonClass("primary", "lg", "w-full disabled:cursor-progress disabled:opacity-100")}
                 >
                   {status === "loading" ? (
                     <>
                       <BlackHole />
-                      {c.gate.submitting}
+                      <span className={buttonLabelClass}>{c.gate.submitting}</span>
                     </>
                   ) : (
                     <>
-                      {c.gate.submit}
-                      <ArrowRight className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-0.5" />
+                      <span className={buttonLabelClass}>{c.gate.submit}</span>
+                      <ArrowRight
+                        aria-hidden
+                        strokeWidth={2}
+                        className="h-4 w-4 shrink-0 transition-transform duration-150 ease-out motion-safe:group-hover:translate-x-0.5"
+                      />
                     </>
                   )}
                 </button>
 
                 {status === "error" ? (
-                  <p className="text-sm text-signal">{message}</p>
+                  <p id={ERROR_ID} role="alert" className="text-[15px] leading-[1.45] text-signal">
+                    {message}
+                  </p>
                 ) : (
-                  <p className="text-xs leading-relaxed text-ink-4">{c.gate.fine}</p>
+                  <p className="text-[14px] leading-[1.45] text-ink-3 text-pretty">{c.gate.fine}</p>
                 )}
               </form>
             )}
@@ -404,16 +430,15 @@ export function RevenueLeakCalculator() {
   );
 }
 
+/** One line of the breakdown: the label and its amount on one baseline, the reason under the label. */
 function LineItem({ label, body, amount }: { label: string; body: string; amount: number }) {
   return (
-    <div className="flex items-start justify-between gap-6">
-      <div>
-        <dt className="text-base font-semibold text-ink">{label}</dt>
-        <dd className="mt-1 max-w-sm text-sm leading-relaxed text-ink-3">{body}</dd>
-      </div>
-      <p className="display-m number-tabular shrink-0 text-xl text-ink sm:text-2xl">
+    <div className="grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-6 border-b border-line py-4 last:border-b-0">
+      <dt className="text-[16px] font-semibold leading-[1.35] text-ink">{label}</dt>
+      <dd className={cn(homeType.figure, "col-start-2 row-start-1 text-[22px] text-ink lg:text-[24px]")}>
         {formatDollars(amount)}
-      </p>
+      </dd>
+      <dd className="col-start-1 mt-1 max-w-[52ch] text-[15px] leading-[1.45] text-ink-3 text-pretty">{body}</dd>
     </div>
   );
 }
@@ -436,23 +461,29 @@ function NumberField({
   onChange: (v: string) => void;
 }) {
   return (
-    <div>
-      <label htmlFor={id} className="text-sm font-medium text-ink">
+    <div className="min-w-0">
+      <label htmlFor={id} className={FIELD_LABEL}>
         {label}
       </label>
-      <div className="mt-2 flex items-center gap-2 rounded-xl border border-line-strong bg-bg-2 px-3.5 transition-colors focus-within:border-gold focus-within:ring-2 focus-within:ring-gold/20">
-        {prefix && <span className="text-sm text-ink-3">{prefix}</span>}
+      {/* The ring goes around the whole box (prefix and suffix included), so the input draws none. */}
+      <div
+        className={cn(
+          FIELD_BOX,
+          "mt-2 flex items-center gap-2 bg-bg-2 px-3.5 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-focus",
+        )}
+      >
+        {prefix && <span className="text-[15px] text-ink-3">{prefix}</span>}
         <input
           id={id}
           inputMode="numeric"
           aria-describedby={`${id}-help`}
           value={String(value)}
           onChange={(e) => onChange(e.target.value)}
-          className="number-tabular min-h-[48px] w-full bg-transparent text-base text-ink outline-none"
+          className="min-h-12 w-full min-w-0 bg-transparent text-base tabular-nums text-ink outline-none"
         />
-        {suffix && <span className="shrink-0 text-sm text-ink-4">{suffix}</span>}
+        {suffix && <span className="shrink-0 text-[15px] text-ink-3">{suffix}</span>}
       </div>
-      <p id={`${id}-help`} className="mt-1.5 text-xs leading-relaxed text-ink-4">
+      <p id={`${id}-help`} className={FIELD_HELP}>
         {help}
       </p>
     </div>
@@ -477,8 +508,8 @@ function SelectField({
   className?: string;
 }) {
   return (
-    <div className={className}>
-      <label htmlFor={id} className="text-sm font-medium text-ink">
+    <div className={cn("min-w-0", className)}>
+      <label htmlFor={id} className={FIELD_LABEL}>
         {label}
       </label>
       <select
@@ -486,7 +517,7 @@ function SelectField({
         value={value}
         aria-describedby={`${id}-help`}
         onChange={(e) => onChange(e.target.value)}
-        className="mt-2 min-h-[48px] w-full rounded-xl border border-line-strong bg-bg-2 px-3.5 text-base text-ink outline-none transition-colors focus:border-gold focus:ring-2 focus:ring-gold/20"
+        className={cn(FIELD_BOX, "mt-2 cursor-pointer bg-bg-2 px-3.5 hover:border-ink/40")}
       >
         {options.map((o) => (
           <option key={o.value} value={o.value}>
@@ -494,7 +525,7 @@ function SelectField({
           </option>
         ))}
       </select>
-      <p id={`${id}-help`} className="mt-1.5 text-xs leading-relaxed text-ink-4">
+      <p id={`${id}-help`} className={FIELD_HELP}>
         {help}
       </p>
     </div>
@@ -520,9 +551,9 @@ function Text({
 }) {
   return (
     <div>
-      <label htmlFor={id} className="text-sm font-medium text-ink-2">
+      <label htmlFor={id} className={FIELD_LABEL}>
         {label}
-        {!required && <span className="ml-1 text-xs text-ink-4">optional</span>}
+        {!required && <span className="ml-1.5 text-[14px] font-normal text-ink-3">optional</span>}
       </label>
       <input
         id={id}
@@ -530,8 +561,13 @@ function Text({
         type={type}
         required={required}
         aria-invalid={invalid}
+        aria-describedby={invalid ? ERROR_ID : undefined}
         autoComplete={autoComplete}
-        className="mt-1.5 min-h-[48px] w-full rounded-xl border border-line-strong bg-surface px-3.5 text-base text-ink outline-none transition-colors placeholder:text-ink-4 focus:border-gold focus:ring-2 focus:ring-gold/20"
+        className={cn(
+          FIELD_BOX,
+          "mt-2 bg-surface px-3.5 placeholder:text-ink-3",
+          invalid && "border-signal",
+        )}
       />
     </div>
   );

@@ -19,14 +19,18 @@ import styles from "@/components/home/hero/hero.module.css";
  * rest, so no chip is left alone on a line; the chosen chip fills with ink.
  *
  * Hovering or focusing a chip warms that industry's photo, so the crossfade
- * starts the moment it is chosen.
+ * starts the moment it is chosen. `prefetch={false}` skips that where the
+ * chips drive a phone with no photo behind it (the /tools demo).
  */
 export function IndustryChips({
   value,
   onChange,
+  prefetch = true,
 }: {
   value: VariantId;
   onChange: (id: VariantId) => void;
+  /** Warm the industry's hero photo on hover and focus. */
+  prefetch?: boolean;
 }): React.JSX.Element {
   const split = Math.floor(variants.length / 2);
   const rows = [variants.slice(0, split), variants.slice(split)];
@@ -38,14 +42,14 @@ export function IndustryChips({
         {rows.map((row, r) => (
           <div key={r} className={styles.chipRow}>
             {row.map((v) => (
-              <label key={v.id} className={styles.chip} onPointerEnter={() => prefetchHeroImage(v.image)}>
+              <label key={v.id} className={styles.chip} onPointerEnter={prefetch ? () => prefetchHeroImage(v.image) : undefined}>
                 <input
                   type="radio"
                   name="industry"
                   value={v.id}
                   checked={value === v.id}
                   onChange={() => onChange(v.id)}
-                  onFocus={() => prefetchHeroImage(v.image)}
+                  onFocus={prefetch ? () => prefetchHeroImage(v.image) : undefined}
                   className="sr-only"
                 />
                 <span className={styles.chipText}>{v.label}</span>

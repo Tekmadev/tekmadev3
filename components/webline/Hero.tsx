@@ -1,137 +1,136 @@
-"use client";
-
-import { useRef } from "react";
-import { motion, useScroll, useTransform } from "motion/react";
-import { Section } from "@/components/Section";
+import { cn } from "@/lib/cn";
 import { fillWebline, webline, type WeblineMoney } from "@/config/webline";
+import { HomeSection } from "@/components/home/ui/HomeSection";
+import { ButtonLink } from "@/components/home/ui/ButtonLink";
+import { MonoLabel } from "@/components/home/ui/MonoLabel";
+import { Money } from "@/components/home/ui/Money";
+import { homeType } from "@/components/home/ui/type";
 import { CheckoutButton } from "@/components/webline/CheckoutButton";
+import { CheckoutNotice } from "@/components/webline/CheckoutNotice";
+import { keepFigures } from "@/components/webline/typeset";
 
+/**
+ * The /webline header (PHASE4_PLAN 3.1, section 1): the page's h1 and lede,
+ * the buy card, and "See what's included". A server component with no motion:
+ * everything is painted at once and works without JavaScript (the buy button
+ * itself needs it, as every checkout does).
+ *
+ * One DOM order, h1, lede, card, button, so the keyboard follows the eye at
+ * every width. 1024 and up: the text in columns 1 to 7 and the card in 8 to
+ * 12, top-aligned with the h1; the third row is flexible, so a card taller
+ * than the text never pulls the lede or the button down. Under 1024 the card
+ * follows the lede and the button follows the card.
+ *
+ * Prices come only from `money` (the products table, with CAD). With no price
+ * there is no price block, and the button reads "Get Webline"; Webline cannot
+ * be bought then, so CheckoutButton shows its "Book a call" fallback.
+ */
 export function WeblineHero({
   productId,
   purchasable,
   money,
+  goLiveSentence,
 }: {
   productId: string;
   purchasable: boolean;
-  money: WeblineMoney;
-}) {
-  const ref = useRef<HTMLDivElement>(null);
-  const { scrollYProgress } = useScroll({ target: ref, offset: ["start start", "end start"] });
-  const y = useTransform(scrollYProgress, [0, 1], [0, -90]);
-  const opacity = useTransform(scrollYProgress, [0, 0.7, 1], [1, 0.6, 0]);
-  const auroraY = useTransform(scrollYProgress, [0, 1], [0, 140]);
-
+  money: WeblineMoney | null;
+  /** weblineGoLiveBullet(goLive) from config/home.ts: the card's last bullet and the success notice. */
+  goLiveSentence: string;
+}): React.JSX.Element {
   const h = webline.hero;
-  const priceLine = fillWebline(h.priceLine, money);
-
+  const notice = webline.checkoutNotice;
   return (
-    <div ref={ref} id="top" className="relative isolate overflow-hidden pt-32 pb-20 sm:pt-40 sm:pb-28">
-      <motion.div
-        aria-hidden
-        style={{ y: auroraY }}
-        className="pointer-events-none absolute -top-32 left-1/2 h-[700px] w-[1100px] -translate-x-1/2"
-      >
-        <div
-          className="absolute inset-0 opacity-50 blur-3xl"
-          style={{
-            background:
-              "radial-gradient(closest-side at 50% 35%, rgba(220, 195, 153, 0.55), rgba(220, 195, 153, 0.0) 70%)",
-          }}
+    <HomeSection id="top" labelledBy="top-title" size="top">
+      <CheckoutNotice
+        productId={productId}
+        successText={keepFigures(notice.success.replaceAll("{goLive}", goLiveSentence))}
+        cancelledText={notice.cancelled}
+      />
+      <div className="grid grid-cols-1 lg:grid-cols-12 lg:grid-rows-[auto_auto_1fr] lg:gap-x-6">
+        <h1 id="top-title" className={cn(homeType.pageH1, "text-ink lg:col-span-7 lg:row-start-1")}>
+          {h.title}
+        </h1>
+        <p className={cn(homeType.lede, "mt-6 max-w-[34em] lg:col-span-7 lg:row-start-2 lg:mt-7")}>{h.lede}</p>
+        <BuyCard
+          productId={productId}
+          purchasable={purchasable}
+          money={money}
+          goLiveSentence={goLiveSentence}
+          className="mt-8 lg:col-span-5 lg:col-start-8 lg:row-span-3 lg:row-start-1 lg:mt-0 lg:self-start"
         />
-      </motion.div>
-      <div className="pointer-events-none absolute inset-0 grain" />
-
-      <Section className="relative">
-        <motion.div style={{ y, opacity }} className="origin-top">
-          <motion.div
-            initial={{ y: 12 }}
-            animate={{ y: 0 }}
-            transition={{ duration: 0.7, ease: [0.22, 0.61, 0.36, 1] }}
-            className="inline-flex items-center gap-3"
-          >
-            <span className="h-px w-8 bg-ink-4" />
-            <span className="eyebrow">{h.eyebrow}</span>
-          </motion.div>
-
-          <h1 className="display-xxl mt-6 max-w-5xl text-balance text-[13vw] sm:text-7xl md:text-[6rem] lg:text-[7.5rem]">
-            {h.lines.map((line, i) => (
-              <Line key={line} delay={0.05 + i * 0.13}>
-                {line}
-              </Line>
-            ))}
-            <Line delay={0.05 + h.lines.length * 0.13} accent>
-              {h.accent}
-            </Line>
-          </h1>
-
-          <motion.p
-            initial={{ y: 10 }}
-            animate={{ y: 0 }}
-            transition={{ duration: 0.7, delay: 0.5 }}
-            className="mt-9 max-w-2xl text-balance text-lg leading-snug text-ink-2 sm:text-xl"
-          >
-            {h.sub}
-          </motion.p>
-
-          <motion.div
-            initial={{ y: 10 }}
-            animate={{ y: 0 }}
-            transition={{ duration: 0.7, delay: 0.65 }}
-            className="mt-9 flex flex-col items-start gap-4 sm:flex-row sm:items-center"
-          >
-            <CheckoutButton productId={productId} purchasable={purchasable} size="lg" location="hero">
-              {h.cta} for {money.price}
-            </CheckoutButton>
-            <a
-              href="#included"
-              className="group inline-flex items-center gap-2 rounded-full border border-line-strong bg-bg-2/40 px-5 py-3.5 text-sm text-ink-2 transition-all duration-300 hover:border-ink hover:text-ink"
-            >
-              {h.secondary}
-              <span aria-hidden className="transition-transform duration-300 group-hover:translate-y-0.5">↓</span>
-            </a>
-          </motion.div>
-
-          <motion.p
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ duration: 0.7, delay: 0.8 }}
-            className="mt-5 text-sm text-ink-3"
-          >
-            {priceLine}
-          </motion.p>
-
-          <motion.dl
-            initial={{ y: 10 }}
-            animate={{ y: 0 }}
-            transition={{ duration: 0.7, delay: 0.95 }}
-            className="mt-14 grid max-w-2xl grid-cols-3 gap-6 border-t border-line pt-6"
-          >
-            {h.stats.map((s) => (
-              <div key={s.label}>
-                <dd className="display-m number-tabular text-2xl text-ink sm:text-3xl">{s.value}</dd>
-                <dt className="mt-1 text-xs text-ink-3">{s.label}</dt>
-              </div>
-            ))}
-          </motion.dl>
-        </motion.div>
-      </Section>
-    </div>
+        <div className="mt-6 lg:col-span-7 lg:row-start-3 lg:mt-10">
+          <ButtonLink href="#included" variant="secondary" size="md">
+            {h.included}
+          </ButtonLink>
+        </div>
+      </div>
+    </HomeSection>
   );
 }
 
-function Line({ children, delay, accent }: { children: React.ReactNode; delay: number; accent?: boolean }) {
+/**
+ * The offer as one card: the label, the live price and what follows it, five
+ * ruled bullets (the go-live one last), the buy button across the card and two
+ * fine-print lines. `#webline-buy` is what the phone buy bar watches.
+ */
+function BuyCard({
+  productId,
+  purchasable,
+  money,
+  goLiveSentence,
+  className,
+}: {
+  productId: string;
+  purchasable: boolean;
+  money: WeblineMoney | null;
+  goLiveSentence: string;
+  className?: string;
+}) {
+  const h = webline.hero;
+  const bullets = [...h.bullets, goLiveSentence];
   return (
-    <motion.span
-      // Slides in, never fades in. With opacity 0 in the server HTML the headline,
-      // which is the page's largest paint, stayed invisible until every script
-      // had loaded, and blank forever if one failed. A transform costs nothing:
-      // the text is painted at once and is not counted as layout shift.
-      initial={{ y: 28 }}
-      animate={{ y: 0 }}
-      transition={{ duration: 0.85, delay, ease: [0.22, 0.61, 0.36, 1] }}
-      className={`block ${accent ? "gold-gradient-text" : "text-ink"}`}
+    <article
+      aria-labelledby="webline-card-label"
+      className={cn("rounded-[24px] border border-line-strong bg-surface p-6 lg:p-8", className)}
     >
-      {children}
-    </motion.span>
+      <MonoLabel as="p" id="webline-card-label">
+        {h.cardLabel}
+      </MonoLabel>
+      {money ? (
+        <div className="mt-4">
+          <p>
+            <Money value={money.price} size="lg" />
+          </p>
+          <p className={cn(homeType.fine, "mt-2")}>{keepFigures(money.monthly ? fillWebline(h.once, money) : h.onceNoCare)}</p>
+        </div>
+      ) : null}
+      <ul role="list" className="mt-6 divide-y divide-line border-y border-line">
+        {bullets.map((b) => (
+          <li key={b} className="py-2.5 text-[16px] leading-[1.45] text-ink-2 text-pretty">
+            {keepFigures(b)}
+          </li>
+        ))}
+      </ul>
+      <div id="webline-buy" className="mt-6">
+        <CheckoutButton
+          productId={productId}
+          purchasable={purchasable}
+          variant="ink"
+          size="pillLg"
+          location="hero"
+          wrapperClassName="flex w-full flex-col gap-2"
+          className="w-full"
+        >
+          {money ? fillWebline(h.ctaWithPrice, money) : h.cta}
+        </CheckoutButton>
+      </div>
+      <div className="mt-4 space-y-1">
+        {h.fine.map((line) => (
+          <p key={line} className={homeType.fine}>
+            {line}
+          </p>
+        ))}
+      </div>
+    </article>
   );
 }

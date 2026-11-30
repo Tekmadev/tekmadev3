@@ -1,36 +1,74 @@
 import type { ProofBasis } from "@/config/site";
+import { results, reviewMagnet, type ResultVideo } from "@/config/home";
 
 /**
- * Case studies: the long-form proof pages at /case-studies.
+ * Case studies: the long-form proof pages at /case-studies (Tekmadev 3.5,
+ * Phase 4; docs/3.5/PHASE4_PLAN.md 3.3 and 3.4).
  *
- * The home page keeps short result cards (proofWins in config/site.ts) for
- * results that fit in one line. A case study is for the ones that need the
- * story: what the business was up against, what we built, what happened, and
- * why. Everything on a study page comes from its entry here, so adding one is a
- * config entry; the page, the hub, the home page feature, the sitemap,
- * llms.txt and the share image all pick it up.
+ * The homepage keeps short result cards (`results` in config/home.ts). A case
+ * study is the whole story behind one of them: where the business started,
+ * what we built, what the owner did himself, what happened and what it means
+ * for the reader. Everything on a study page comes from its entry here, so
+ * adding one is a config entry; the page, the index, the homepage title links,
+ * the sitemap, llms.txt and the share image all pick it up.
  *
- * Only the claims in spec 3.5 section 6 may appear as facts. Every figure in a
- * study is either something we can show (the live site, a cited survey) or a
- * section 6 claim. No projected numbers, ever.
+ * Only the claims in spec 3.5 section 6 may appear as facts, each with the
+ * words that must appear with it: KeyFoby with "We built the website and its
+ * search rankings, and helped build his ads. He ran the ads himself." and
+ * "Client" (owner decisions of 2026-11-29, which override spec section 6 for
+ * KeyFoby: he is a client, and no line may say or imply that we ran his ads;
+ * docs/3.5/PLAN.md section 4), Fixible with "our own repair shop", Stoneworks
+ * with "We built the site. The owner ran his own ads to it." and "Client".
+ * Every other figure is something we can show (the live site, a cited survey).
+ * No projected numbers, ever.
  *
  * Every study carries `basis`, the three small facts (what we built, what the
- * owner did himself, and the relationship). They are required, and they are
- * shown on the first screen of the study and on its hub card, never in a
- * footnote. When the business is ours, the relationship says so plainly.
+ * owner did himself, and the relationship). They are required, and they are on
+ * the first screen of the study and on its index row, never in a footnote.
+ *
+ * A fact only the owner can give is bracket text in `placeholder` or
+ * `quotePlaceholder`. It reaches the page only through <Placeholder>, which
+ * shows it in development and on previews and renders nothing in production
+ * (docs/3.5/OWNER_CHECKLIST.md tracks each one).
  */
 
 export const CASE_STUDIES_PATH = "/case-studies";
 
-/** The three facts in the order they are shown, with their labels, on the study page and the hub. */
+/** The three facts in the order they are shown, with their labels, on the study page and the index. */
 export const PROOF_BASIS_FIELDS: { key: keyof ProofBasis; label: string }[] = [
   { key: "built", label: "What we built" },
   { key: "ownerDid", label: "What the owner did" },
   { key: "relationship", label: "Relationship" },
 ];
 
+function basisLabel(key: keyof ProofBasis): string {
+  const field = PROOF_BASIS_FIELDS.find((f) => f.key === key);
+  if (!field) throw new Error(`config/case-studies: no PROOF_BASIS_FIELDS entry for "${key}"`);
+  return field.label;
+}
+
+/** The same three labels by key, for the shared Facts component (components/home/a/ResultCards.tsx). */
+export const PROOF_BASIS_LABELS: ProofBasis = {
+  built: basisLabel("built"),
+  ownerDid: basisLabel("ownerDid"),
+  relationship: basisLabel("relationship"),
+};
+
 export type CaseStudyFact = { label: string; value: string; href?: string };
-export type CaseStudySection = { heading: string; answer: string; body: string[]; bullets?: string[] };
+export type CaseStudyImage = { src: string; width: number; height: number; alt: string };
+export type CaseStudySection = {
+  /** Anchor id, kebab case, unique in the study (it is also the part's <section> id). */
+  id: string;
+  heading: string;
+  /** The part's answer in one or two sentences, set bold under the heading. */
+  answer: string;
+  body: string[];
+  bullets?: string[];
+  image?: CaseStudyImage;
+  /** Bracket text for a fact only the owner can give; rendered only through <Placeholder>. */
+  placeholder?: string;
+};
+/** A third-party figure the story quotes, with its source. Listed under "Sources" at the end of the story. */
 export type CaseStudyStat = { text: string; source: string; sourceUrl: string };
 export type CaseStudyFaq = { q: string; a: string };
 
@@ -38,10 +76,11 @@ export type CaseStudy = {
   slug: string;
   /** The business's name. Not always a client: Fixible is our own repair shop. */
   client: string;
-  /** The business's live site. Linked from the page as a plain link, no nofollow. */
+  /** The business's live site. Linked from the facts as a plain link, no nofollow. */
   url: string;
   industry: string;
-  location: string;
+  /** "Hamilton, Ontario". null when the owner has not confirmed where the business is. */
+  location: string | null;
   /** What we did, as short labels. */
   services: string[];
   published: boolean;
@@ -49,43 +88,184 @@ export type CaseStudy = {
   dateModified: string;
   metaTitle: string;
   metaDescription: string;
-  eyebrow: string;
   h1: string;
+  /** A second sentence of the h1, set in the same ink. "" for none. Also the Article headline. */
   h1Accent: string;
   intro: string;
   /**
    * The three small facts (spec section 6): what we built, what the owner did
-   * himself, and the relationship. Required on every study, and rendered first
-   * in the facts grid and on the hub card.
+   * himself, and the relationship. Rendered first in the facts beside the h1
+   * and on the index row.
    */
   basis: ProofBasis;
-  /** More facts, shown after `basis` in the same grid. */
+  /** More facts, shown after `basis` in the same list. */
   facts: CaseStudyFact[];
-  /** Answer-first: the whole study in one quotable paragraph. */
+  /** The whole study in one quotable paragraph, for llms.txt. Not printed on the page: the intro says it there. */
   summary: string;
+  /** The owner's words, once supplied. Printed in the header under the byline. */
+  quote: { text: string; attribution: string } | null;
+  /** Shown in development and on previews only, while `quote` is null. */
+  quotePlaceholder?: string;
+  /** The owner's video (KeyFoby: results.keyfoby.video in config/home.ts, one source). null hides it. */
+  video: ResultVideo | null;
   sections: CaseStudySection[];
   stats: CaseStudyStat[];
   faqs: CaseStudyFaq[];
-  cta: {
-    heading: string;
-    body: string;
-    primary: { label: string; href: string };
-    secondary: { label: string; href: string };
-  };
-  /** The hub row and the home page feature. */
-  card: { title: string; blurb: string; highlights: string[] };
-  /** Share image: one sentence over three short lines, the last one in gold. No percentages. */
+  /** The closing band. "Book a call" is always its main action; `link` is the second one. */
+  cta: { heading: string; body?: string; link?: { label: string; href: string } };
+  /** The index row. */
+  card: { title: string; blurb: string };
+  /** Share image: one sentence on three lines (no line may wrap), and the must-appear words as its note. */
   og: { lines: [string, string, string]; footer: string };
   /**
-   * The entity the article is about, for the Article schema. `ownedByCompany`
+   * The entity the article is about, for the Article schema. `address` only
+   * where the owner has confirmed it (no invented address). `ownedByCompany`
    * links it to our Organization as its parent, so set it only when Tekmadev
    * Innovations Inc. itself owns the business. "Our own repair shop" in the copy
    * is true whether the company or the founder owns it; the schema is not.
    */
-  about: { types: string[]; name: string; url: string; locality: string; region: string; country: string; ownedByCompany: boolean };
+  about: {
+    types: string[];
+    name: string;
+    url: string;
+    address: { locality: string; region: string; country: string } | null;
+    ownedByCompany: boolean;
+  };
 };
 
+/** Array order is the order everywhere: the index, "More case studies", llms.txt and the sitemap. */
 export const caseStudies: CaseStudy[] = [
+  {
+    slug: "keyfoby",
+    client: "KeyFoby",
+    url: "https://keyfoby.com",
+    industry: "Mobile car locksmith",
+    location: "Hamilton, Ontario",
+    services: ["Website", "SEO", "Help building his ads", "Review Magnet"],
+    published: true,
+    // The owner may move both dates to the go-live day (owner checklist).
+    datePublished: "2026-11-29",
+    dateModified: "2026-11-29",
+    metaTitle: "KeyFoby, a Hamilton mobile locksmith: from 2 or 3 leads a week to more than 50",
+    metaDescription:
+      "KeyFoby, a mobile car locksmith in Hamilton and a Tekmadev client, went from 2 or 3 leads a week to more than 50. We built the website and its search rankings, and helped build his ads. He ran the ads himself.",
+    h1: "KeyFoby went from 2 or 3 leads a week to more than 50.",
+    h1Accent: "",
+    intro:
+      "KeyFoby is a mobile car locksmith in Hamilton, Ontario, and a Tekmadev client. Its leads came from Facebook Marketplace, 2 or 3 a week, and went to more than 50 a week. We built the website and its search rankings, and helped build his ads. He ran the ads himself.",
+    basis: {
+      built: "The website, its search rankings and help building his ads",
+      ownerDid: "Ran the ads himself",
+      relationship: "Client",
+    },
+    facts: [
+      { label: "Business", value: "KeyFoby" },
+      { label: "Where", value: "Hamilton, Ontario" },
+      { label: "Live at", value: "keyfoby.com", href: "https://keyfoby.com" },
+    ],
+    summary:
+      "KeyFoby is a mobile car locksmith in Hamilton, Ontario, and a Tekmadev client. It went from 2 or 3 leads a week, from Facebook Marketplace, to more than 50 a week. We built the website and its search rankings, and helped build his ads. He ran the ads himself.",
+    // No quote and no placeholder: his video is the testimony, shown once it is set.
+    quote: null,
+    video: results.keyfoby.video,
+    sections: [
+      {
+        id: "before",
+        heading: "Where KeyFoby started",
+        answer: "2 or 3 leads a week, and they came from Facebook Marketplace.",
+        body: [
+          "KeyFoby is a mobile car locksmith: the locksmith comes to the car. His leads came from Facebook Marketplace, 2 or 3 a week.",
+        ],
+      },
+      {
+        id: "what-we-built",
+        heading: "What we built",
+        answer: "The website and its search rankings, and help building his ads.",
+        body: [
+          "We built KeyFoby's website and did the search work that gets it found on Google. We also helped him build his ads.",
+        ],
+        placeholder: "[WHAT THE KEYFOBY SITE INCLUDES: pages, services and areas, owner to confirm]",
+      },
+      {
+        id: "what-he-did",
+        heading: "What the owner did",
+        answer: "He ran the ads himself.",
+        body: ["We helped build KeyFoby's ads, and he ran them himself. We did not run his ads."],
+      },
+      {
+        id: "what-happened",
+        heading: "What happened",
+        answer: "Leads went from 2 or 3 a week to more than 50 a week.",
+        body: [
+          "We cannot split those leads between search and his ads, so we credit the result to both: the website and its rankings, which we built, and the ads, which we helped build and he ran himself.",
+          "KeyFoby is a client. Wherever we print the number, we say what we built and what he did.",
+        ],
+      },
+      {
+        // The two review numbers rest on the owner's dated screenshot (owner checklist, go-live
+        // blockers). If they come out, this part and the third FAQ below come out with them.
+        // His disc is called a round tap disc, as its photo shows: never a stand, never with a
+        // QR code, until the owner confirms otherwise (owner checklist).
+        id: "reviews",
+        heading: "200 reviews took about 18 months. The next 50 took 2 weeks.",
+        answer:
+          "His first 200 Google reviews took about 18 months. The next 50 came in 2 weeks after he got a Review Magnet.",
+        body: [
+          "His Review Magnet is a round tap disc we made for him. A customer taps it with their phone and lands on his Google review page, so asking for a review takes one tap at the end of the job.",
+          reviewMagnet.source,
+        ],
+        image: reviewMagnet.image,
+      },
+      {
+        id: "for-you",
+        heading: "What this means for your business",
+        answer:
+          "If customers search for what you do, the work is the same: a website built to rank, and a quick way to ask every customer for a review.",
+        body: [
+          "Webline is the website part: a site built to be found on Google and in AI search, with 1 Review Magnet included. Grow adds the rest: Google and Meta ads built and run for you, and a system that answers every lead and books the job. The ad spend is yours and goes straight to Google and Meta.",
+        ],
+      },
+    ],
+    stats: [],
+    faqs: [
+      {
+        q: "How is KeyFoby related to Tekmadev?",
+        a: "A client. We built his website and its search rankings, and we made his Review Magnet. We also helped build his ads, and he ran the ads himself.",
+      },
+      {
+        q: "Did KeyFoby run ads?",
+        a: "Yes. We helped build his ads, and he ran the ads himself. We built the website and its search rankings, so the result belongs to both, and we say so wherever we print it.",
+      },
+      {
+        q: "How did KeyFoby get 50 Google reviews in 2 weeks?",
+        a: "His first 200 Google reviews took about 18 months. After he got a Review Magnet, a round disc his customers tap with their phone to open his Google review page, the next 50 came in 2 weeks. KeyFoby is a client.",
+      },
+      {
+        q: "Can you do the same for my business?",
+        a: "Every market is different, and nobody can promise a number of leads. What we can promise is the work: a website built to rank on Google and to be found in AI search, and a Review Magnet that makes asking for a review one tap.",
+      },
+    ],
+    cta: {
+      heading: "Find out what we would build for your business.",
+      link: { label: "See Webline", href: "/webline" },
+    },
+    card: {
+      title: "KeyFoby went from 2 or 3 leads a week to more than 50.",
+      blurb:
+        "A mobile car locksmith in Hamilton who was getting by on Facebook Marketplace. We built the website and its search rankings, and helped build his ads. He ran the ads himself. KeyFoby is a client.",
+    },
+    og: {
+      lines: ["KeyFoby went from", "2 or 3 leads a week", "to more than 50."],
+      footer: "We built the website and its search rankings, and helped build his ads. He ran the ads himself. Client.",
+    },
+    about: {
+      types: ["LocalBusiness", "Locksmith"],
+      name: "KeyFoby",
+      url: "https://keyfoby.com",
+      address: { locality: "Hamilton", region: "ON", country: "CA" },
+      ownedByCompany: false,
+    },
+  },
   {
     slug: "fixible",
     client: "Fixible",
@@ -95,11 +275,10 @@ export const caseStudies: CaseStudy[] = [
     services: ["Website", "SEO", "AEO", "GEO"],
     published: true,
     datePublished: "2026-09-17",
-    dateModified: "2026-11-27",
+    dateModified: "2026-11-29",
     metaTitle: "Fixible, our own Hamilton repair shop: calls every day, $0 in ads",
     metaDescription:
       "Fixible is our own phone repair shop in Hamilton. It gets calls every day with $0 in ads, through Google and AI search. This is the website and search work behind it, and why customers say ChatGPT and Gemini sent them.",
-    eyebrow: "Case study · Device repair · Hamilton, Ontario",
     h1: "Our own repair shop in Hamilton gets calls every day.",
     h1Accent: "It has spent $0 on ads.",
     intro:
@@ -117,8 +296,11 @@ export const caseStudies: CaseStudy[] = [
     ],
     summary:
       "Fixible is our own phone and device repair shop in Hamilton, Ontario. We built its website and did the search work for Google and AI assistants (SEO, AEO and GEO). With $0 in ads, Fixible gets calls every day through Google and AI search, and customers say ChatGPT and Gemini sent them.",
+    quote: null,
+    video: null,
     sections: [
       {
+        id: "up-against",
         heading: "What Fixible was up against",
         answer:
           "An independent shop in a category owned by chains, franchise pages and directories, with customers who need an answer today and no budget for ads.",
@@ -128,6 +310,7 @@ export const caseStudies: CaseStudy[] = [
         ],
       },
       {
+        id: "what-we-built",
         heading: "What we built",
         answer:
           "One page that answers a repair customer's four questions in order, and the structured data underneath it that tells search engines and AI assistants exactly what Fixible is, where it works, and what it fixes.",
@@ -142,6 +325,7 @@ export const caseStudies: CaseStudy[] = [
         ],
       },
       {
+        id: "what-happened",
         heading: "What happened",
         answer:
           "Calls every day with $0 in ads, through Google and AI search. Customers say ChatGPT and Gemini sent them.",
@@ -152,6 +336,7 @@ export const caseStudies: CaseStudy[] = [
         ],
       },
       {
+        id: "why",
         heading: "Why an assistant recommends one shop and not another",
         answer:
           "Assistants recommend businesses they can identify without guessing: what it is, where it works, what it offers, when it is open, and answers that do not contradict each other anywhere on the web.",
@@ -161,12 +346,14 @@ export const caseStudies: CaseStudy[] = [
         ],
       },
       {
+        id: "for-you",
         heading: "What this means for your business",
         answer:
           "If your website does not state the basics in a way a machine can read, you are hard to find in AI search, which more and more people now use to choose a local business.",
         body: [
           "Most local business sites were built to look good to a person and say almost nothing a machine can use. That was enough when the only path to you was a Google search and a scroll. Now 45% of consumers also use AI tools to find local business recommendations.",
-          "This is exactly what Webline is: a website for a small business or startup with the SEO, AEO and GEO work built in, live as soon as your onboarding is finished. And once the calls come, the Growth System makes sure every one of them is answered and booked.",
+          // Wherever Grow is described, the ad spend sentence goes with it (spec section 5).
+          "This is exactly what Webline is: a website for any business that needs to be found, with the SEO, AEO and GEO work built in. And once the calls come, Convert answers every one of them and books the job. Grow adds Google and Meta ads built and run for you, with the ad spend paid by you straight to Google and Meta.",
         ],
       },
     ],
@@ -201,33 +388,135 @@ export const caseStudies: CaseStudy[] = [
     ],
     cta: {
       heading: "Want to be the shop the assistant recommends?",
-      body: "Webline is the same build: a website with the SEO, AEO and GEO work done, for one fixed price in CAD, live as soon as your onboarding is finished. Or book a 30-minute call and we will show you what your current site is telling Google and ChatGPT about you.",
-      primary: { label: "See Webline", href: "/webline" },
-      secondary: { label: "Book a call", href: "/#book" },
+      body: "Webline is the same build: a website with the SEO, AEO and GEO work done, for one fixed price in CAD. Or book a 30-minute call and we will show you what your current site is telling Google and ChatGPT about you.",
+      link: { label: "See Webline", href: "/webline" },
     },
     card: {
       title: "Fixible, our own repair shop, gets calls every day with $0 in ads.",
       blurb:
         "Fixible is our own phone and device repair shop in Hamilton. We built the website and the search work behind it. It has never run an ad, and customers say ChatGPT and Gemini sent them.",
-      highlights: ["$0 in ads", "Google and AI search", "Our own shop"],
     },
     og: {
       lines: ["Fixible gets", "calls every day", "with $0 in ads."],
       footer: "Fixible · Our own repair shop · Hamilton, Ontario",
     },
     about: {
-      types: ["LocalBusiness", "ElectronicsRepair"],
+      // schema.org has no type for phone and device repair ("ElectronicsRepair" is not one, and
+      // validators flag it), so LocalBusiness alone.
+      types: ["LocalBusiness"],
       name: "Fixible",
       url: "https://fixible.ca",
-      locality: "Hamilton",
-      region: "ON",
-      country: "CA",
+      address: { locality: "Hamilton", region: "ON", country: "CA" },
       // Fixible is our own repair shop, and the site says so plainly on every
       // surface (spec 3.5 section 6). This reverses the earlier owner rule of
       // 2026-09-29 that the site never says Fixible is ours. The spec allows
       // "our own repair shop" or "owned by our founder", so it is not settled
       // that the company owns it: keep this false (no parentOrganization in the
       // schema) until the owner confirms company ownership (decision D6).
+      ownedByCompany: false,
+    },
+  },
+  {
+    slug: "stoneworks",
+    client: "Stoneworks Interlock",
+    url: "https://stoneworksinterlock.com",
+    industry: "Interlock and hardscaping",
+    // Spec section 6 gives no city, so the study prints none and its schema has no
+    // address until the owner says where the business is (owner checklist).
+    location: null,
+    services: ["Website"],
+    published: true,
+    datePublished: "2026-11-29",
+    dateModified: "2026-11-29",
+    metaTitle: "Stoneworks Interlock: revenue from $8K to $31K a month in 5 months",
+    metaDescription:
+      "Stoneworks Interlock grew revenue from $8K to $31K a month in 5 months. We built the site. The owner ran his own ads to it. Stoneworks is a client.",
+    h1: "Stoneworks Interlock grew revenue from $8K to $31K a month in 5 months.",
+    h1Accent: "",
+    intro:
+      "Stoneworks Interlock is an interlock and hardscaping business and a Tekmadev client. Its revenue went from $8K to $31K a month in 5 months. We built the site. The owner ran his own ads to it.",
+    basis: {
+      built: "The website",
+      ownerDid: "Ran his own ads to it",
+      relationship: "Client",
+    },
+    facts: [
+      { label: "Business", value: "Stoneworks Interlock" },
+      { label: "Live at", value: "stoneworksinterlock.com", href: "https://stoneworksinterlock.com" },
+    ],
+    summary:
+      "Stoneworks Interlock, an interlock and hardscaping business, grew revenue from $8K to $31K a month in 5 months. We built the site. The owner ran his own ads to it. Stoneworks is a client.",
+    // The same owner item as the homepage's Stoneworks quote (owner checklist, placeholders).
+    quote: null,
+    quotePlaceholder: "[OWNER QUOTE, in his words]",
+    video: null,
+    sections: [
+      {
+        id: "what-we-built",
+        heading: "What we built",
+        answer: "The website.",
+        // No body until the owner confirms what the site includes: a body line could only repeat the answer.
+        body: [],
+        placeholder: "[WHAT THE STONEWORKS SITE INCLUDES, owner to confirm]",
+      },
+      {
+        id: "what-he-did",
+        heading: "What the owner did",
+        answer: "He ran his own ads to the site.",
+        body: [
+          "The owner ran his own advertising and sent it to the site we built. We did not run his ads, so we do not count them as our work.",
+        ],
+      },
+      {
+        id: "what-happened",
+        heading: "What happened",
+        answer: "Revenue went from $8K to $31K a month in 5 months.",
+        body: [
+          "Revenue depends on more than a website: the offer, the ads and the work itself all play a part. So we print the number with what each side did: we built the site, and the owner ran his own ads to it.",
+        ],
+      },
+      {
+        id: "for-you",
+        heading: "What this means for your business",
+        answer:
+          "If you already run ads, the site they land on is where each click turns into an inquiry or a lost visit.",
+        body: [
+          "Webline is a website built to be found and to turn visits into inquiries. If you would rather we run the ads too, Grow adds Google and Meta ads built and run for you, with the ad spend paid by you straight to Google and Meta.",
+        ],
+      },
+    ],
+    stats: [],
+    faqs: [
+      {
+        q: "Is Stoneworks Interlock a Tekmadev client?",
+        a: "Yes. Stoneworks Interlock is a client. We built the site, and the owner ran his own ads to it.",
+      },
+      {
+        q: "Did Tekmadev run the ads?",
+        a: "No. The owner ran his own ads to the site we built. We print the result with both facts, because both played a part.",
+      },
+      {
+        q: "Can you do the same for my business?",
+        a: "Every market is different, and nobody can promise a revenue number. What we can promise is the work: a website built to turn visits into inquiries and, if you want it, ads built and run by us with the spend paid by you straight to Google and Meta.",
+      },
+    ],
+    cta: {
+      heading: "Find out what we would build for your business.",
+      link: { label: "See Webline", href: "/webline" },
+    },
+    card: {
+      title: "Stoneworks Interlock grew revenue from $8K to $31K a month in 5 months.",
+      blurb: "We built the site. The owner ran his own ads to it. Stoneworks is a client.",
+    },
+    og: {
+      lines: ["Stoneworks grew revenue", "from $8K to $31K", "a month in 5 months."],
+      footer: "We built the site. The owner ran his own ads to it. Client.",
+    },
+    about: {
+      types: ["LocalBusiness", "HomeAndConstructionBusiness"],
+      name: "Stoneworks Interlock",
+      url: "https://stoneworksinterlock.com",
+      address: null,
       ownedByCompany: false,
     },
   },
@@ -241,14 +530,37 @@ export function publishedCaseStudies(): CaseStudy[] {
   return caseStudies.filter((c) => c.published);
 }
 
-/** The hub at /case-studies. */
+/** "Mobile car locksmith · Hamilton, Ontario", or the industry alone when the place is not confirmed. */
+export function caseStudyPlaceLine(c: Pick<CaseStudy, "industry" | "location">): string {
+  return c.location ? `${c.industry} · ${c.location}` : c.industry;
+}
+
+/** The index at /case-studies, and the strings every study page shares. */
 export const caseStudiesHub = {
-  eyebrow: "Case studies",
-  title: "What we built for real businesses, and what happened next.",
-  sub: "Each story says what the business was up against, what we built, what changed and why. It also says what the owner did himself and how we are related to the business. No projections, and nothing we could not show you.",
   metaTitle: "Case studies: what Tekmadev built and what happened",
   metaDescription:
-    "Case studies from businesses Tekmadev built websites and systems for, including our own repair shop: what we built, what the owner did himself, and what happened. No projections.",
-  moreHeading: "More results",
-  moreSub: "Results where one line tells the story. Each shows what we built, what the owner did and who they are to us.",
+    "What we built for KeyFoby, Fixible and Stoneworks Interlock, what each owner did himself, and what happened. Fixible is our own repair shop. We print no projections.",
+  /** The index h1. */
+  title: "What we built for real businesses, and what happened next.",
+  lede: "Each study says what we built, what the owner did himself, how we know the business and what changed. We print no projections, and nothing we could not show you.",
+  /** Visually hidden h2 over the list. */
+  listHeading: "The case studies",
+  readLink: "Read the case study",
+  buildsLabel: "More builds",
+  call: { heading: "Find out what we would build for your business." },
+  /** The index ItemList JSON-LD name. */
+  itemListName: "Tekmadev case studies",
+  /** Under the h1 of every study, then " · {long date}". */
+  byline: "By {name}, founder",
+  breadcrumbLabel: "Breadcrumb",
+  breadcrumbHome: "Home",
+  breadcrumbIndex: "Case studies",
+  sourcesHeading: "Sources",
+  faqHeading: "Frequently asked questions",
+  moreHeading: "More case studies",
+  /** The share card's alt, one constant for every study (the card itself names the business). */
+  shareAlt: "Case study by {name}",
+  /** The share card's top-right label and bottom-right line. */
+  shareLabel: "Case study",
+  shareFooterRight: "No projections",
 };

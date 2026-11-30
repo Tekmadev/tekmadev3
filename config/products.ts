@@ -142,7 +142,7 @@ export const productMeta: ProductMeta[] = [
       name: "Webline",
       // Reaches Stripe only when the owner saves the product in Admin, Pricing (lib/product-sync.ts).
       description:
-        "Custom-designed website with the SEO, GEO, and AEO foundation built in. Up to 5 pages, copy written for you, launched on your domain. You own the site, its design and its copy.",
+        "Custom-designed website with the SEO, GEO, and AEO foundation built in. Up to 5 pages, copy written for you, launched on your domain, and 1 Review Magnet included. You own the site, its design and its copy.",
       statementDescriptor: "TEKMADEV WEBLINE",
       imagePath: "/webline/opengraph-image",
     },
@@ -210,9 +210,10 @@ export const productMeta: ProductMeta[] = [
     currency: "cad",
     provisionsClient: false,
     sellFrom: { publicCheckout: false, portalPlans: false },
-    // The homepage and its industry routes print the Plus line while Plus is on
-    // sale (with this setup fee); Phase 4 adds it to /webline.
-    revalidate: HOME_FAMILY_PATHS,
+    // The homepage family and llms.txt print the Plus line while Plus is on sale
+    // (with this setup fee), and /webline (its path, always revalidated) prints
+    // the Plus card and the Plus FAQ.
+    revalidate: [...HOME_FAMILY_PATHS, "/llms.txt"],
     checkout: {
       successPath: "/billing?care=success",
       cancelPath: "/billing?care=cancelled",
@@ -271,8 +272,8 @@ export const productMeta: ProductMeta[] = [
     currency: "cad",
     provisionsClient: false,
     sellFrom: { publicCheckout: true, portalPlans: false },
-    // The homepage and its industry routes print the price while the magnet is on sale.
-    revalidate: HOME_FAMILY_PATHS,
+    // The homepage family and llms.txt print the price while the magnet is on sale.
+    revalidate: [...HOME_FAMILY_PATHS, "/llms.txt"],
     quantity: { min: 1, max: 10 },
     shipping: { countries: ["CA", "US"] },
     checkout: {

@@ -1,64 +1,65 @@
 import type { Metadata } from "next";
-import Link from "next/link";
-import { ArrowRight } from "lucide-react";
-import { Section } from "@/components/Section";
-import { JsonLd } from "@/components/JsonLd";
 import { business } from "@/config/site";
-import { crumbsJsonLd, socialMeta } from "@/lib/seo";
-import { publishedLeadMagnets, toolsHub, TOOLS_PATH } from "@/config/lead-magnets";
+import { toolsDemo } from "@/config/home";
+import { liveTools, toolsPage } from "@/config/tools";
+import { TOOLS_PATH } from "@/config/lead-magnets";
+import { crumbsJsonLd, itemListJsonLd, socialMeta } from "@/lib/seo";
+import { JsonLd } from "@/components/JsonLd";
+import { PageHeader } from "@/components/home/ui/PageHeader";
+import { HomeSection } from "@/components/home/ui/HomeSection";
+import { ToolList } from "@/components/home/ui/ToolList";
+import { ToolsDemo } from "@/components/tools/ToolsDemo";
+
+const URL = `${business.url}${TOOLS_PATH}`;
+const DEMO_TITLE = `${toolsDemo.id}-title`;
 
 export const metadata: Metadata = {
-  title: toolsHub.metaTitle,
-  description: toolsHub.metaDescription,
-  alternates: { canonical: `${business.url}${TOOLS_PATH}` },
-  ...socialMeta({
-    title: toolsHub.metaTitle,
-    description: toolsHub.metaDescription,
-    url: `${business.url}${TOOLS_PATH}`,
-  }),
+  title: toolsPage.meta.title,
+  description: toolsPage.meta.description,
+  alternates: { canonical: URL },
+  ...socialMeta({ title: toolsPage.meta.title, description: toolsPage.meta.description, url: URL }),
 };
 
-export default function ToolsIndex() {
-  const tools = publishedLeadMagnets();
-
+/**
+ * /tools (docs/3.5/PHASE4_PLAN.md 3.6.1): the live tools only (config/tools.ts
+ * `live`, so nothing names or links to a tool whose page has not shipped),
+ * then the missed-call demo, the homepage's phone demo as a section of its
+ * own. Static: nothing here waits on the server.
+ *
+ * The page ends in the paper demo band right above the footer, whose own top
+ * rule closes it, so the band drops its bottom rule (two rules would double).
+ */
+export default function ToolsPage() {
+  const tools = liveTools();
   return (
-    <Section className="pb-24 pt-32 sm:pt-40">
+    <>
       <JsonLd
         data={crumbsJsonLd([
           { name: "Home", url: business.url },
-          { name: "Free tools", url: `${business.url}${TOOLS_PATH}` },
+          { name: "Free tools", url: URL },
+        ])}
+      />
+      <JsonLd
+        data={itemListJsonLd(toolsPage.itemListName, [
+          ...tools.map((t) => ({ name: t.name, url: `${business.url}${t.href}` })),
+          { name: toolsDemo.name, url: `${URL}#${toolsDemo.id}` },
         ])}
       />
 
-      <div className="mx-auto max-w-3xl">
-        <p className="eyebrow">{toolsHub.eyebrow}</p>
-        <h1 className="display-xl mt-6 text-balance text-4xl sm:text-5xl lg:text-6xl">
-          {toolsHub.title}
-        </h1>
-        <p className="mt-6 text-pretty text-lg leading-relaxed text-ink-2">{toolsHub.sub}</p>
+      <PageHeader id="free-tools" title={toolsPage.h1} lede={toolsPage.lede} />
 
-        <ul className="mt-12 flex flex-col">
-          {tools.map((t) => (
-            <li key={t.slug} className="border-t border-line last:border-b">
-              <Link href={`${TOOLS_PATH}/${t.slug}`} className="group block py-7">
-                <div className="flex flex-wrap items-center gap-3">
-                  <h2 className="display-m text-xl text-ink transition-colors group-hover:text-gold sm:text-2xl">
-                    {t.name}
-                  </h2>
-                  <span className="rounded-full border border-line-strong bg-bg-2 px-2.5 py-0.5 text-xs text-ink-3">
-                    {t.cardMeta}
-                  </span>
-                </div>
-                <p className="mt-2.5 text-base leading-relaxed text-ink-3">{t.cardBlurb}</p>
-                <span className="mt-3.5 inline-flex items-center gap-1.5 text-sm font-medium text-gold">
-                  Open the tool
-                  <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
-                </span>
-              </Link>
-            </li>
-          ))}
-        </ul>
-      </div>
-    </Section>
+      {tools.length > 0 ? (
+        <HomeSection id="tools" labelledBy="tools-title" tone="bone" size="M" className="pt-0 md:pt-0 lg:pt-0">
+          <h2 id="tools-title" className="sr-only">
+            {toolsPage.listHeading}
+          </h2>
+          <ToolList tools={tools} location="tools_page" />
+        </HomeSection>
+      ) : null}
+
+      <HomeSection id={toolsDemo.id} labelledBy={DEMO_TITLE} tone="paper" size="L" className="border-b-0!">
+        <ToolsDemo titleId={DEMO_TITLE} />
+      </HomeSection>
+    </>
   );
 }

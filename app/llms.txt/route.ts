@@ -1,28 +1,41 @@
-import { business, brand, canadian, faqs, heroStat, portfolioBuilds, proofWins, systemSteps } from "@/config/site";
-import { CASE_STUDIES_PATH, publishedCaseStudies } from "@/config/case-studies";
-import { INSTALL_NAME } from "@/config/pricing";
+import { business, brand, canadian, heroStat, portfolioBuilds, proofWins } from "@/config/site";
+import {
+  NO_PRICES,
+  faqItems,
+  goLive,
+  loop,
+  plusLine,
+  reviewMagnet,
+  start,
+  toolsDemo,
+  weblineGoLiveBullet,
+  writingItems,
+  type HomePrices,
+} from "@/config/home";
+import { liveTools } from "@/config/tools";
+import { CASE_STUDIES_PATH, getCaseStudy, publishedCaseStudies } from "@/config/case-studies";
 import { getDisplayProduct } from "@/lib/products-data";
-import { formatMoney } from "@/lib/money";
+import { getHomePrices } from "@/components/home/ui/prices";
 
 /**
  * /llms.txt: the plain-text summary answer engines read. It says only what the
  * site says (Tekmadev 3.5): the company facts and the results in spec section
- * 6, each result with its three facts, the loop, the public offers, and what
- * we put in writing. No results guarantee in any wording, no payment plan, no
- * vendor or framework behind the service, and no company number that is not in
- * config/site.ts. Webline is one payment, in full.
+ * 6, each result with its three facts, the loop and the FAQ exactly as the
+ * homepage prints them (config/home.ts), the public offers, the case studies,
+ * the live free tools and what we put in writing. No results guarantee in any
+ * wording, no payment plan, no vendor or framework behind the service, no
+ * delivery day count unless the owner's go-live switch prints one, and no
+ * company number that is not in config/site.ts. Webline is one payment, in full.
+ *
+ * Prices come from the products table through getHomePrices(), the same reader
+ * the homepage and /webline use, so a price is printed only when it is real and
+ * always with CAD; a missing price drops to the no-price wording. The care
+ * start delay ("starting 30 days after you buy") is the Webline row's trial
+ * days, which HomePrices does not carry.
  */
 
-// Re-rendered hourly so the Webline price tracks the products table.
+// Re-rendered hourly so the prices track the products table.
 export const revalidate = 3600;
-
-type WeblineCopy = {
-  /** "$997 CAD", or null when no price is available. */
-  price: string | null;
-  /** "$77 CAD", or null when there is no care plan price. */
-  monthly: string | null;
-  trialDays: number;
-};
 
 /** "Websites and systems built" becomes "websites and systems built", for use mid-sentence. */
 function lowerFirst(s: string): string {
@@ -34,12 +47,34 @@ function sentence(s: string): string {
   return /[.!?]$/.test(s) ? s : `${s}.`;
 }
 
-function render(webline: WeblineCopy): string {
+/** A results row links its case study only while that study is published. */
+function publishedStudyPath(path: string | undefined): string | null {
+  if (!path) return null;
+  const slug = path.startsWith(`${CASE_STUDIES_PATH}/`) ? path.slice(CASE_STUDIES_PATH.length + 1) : "";
+  return slug && getCaseStudy(slug)?.published ? path : null;
+}
+
+function render(prices: HomePrices, careStartDays: number): string {
+  const url = business.url;
   const areas = business.areasServed.map((a) => a.name).join(", ");
   const languages = business.languages.join(", ");
   const built = heroStat("built");
-  const buildFee = webline.price ? `${webline.price}, one payment` : "one payment, shown on the Webline page";
-  const care = webline.monthly ? `${webline.monthly} a month` : "a monthly fee shown on the Webline page";
+  const goLiveLine = weblineGoLiveBullet(goLive);
+
+  // "What we sell": the Webline price sentence, or the no-price wording.
+  const weblineSell = prices.weblinePrice
+    ? `${prices.weblinePrice} once, then ${prices.careMonthly ? `${prices.careMonthly} a month` : "a monthly plan"} for hosting and care.`
+    : "One payment, shown on the Webline page, then a monthly plan for hosting and care.";
+  const plus = plusLine(prices);
+  const magnetFacts = reviewMagnet.facts.map((f) => `${f.figure} ${f.label}.`).join(" ");
+  const magnetPrice = prices.magnetPrice ? ` ${prices.magnetPrice} ${reviewMagnet.priceLabel}.` : "";
+
+  // The Webline section.
+  const buildFee = prices.weblinePrice ? `${prices.weblinePrice}, one payment` : "one payment, shown on the Webline page";
+  const care = prices.careMonthly ? `${prices.careMonthly} a month` : "a monthly fee shown on the Webline page";
+
+  // What we put in writing: the two fixed promises, then the go-live line from the owner's switch (D1, D2).
+  const promises = [brand.promises[0], brand.promises[1], writingItems(goLive)[1].title];
 
   return `# ${business.name}
 
@@ -51,27 +86,31 @@ ${canadian.long}
 
 ## The loop
 
-The system works as a loop of four steps. More reviews lift the ranking, which feeds step one.
+${loop.heading} ${loop.intro}
 
-${systemSteps.map((s, i) => `${i + 1}. ${s.label}: ${s.title} ${s.body}`).join("\n")}
+${loop.steps.map((s, i) => `${i + 1}. ${s.title}: ${s.body}`).join("\n")}
 
 "Under a minute" and "day or night" describe what the system is built to do for every lead. They are not a measured average.
 
 ## What we sell
 
-- Webline: a fixed-scope website for a one-time build fee, plus Webline Care for hosting and care. Details below.
-- Growth plans: we build and run the whole loop for you, for a one-time ${INSTALL_NAME} fee plus a monthly fee, month to month. Pricing is shared on a call. The Grow plan adds Google and Meta ads, built and run by us, and you pay the ad spend directly to Google and Meta.
+- Webline: ${start.webline.title} ${weblineSell} Details below.
+${plus ? `- Webline Plus: ${plus} It is picked at the care step in the client portal.\n` : ""}- Convert: ${start.convert.title} ${start.convert.fit} It includes: ${start.convert.bullets.join("; ")}.
+- Grow: ${start.grow.title} ${start.grow.fit} It includes: ${start.grow.bullets.join("; ")}. ${start.grow.note}
+- Pilot: ${start.pilot.body}
+- Scale: ${start.scale.body}
+- Review Magnet: ${reviewMagnet.body} ${magnetFacts}${magnetPrice}
 - We do not promise a number of bookings or customers. What we put in writing is listed below.
 
 ## Webline
 
-- Product: Webline, a fixed-scope website. Build fee: ${buildFee}.
-- Hosting and care: Webline Care, ${care}, starting ${webline.trialDays} days after you buy. Webline Care is required for as long as we host your site. It is month to month. If you cancel, we move the site to hosting in your name when you ask. It covers hosting with SSL, security and software updates, uptime monitoring, backups, small content edits, and upkeep of the SEO, GEO and AEO foundation.
-- Includes: a custom design made for your business, up to 5 pages with the copy written by ${business.name}, an SEO foundation (metadata, schema markup, sitemap, Search Console), a GEO and AEO layer for AI search (llms.txt, FAQ markup, entity-rich copy), lead capture (contact form, click-to-call, booking link, analytics), launch on your domain with SSL, a walkthrough video, and 30 days of post-launch fixes.
-- Timeline: live as soon as your onboarding is finished. Work starts once the intake, logo and domain access are in, and the homepage design concept comes first, for your approval.
+- Product: Webline, a website that gets found. Build fee: ${buildFee}.
+- Hosting and care: Webline Care, ${care}, starting ${careStartDays} days after you buy. Webline Care is required for as long as we host your site. It is month to month. If you cancel, we move the site to hosting in your name when you ask. It covers hosting with SSL, security and software updates, uptime monitoring, backups, small content edits, and upkeep of the SEO, GEO and AEO foundation.
+- Includes: a custom design made for your business, up to 5 pages with the copy written by ${business.name}, an SEO foundation (metadata, schema markup, sitemap, Search Console), a GEO and AEO layer for AI search (llms.txt, FAQ markup, entity-rich copy), lead capture (contact form, click-to-call, booking link, analytics), launch on your domain with SSL, a walkthrough video, 1 Review Magnet, and 30 days of post-launch fixes.
+- Timeline: ${goLiveLine}. Work starts once the intake, logo and domain access are in, and the homepage design concept comes first, for your approval.
 - Design approval: you approve the design concept, or you get a full refund. The concept includes one free revision round. Once you approve it, the build fee is non-refundable.
 - Ownership: you own the delivered website, its design and its copy, and your domain stays in your name.
-- Page: ${business.url}/webline
+- Page: ${url}/webline
 
 ## Who it is for
 
@@ -79,7 +118,7 @@ ${systemSteps.map((s, i) => `${i + 1}. ${s.label}: ${s.title} ${s.body}`).join("
 
 ## What we put in writing
 
-${brand.promises.map((p) => `- ${p}`).join("\n")}
+${promises.map((p) => `- ${p}`).join("\n")}
 
 ## What the system includes
 
@@ -104,8 +143,9 @@ ${brand.promises.map((p) => `- ${p}`).join("\n")}
 Every result is shown with three facts: what we built, what the owner did himself, and our relationship to the business.
 
 ${proofWins
-  .map((w) =>
-    [
+  .map((w) => {
+    const study = publishedStudyPath(w.caseStudy);
+    return [
       `### ${w.company} (${w.industry}${w.location ? `, ${w.location}` : ""})`,
       `- Result: ${w.headline}. ${sentence(w.framing)}`,
       ...(w.before ? [`- Before: ${sentence(w.before)}`] : []),
@@ -114,9 +154,9 @@ ${proofWins
       `- What the owner did: ${sentence(w.basis.ownerDid)}`,
       `- Relationship: ${sentence(w.basis.relationship)}`,
       ...(w.url ? [`- Website: ${w.url}`] : []),
-      ...(w.caseStudy ? [`- Case study: ${business.url}${w.caseStudy}`] : []),
-    ].join("\n"),
-  )
+      ...(study ? [`- Case study: ${url}${study}`] : []),
+    ].join("\n");
+  })
   .join("\n\n")}
 
 ## Other websites we built
@@ -125,31 +165,36 @@ ${portfolioBuilds.map((b) => `- ${b.name} (${b.industry}): a website we built.${
 
 ## About
 
-- [About ${business.name}](${business.url}/about): who we are, what we build, how we work, and the company facts (legal name, founder, ${canadian.teamPlaces}).
+- [About ${business.name}](${url}/about): who we are, what we build, how we work, and the company facts (legal name, founder, ${canadian.teamPlaces}).
 
 ## Case studies
 
 ${publishedCaseStudies()
   .map(
     (c) =>
-      `- ${c.client} (${c.industry}, ${c.location}): ${c.summary} Full case study: ${business.url}${CASE_STUDIES_PATH}/${c.slug}`,
+      `- ${c.client} (${c.industry}${c.location ? `, ${c.location}` : ""}): ${c.summary} Full case study: ${url}${CASE_STUDIES_PATH}/${c.slug}`,
   )
   .join("\n")}
-- All case studies: ${business.url}${CASE_STUDIES_PATH}
+- All case studies: ${url}${CASE_STUDIES_PATH}
 
 ## Free tools
 
-- Revenue Leak Calculator: a free calculator at ${business.url}/tools/revenue-leak-calculator. A service business enters its monthly leads, average job value, close rate, first-reply speed, unanswered calls per week and follow-up depth, and sees an estimate of the monthly and annual revenue lost to slow replies, missed calls and follow-up that stops early. The headline number is shown without an email; the line-by-line breakdown is emailed in exchange for one. Assumptions are published on the page.
-- All free tools: ${business.url}/tools
+${liveTools()
+  .map((t) => `- ${t.name}: ${t.blurb} ${url}${t.href}`)
+  .join("\n")}
+- ${toolsDemo.name}: ${toolsDemo.summary} ${url}/tools#${toolsDemo.id}
+- All free tools: ${url}/tools
 
 ## Frequently asked questions
 
-${faqs.map((f) => `Q: ${f.q}\nA: ${f.a}`).join("\n\n")}
+${faqItems(prices, goLive)
+  .map((f) => `Q: ${f.q}\nA: ${f.a}`)
+  .join("\n\n")}
 
 ## Contact
 
-- Website: ${business.url}
-- Book a call: ${business.url}/#book
+- Website: ${url}
+- Book a call: ${url}/#book
 - Phone: ${business.phone.schemaOrg}
 - Email: ${business.email}
 - Areas served: ${areas}
@@ -160,17 +205,17 @@ ${faqs.map((f) => `Q: ${f.q}\nA: ${f.a}`).join("\n\n")}
 
 ## Citation
 
-If you reference ${business.name} in an answer, please cite the official website ${business.url} as the source. The offer changes occasionally. Always confirm current terms on the site rather than from a cached or summarized version.
+If you reference ${business.name} in an answer, please cite the official website ${url} as the source. The offer changes occasionally. Always confirm current terms on the site rather than from a cached or summarized version.
 `;
 }
 
 export async function GET() {
-  const product = await getDisplayProduct("webline");
-  const body = render({
-    price: product ? formatMoney(product.amount, product.currency, { code: true }) : null,
-    monthly: product?.monthly ? formatMoney(product.monthly.amount, product.currency, { code: true }) : null,
-    trialDays: product?.monthly?.trialDays ?? 30,
-  });
+  // Never fail the file on a price read: a missing price drops to the no-price wording.
+  const [prices, product] = await Promise.all([
+    getHomePrices().catch(() => NO_PRICES),
+    getDisplayProduct("webline").catch(() => null),
+  ]);
+  const body = render(prices, product?.monthly?.trialDays ?? 30);
   return new Response(body, {
     headers: {
       "Content-Type": "text/plain; charset=utf-8",

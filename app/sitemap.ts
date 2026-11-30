@@ -2,13 +2,23 @@ import type { MetadataRoute } from "next";
 import { business } from "@/config/site";
 import { GUIDE_PUBLISHED, guides } from "@/lib/content";
 import { getPublishedPostSlugs } from "@/lib/blog-data";
-import { publishedLeadMagnets } from "@/config/lead-magnets";
+import { liveTools } from "@/config/tools";
 import { CASE_STUDIES_PATH, publishedCaseStudies } from "@/config/case-studies";
 
 const SITE_URL = business.url;
 
 const legalRoutes = ["/privacy", "/terms", "/cookies", "/account-deletion"];
 
+/**
+ * Canonical, indexable pages only (Phase 4, PHASE4_PLAN 4.5):
+ * - every live free tool (config/tools.ts liveTools()), so an unbuilt tool is
+ *   never listed; every published case study, with its own dateModified.
+ * - not /for/*: each industry route canonicalises to /, so listing them would
+ *   ask search engines to index copies of the homepage.
+ * - not /grow, /grow/welcome or /start: noindexed on purpose (a paid-traffic
+ *   landing page and a private plans page). robots.ts keeps them crawlable so
+ *   crawlers can read that noindex.
+ */
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const now = new Date();
   const posts = await getPublishedPostSlugs();
@@ -38,8 +48,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       changeFrequency: "monthly",
       priority: 0.7,
     },
-    ...publishedLeadMagnets().map((m) => ({
-      url: `${SITE_URL}/tools/${m.slug}`,
+    ...liveTools().map((t) => ({
+      url: `${SITE_URL}${t.href}`,
       lastModified: now,
       changeFrequency: "monthly" as const,
       priority: 0.7,

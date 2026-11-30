@@ -71,6 +71,33 @@ export function toolById(id: ToolId): HomeTool | undefined {
   return tools.items.find((t) => t.id === id);
 }
 
+/**
+ * The free tools page, /tools (Tekmadev 3.5, Phase 4): the live tools from
+ * `items`, then the missed-call demo as a section of its own. The demo's copy
+ * is `toolsDemo` in config/home.ts (llms.txt reads it too), and the demo is
+ * never an entry in `items`: that list also feeds the homepage's Free tools
+ * section, whose own hero is the demo.
+ */
+export const toolsPage: {
+  meta: { title: string; description: string };
+  h1: string;
+  lede: string;
+  /** The visually hidden h2 over the tool rows. */
+  listHeading: string;
+  /** The ItemList JSON-LD's name. */
+  itemListName: string;
+} = {
+  meta: {
+    title: "Free tools: see what missed calls and slow replies cost you",
+    description:
+      "Work out what slow replies and missed calls cost you each month, and watch a missed call get answered and booked. Free, with no email needed to see the answer.",
+  },
+  h1: "Free tools that show you the answer first.",
+  lede: "Use one, see what it says, and decide for yourself whether a call is worth it. No email is needed to see the answer.",
+  listHeading: "Tools",
+  itemListName: "Free tools from Tekmadev",
+};
+
 const COUNT_WORDS = ["Zero", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine"];
 
 /** "One free tool. No email needed to see the answer." Words for 1 to 9, digits after. "" for none (the section is hidden then). */

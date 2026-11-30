@@ -366,7 +366,8 @@ const templates = [
         "Fixible is our own phone and device repair shop in Hamilton. It gets calls every day with $0 in ads, through Google and AI search. Customers say ChatGPT and Gemini sent them. We built the website and the search work. No ads, ever.",
       ),
       bullets([
-        "KeyFoby, a mobile car locksmith in Hamilton, went from 2 or 3 leads a week, from Facebook Marketplace, to more than 50 a week. We built the website and its search rankings. He ran his own ads. Family business.",
+        // Owner decisions 2026-11-29: KeyFoby is a client, and we helped build his ads while he ran them.
+        "KeyFoby, a mobile car locksmith in Hamilton and a client, went from 2 or 3 leads a week, from Facebook Marketplace, to more than 50 a week. We built the website and its search rankings, and helped build his ads. He ran the ads himself.",
         "Stoneworks Interlock, a client: revenue went from $8K to $31K a month in 5 months. We built the site. The owner ran his own ads to it.",
         "Founded in 2019. 20+ websites and systems built since 2019.",
       ]),

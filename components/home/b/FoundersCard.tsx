@@ -1,6 +1,8 @@
 import Image from "next/image";
-import { founders, type Founder } from "@/config/home";
+import { fill, founders, homeA11y, type Founder } from "@/config/home";
+import { business } from "@/config/site";
 import { cn } from "@/lib/cn";
+import { ProfileMark } from "@/components/home/ui/ProfileMark";
 
 /**
  * The founders card beside "What we put in writing" (PHASE3_DESIGN.md 2.10,
@@ -16,6 +18,12 @@ import { cn } from "@/lib/cn";
  * - One portrait: a 112 or 128px frame, drawn at about 137 or 157px.
  * - Two portraits: half the card each, the pair capped at 520px below 1024
  *   (where the card spans the page), so the faces never outgrow the words.
+ *
+ * `profiles` (Phase 4, /about) adds the founder's public profiles after the
+ * captions: 44px round outline links that open in a new tab, carry rel="me"
+ * (the same URLs are sameAs in the Person schema) and are named for screen
+ * readers as "Shajeed I. on LinkedIn (opens in a new tab)". Without it the
+ * card renders exactly as before.
  */
 
 const FRAME = "relative shrink-0 overflow-hidden rounded-[16px] border border-line bg-bg-3";
@@ -42,7 +50,29 @@ function hasPhoto(p: Founder): p is Founder & { photo: NonNullable<Founder["phot
   return p.photo !== null;
 }
 
-export function FoundersCard(): React.JSX.Element {
+/** The founder's profile links, one 44px round outline link per network. */
+function Profiles({ className }: { className?: string }) {
+  const founder = business.privacyOfficer;
+  return (
+    <ul role="list" className={cn("flex flex-wrap items-center gap-2", className)}>
+      {founder.profiles.map((p) => (
+        <li key={p.network}>
+          <a
+            href={p.url}
+            target="_blank"
+            rel="me noopener noreferrer"
+            aria-label={`${fill(founders.profileLabel, { name: founder.name, network: p.label })} ${homeA11y.externalSuffix}`}
+            className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-line-strong text-ink-3 transition-colors duration-150 hover:border-ink/40 hover:text-ink"
+          >
+            <ProfileMark network={p.network} />
+          </a>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+export function FoundersCard({ profiles = false }: { profiles?: boolean }): React.JSX.Element {
   const people = founders.people;
   const withPhotos = people.filter(hasPhoto);
   const pair = withPhotos.length >= 2;
@@ -50,28 +80,42 @@ export function FoundersCard(): React.JSX.Element {
   const lead = withPhotos[0] ?? null;
   const captions = lead ? [lead, ...people.filter((p) => p !== lead)] : people;
 
+  const captionList = (
+    // Balanced, so a caption that wraps breaks after the name ("Shajeed I.," / "founder, Hamilton").
+    <ul className={cn("min-w-0 space-y-1.5 text-[15px] leading-[1.35] text-balance", !profiles && "pb-0.5")}>
+      {captions.map((p, i) => (
+        <li key={p.caption} className={i === 0 ? "font-semibold text-ink" : "text-ink-2"}>
+          {p.caption}
+        </li>
+      ))}
+    </ul>
+  );
+
   return (
     <div className="rounded-[24px] border border-line-strong bg-surface p-6 lg:p-8">
       {pair ? (
-        <ul className="grid grid-cols-2 gap-4 sm:max-w-[520px] lg:max-w-none">
-          {people.map((p) => (
-            <li key={p.caption}>
-              {hasPhoto(p) ? <Portrait person={p} sizes={SIZES_PAIR} className="aspect-[4/5] w-full" /> : null}
-              <p className="mt-3 text-[15px] leading-[1.35] text-ink-2 text-balance">{p.caption}</p>
-            </li>
-          ))}
-        </ul>
-      ) : (
-        <div className="flex items-end gap-5">
-          {lead ? <Portrait person={lead} sizes={SIZES_SINGLE} className="h-[140px] w-[112px] lg:h-[160px] lg:w-[128px]" /> : null}
-          {/* Balanced, so a caption that wraps breaks after the name ("Shajeed I.," / "founder, Hamilton"). */}
-          <ul className="min-w-0 space-y-1.5 pb-0.5 text-[15px] leading-[1.35] text-balance">
-            {captions.map((p, i) => (
-              <li key={p.caption} className={i === 0 ? "font-semibold text-ink" : "text-ink-2"}>
-                {p.caption}
+        <>
+          <ul className="grid grid-cols-2 gap-4 sm:max-w-[520px] lg:max-w-none">
+            {people.map((p) => (
+              <li key={p.caption}>
+                {hasPhoto(p) ? <Portrait person={p} sizes={SIZES_PAIR} className="aspect-[4/5] w-full" /> : null}
+                <p className="mt-3 text-[15px] leading-[1.35] text-ink-2 text-balance">{p.caption}</p>
               </li>
             ))}
           </ul>
+          {profiles ? <Profiles className="mt-4" /> : null}
+        </>
+      ) : (
+        <div className="flex items-end gap-5">
+          {lead ? <Portrait person={lead} sizes={SIZES_SINGLE} className="h-[140px] w-[112px] lg:h-[160px] lg:w-[128px]" /> : null}
+          {profiles ? (
+            <div className="min-w-0">
+              {captionList}
+              <Profiles className="mt-3" />
+            </div>
+          ) : (
+            captionList
+          )}
         </div>
       )}
       <p className="mt-6 text-[18px] leading-[1.4] text-ink text-pretty lg:text-[20px]">{founders.statement}</p>

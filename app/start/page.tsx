@@ -70,11 +70,14 @@ export default async function StartPage({
     dealInfo = describeDeal(match);
   }
 
+  // The header and the footer sit outside <main id="main">, the skip link's target (Nav renders the link).
   return (
-    <main className="relative min-h-screen bg-bg text-ink">
+    <>
       <Nav />
-      <StartLadder tiers={tiers} pilot={pilot} deal={dealCode} dealInfo={dealInfo} trialDays={PLAN_TRIAL_DAYS} />
+      <main id="main" className="relative bg-bg text-ink outline-none">
+        <StartLadder tiers={tiers} pilot={pilot} deal={dealCode} dealInfo={dealInfo} trialDays={PLAN_TRIAL_DAYS} />
+      </main>
       <Footer />
-    </main>
+    </>
   );
 }

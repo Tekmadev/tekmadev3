@@ -330,20 +330,24 @@ export function guideArticleJsonLd(guide: Guide, path: string) {
 // ---- Case study schema ----
 
 /**
- * An Article about the business (a LocalBusiness with its own url and city), by
- * the founder, published by us. When the company itself owns the business
- * (`ownedByCompany`) it carries parentOrganization so no engine has to infer
- * it. Fixible, our own repair shop, does not carry it until the owner confirms
- * that the company, not the founder, owns it (decision D6). The share image is the route's own opengraph-image, and each
+ * An Article about the business (a LocalBusiness with its own url, and its
+ * city where the owner has confirmed one), by the founder, published by us.
+ * `address` is emitted only when the study has one (Stoneworks has none until
+ * the owner says where it is: no invented address). When the company itself
+ * owns the business (`ownedByCompany`) it carries parentOrganization so no
+ * engine has to infer it. Fixible, our own repair shop, does not carry it
+ * until the owner confirms that the company, not the founder, owns it
+ * (decision D6). The share image is the route's own opengraph-image, and each
  * cited survey is listed as a citation so the numbers in the text have a
- * visible origin.
+ * visible origin. No rating, no review, no VideoObject.
  */
 export function caseStudyJsonLd(study: CaseStudy, path: string) {
+  const a = study.about.address;
   return {
     "@context": "https://schema.org",
     "@type": "Article",
     "@id": `${SITE_URL}${path}#article`,
-    headline: `${study.h1} ${study.h1Accent}`,
+    headline: [study.h1, study.h1Accent].filter(Boolean).join(" "),
     description: study.metaDescription,
     inLanguage: "en-US",
     isPartOf: { "@id": `${SITE_URL}#website` },
@@ -351,12 +355,9 @@ export function caseStudyJsonLd(study: CaseStudy, path: string) {
       "@type": study.about.types,
       name: study.about.name,
       url: study.about.url,
-      address: {
-        "@type": "PostalAddress",
-        addressLocality: study.about.locality,
-        addressRegion: study.about.region,
-        addressCountry: study.about.country,
-      },
+      ...(a
+        ? { address: { "@type": "PostalAddress", addressLocality: a.locality, addressRegion: a.region, addressCountry: a.country } }
+        : {}),
       // A business the company owns is said to be ours, so no engine has to infer it.
       ...(study.about.ownedByCompany ? { parentOrganization: { "@id": `${SITE_URL}#organization` } } : {}),
     },
@@ -472,6 +473,16 @@ export function blogPostingJsonLd(post: BlogPostWithRefs, path: string) {
     mainEntityOfPage: `${SITE_URL}${path}`,
     ...(post.category ? { articleSection: post.category.name } : {}),
     ...(post.keywords?.length ? { keywords: post.keywords.join(", ") } : {}),
+  };
+}
+
+/** A list of pages (the case study index, the free tools page). Names and URLs only: no offer, no rating. */
+export function itemListJsonLd(name: string, items: { name: string; url: string }[]) {
+  return {
+    "@context": "https://schema.org",
+    "@type": "ItemList",
+    name,
+    itemListElement: items.map((it, i) => ({ "@type": "ListItem", position: i + 1, name: it.name, url: it.url })),
   };
 }
 

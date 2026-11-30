@@ -7,8 +7,9 @@
  * (lead_magnet_submissions), and the delivery is shared, so the next magnet is
  * a config entry plus a page, never a new pipeline.
  *
- * `published: false` keeps a magnet out of the hub, the sitemap and llms.txt
- * while its page is still being written.
+ * `published: false` keeps a magnet off /tools, the sitemap and llms.txt while
+ * its page is still being written (config/tools.ts derives the tool's `live`
+ * flag from it). The /tools page copy is `toolsPage` in config/tools.ts.
  *
  * Tools show no Tekmadev stats. A calculator states every assumption its maths
  * uses, with the numbers read from the constants, so the page can never
@@ -67,22 +68,17 @@ export function publishedLeadMagnets(): LeadMagnet[] {
   return leadMagnets.filter((m) => m.published);
 }
 
-/** The hub at /tools. */
-export const toolsHub = {
-  eyebrow: "Free tools",
-  title: "Free tools that give you the number first.",
-  sub: "No demo, no discovery call, no email wall in front of the answer. Use the tool, see what it says, and decide for yourself whether it is worth a conversation.",
-  metaTitle: "Free growth tools for service businesses",
-  metaDescription:
-    "Free calculators and tools from Tekmadev for service businesses: work out what slow lead response, missed calls and thin follow-up are costing you, in dollars.",
-};
-
-/** Everything the Revenue Leak Calculator page says. */
+/**
+ * Everything the Revenue Leak Calculator page says. lib/mail/lead-magnet.ts
+ * and lib/admin-api/tools/shape.ts read `fields` and `breakdown`: keep both
+ * keys, their sub-keys and their meaning exactly.
+ */
 export const revenueLeakCopy = {
-  eyebrow: "Free tool · 60 seconds · No card",
-  headline: "Find the money already sitting in",
-  headlineAccent: "your pipeline.",
+  /** The h1. */
+  title: "Find the money already sitting in your pipeline.",
   sub: "Answer six questions and see, in dollars, what slow replies, unanswered calls and follow-up that stops early are costing you every month.",
+  /** The fine-print line under the lede. */
+  fine: "Free. About 60 seconds, and no email needed to see the number.",
 
   fields: {
     leadsPerMonth: {
@@ -129,7 +125,8 @@ export const revenueLeakCopy = {
   },
 
   result: {
-    eyebrow: "Your leak",
+    /** The result panel's label, over the figure. */
+    label: "Your leak",
     heading: "You are leaking about",
     perMonth: "a month",
     annualPrefix: "That is",
@@ -140,7 +137,8 @@ export const revenueLeakCopy = {
   },
 
   gate: {
-    eyebrow: "The breakdown",
+    /** The gate's name. Not printed: above the gate's heading it would be a label over a heading, which the design rules out. */
+    label: "The breakdown",
     heading: "See exactly where it is going.",
     body: "Three line items, your recovered close rate, and what we would do about it. Straight to your inbox, and on this page the second you submit.",
     emailLabel: "Work email",
@@ -175,8 +173,10 @@ export const revenueLeakCopy = {
   },
 
   plan: {
-    eyebrow: "What we would do about it",
-    heading: "This is exactly the leak we install against.",
+    /** The plan section's h2. */
+    heading: "What we would do about it.",
+    /** The result panel's line above its button, once the breakdown is unlocked. */
+    panel: "This is the leak we fix.",
     steps: [
       {
         title: "Every lead gets a reply in under a minute",
@@ -216,6 +216,8 @@ export const revenueLeakCopy = {
     ],
   },
 
+  /** The FAQ's h2, the homepage's words. The questions and answers also feed the FAQPage JSON-LD. */
+  faqHeading: "Straight answers.",
   faqs: [
     {
       q: "Is this just a lead magnet?",

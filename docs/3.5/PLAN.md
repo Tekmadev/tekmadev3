@@ -89,8 +89,8 @@ may be stated. They are never written as a measured average.
 | Subject | Wording | Always shown with |
 |---|---|---|
 | Company | Founded in 2019. 20+ websites and systems built since 2019. Built and supported from Hamilton and Ottawa, Ontario. | Nothing |
-| KeyFoby, mobile car locksmith, Hamilton | From 2 or 3 leads a week, from Facebook Marketplace, to more than 50 a week. | We built the website and its search rankings. He ran his own ads. Family business. |
-| KeyFoby and reviews (not used before the Review Magnet exists on the site) | First 200 Google reviews took about 18 months. The next 50 came in 2 weeks after he got a Review Magnet. | Family business. |
+| KeyFoby, mobile car locksmith, Hamilton | From 2 or 3 leads a week, from Facebook Marketplace, to more than 50 a week. | We built the website and its search rankings, and helped build his ads. He ran the ads himself. Relationship: Client. (Owner decisions of 2026-11-29, section 4.20; short forms keep both halves, for example "Our website and rankings, and help building his ads. He ran them.") |
+| KeyFoby and reviews (not used before the Review Magnet exists on the site) | First 200 Google reviews took about 18 months. The next 50 came in 2 weeks after he got a Review Magnet. | Relationship: Client (4.20). The owner keeps a dated screenshot. |
 | Fixible, phone and device repair, Hamilton | Calls every day with $0 in ads, through Google and AI search. Customers say ChatGPT and Gemini sent them. | We built the website and the search work. No ads, ever. Our own repair shop. |
 | Stoneworks Interlock | Revenue went from $8K to $31K a month in 5 months. | We built the site. The owner ran his own ads to it. Client. |
 | Down2Detail | Named as a website we built. | No number, no result. |
@@ -98,6 +98,12 @@ may be stated. They are never written as a measured average.
 
 Every result carries three small facts: what we built, what the owner did
 himself, and the relationship. No other client is named.
+
+KeyFoby's rows above changed on 2026-11-29 (owner decisions, 4.20). Until
+then they read "We built the website and its search rankings. He ran his own
+ads. Family business." and, for the review numbers, "Family business." Neither
+wording is used for KeyFoby any more, anywhere; the grep gate fails if it comes
+back. Dessert Shot keeps "Family business" if a claim is ever attached to it.
 
 ### 3.3 What we put in writing (replaces the retired guarantee)
 
@@ -194,6 +200,8 @@ The comments that record the old rules are updated in the same edits.
 
 **4.19 Kept, but flagged.** "100% Canadian owned and operated", French in `business.languages`, and the United States and Europe in `areasServed` are company facts outside section 6. They stay until the owner says otherwise (D8). "Technology, Marketing, Development" under the footer logo names activities, not "a marketing company", and stays.
 
+**4.20 KeyFoby is a client, and we helped build his ads (owner decisions, 2026-11-29).** Two decisions override spec section 6, this plan's earlier rows and every older doc for KeyFoby. (1) KeyFoby is a client: he paid for the work like any client. "Family business" never appears with KeyFoby (pages, metadata, JSON-LD, `llms.txt`, alt text, share cards, emails, content files, code comments), and wherever a relationship is shown his reads "Client", the same as Stoneworks. (2) His line is "We built the website and its search rankings, and helped build his ads. He ran the ads himself." It replaces "We built the website and its search rankings. He ran his own ads.", because we helped build his ads and he ran them: no text may say or imply that we ran his ads, or that he made them without us. Short forms keep both halves, for example "Our website and rankings, and help building his ads. He ran them." His three facts: what we built, the website, its search rankings and help building his ads; what the owner did, ran the ads himself; relationship, Client. "About 18 months" and every other must-appear text stay. Applied in Phase 4 integration: `config/home.ts` (ledger notes, result card body and facts, the Review Magnet source line), `config/site.ts` (`proofWins`), `config/case-studies.ts` (the KeyFoby study), `config/about.ts`, `config/grow.ts`, `content/guides.json` (three guides, `updatedAt` moved to 2026-11-29) and the nurture-3 marketing email (its source, `docs/email-templates/marketing/build-marketing.mjs`, then regenerated). `node docs/3.5/grep-gate.mjs` now fails if "family business" or "his own ads" follows "KeyFoby" within a few sentences, before the next business's name. He is also family: the owner checklist asks counsel whether the KeyFoby results need that material connection disclosed. Stoneworks keeps "The owner ran his own ads to it."; Dessert Shot keeps "Family business" if a claim is ever attached to it.
+
 ### Owner decisions this plan adds to section 11 of the spec
 
 - D4. Clients who already signed for the 30-bookings guarantee: honour it to the end of their window (recommended, and what the code now does), or contact them.
@@ -233,6 +241,8 @@ All four claims in the spec were checked in the code and in a browser at 375, 76
 ## 6. Inventory by area
 
 One table per area, with file and line, written by the Phase 0 readers on 2026-11-27 against the code before any Phase 1 edit. Line numbers are as of that commit. The working files stay in `docs/3.5/_inventory/`.
+
+Note, 2026-11-29: wherever a row below (or a file in `docs/3.5/_inventory/`) proposes "Family business" or "He ran his own ads" for KeyFoby, 4.20 supersedes it. The rows stay as the Phase 0 record.
 
 Categories: STAT company numbers that cannot be documented; GUARANTEE the retired guarantee; CASE client claims outside section 6; PAYPLAN payment plans; TENX; OWNERSHIP; UNITS; AGENCY; VENDOR; VOICE; TIME delivery wording (Phase 4); SCHEMA; COMMENT old owner rules this release reverses; OTHER.
 
