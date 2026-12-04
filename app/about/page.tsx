@@ -1,13 +1,24 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowRight, ArrowUpRight } from "lucide-react";
-import { Section } from "@/components/Section";
-import { JsonLd } from "@/components/JsonLd";
-import { CanadianBadge } from "@/components/CanadianBadge";
-import { FounderCard } from "@/components/FounderCard";
 import { business } from "@/config/site";
 import { ABOUT_PATH, about } from "@/config/about";
+import { ledgerItems } from "@/config/home";
+import { toolById } from "@/config/tools";
 import { aboutPageJsonLd, crumbsJsonLd, faqPageJsonLd, socialMeta } from "@/lib/seo";
+import { cn } from "@/lib/cn";
+import { JsonLd } from "@/components/JsonLd";
+import { PageHeader } from "@/components/home/ui/PageHeader";
+import { HomeSection } from "@/components/home/ui/HomeSection";
+import { SectionHead } from "@/components/home/ui/SectionHead";
+import { ButtonLink } from "@/components/home/ui/ButtonLink";
+import { Ledger, ledgerSectionClass } from "@/components/home/ui/Ledger";
+import { FaqDisclosure } from "@/components/home/ui/FaqDisclosure";
+import { CallBand } from "@/components/home/ui/CallBand";
+import { homeType } from "@/components/home/ui/type";
+import { FoundersCard } from "@/components/home/b/FoundersCard";
+import { keepNumbersWithWords as keep } from "@/components/home/b/typeset";
+import { ResultRows } from "@/components/about/ResultRows";
+import { FactsTable } from "@/components/about/FactsTable";
 
 const URL = `${business.url}${ABOUT_PATH}`;
 
@@ -18,35 +29,38 @@ export const metadata: Metadata = {
   ...socialMeta({ title: about.metaTitle, description: about.metaDescription, url: URL }),
 };
 
-const office = business.registeredOffice;
+/** The direct answer under a question-shaped h2, the line AI engines quote: 17px, ink, 600. */
+const ANSWER = "max-w-[60ch] text-[17px] font-semibold leading-[1.5] tracking-[-0.005em] text-ink text-pretty";
+/** A row or group title: 17px, ink, 600. */
+const ROW_TITLE = "text-[17px] font-semibold leading-[1.35] tracking-[-0.005em] text-ink text-balance";
+/** An inline link inside running text: gold-deep by day, gold at night, 1px underline (globals.css sets the offset). */
+const INLINE_LINK =
+  "font-medium text-gold-deep underline decoration-current/40 transition-colors duration-150 hover:text-ink hover:decoration-current dark:text-gold dark:hover:text-ink";
 
-// Entity facts, stated once and identically to the footer and the schema.
-const FACTS: { label: string; value: string; href?: string }[] = [
-  { label: "Legal name", value: business.legalName },
-  { label: "Founder", value: business.privacyOfficer.name },
-  { label: "Founded", value: String(business.foundingYear) },
-  { label: "Headquarters", value: `${office.city}, ${office.province}, ${office.country}` },
-  { label: "Address", value: `${office.line1}, ${office.city}, ${office.province} ${office.postalCode}` },
-  { label: "Phone", value: business.phone.display, href: `tel:${business.phone.tel}` },
-  { label: "Email", value: business.email, href: `mailto:${business.email}` },
-  { label: "Ownership", value: "100% Canadian owned and operated" },
-  { label: "Serves", value: business.areasServed.map((a) => a.name).join(", ") },
-];
-
-/** A question-shaped heading followed by the direct answer: the form AI engines quote. */
-function Block({ heading, answer, children }: { heading: string; answer: string; children?: React.ReactNode }) {
-  return (
-    <section className="border-t border-line py-12 sm:py-14">
-      <h2 className="display-m text-balance text-2xl text-ink sm:text-3xl">{heading}</h2>
-      <p className="mt-5 text-pretty text-lg leading-relaxed text-ink-2">{answer}</p>
-      {children}
-    </section>
-  );
+/** Keeps the founder's public name ("Shajeed I.") on one line. Spacing only, the words are unchanged. */
+function keepName(text: string): string {
+  const name = business.privacyOfficer.name;
+  return text.split(name).join(name.replace(/ /g, "\u00a0"));
 }
 
+/**
+ * /about (PHASE4_PLAN.md, the /about page): developers first, since 2019,
+ * Hamilton and Ottawa. The only page that frames Tekmadev as an engineering
+ * team building marketing technology. Every string comes from config/about.ts,
+ * the shared facts from config/site.ts and config/home.ts.
+ *
+ * Bone and paper alternate from the bone header down to the closing band, so
+ * no two paper bands ever touch. The FAQ renders exactly the strings the
+ * FAQPage JSON-LD is built from; everywhere else `keep` holds a number on the
+ * line of the word after it ("6 pm", "2 or 3"), spacing only, never words.
+ */
 export default function AboutPage() {
+  const ledger = [about.ledger.founded, ...ledgerItems(about.ledger.fromHome)];
+  // The band names the calculator, and links to it, only while its page is live.
+  const calculatorLive = toolById("revenue-leak")?.live === true;
+
   return (
-    <Section className="pb-24 pt-32 sm:pt-40">
+    <>
       <JsonLd
         data={[
           aboutPageJsonLd(ABOUT_PATH, about.metaTitle, about.metaDescription),
@@ -54,141 +68,144 @@ export default function AboutPage() {
             { name: "Home", url: business.url },
             { name: "About", url: URL },
           ]),
-          faqPageJsonLd(about.faq.items.map((f) => ({ q: f.q, a: f.a }))),
+          faqPageJsonLd([...about.faq.items]),
         ]}
       />
 
-      <div className="mx-auto max-w-3xl">
-        <p className="eyebrow">{about.eyebrow}</p>
-        <h1 className="display-xl mt-6 text-balance text-4xl sm:text-5xl lg:text-6xl">{about.h1}</h1>
-        <p className="mt-7 text-pretty text-lg leading-relaxed text-ink-2 sm:text-xl">{about.definition}</p>
-        <div className="mt-7">
-          <CanadianBadge variant="pill" />
+      <PageHeader id="about" title={about.h1} lede={business.description}>
+        <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
+          <ButtonLink
+            href="/#book"
+            size="lg"
+            icon="arrow"
+            track={{ event: "book_call_click", location: "about_header" }}
+            className="w-full sm:w-auto"
+          >
+            {about.actions.book}
+          </ButtonLink>
+          <ButtonLink
+            href="/case-studies"
+            variant="secondary"
+            size="lg"
+            track={{ event: "cta_click", location: "about_header" }}
+            className="w-full sm:w-auto"
+          >
+            {about.actions.cases}
+          </ButtonLink>
         </div>
+      </PageHeader>
 
-        <div className="mt-14">
-          <Block heading={about.why.heading} answer={about.why.answer}>
-            {about.why.body.map((p) => (
-              <p key={p} className="mt-4 text-base leading-relaxed text-ink-3">
-                {p}
+      <HomeSection
+        id="facts-ledger"
+        labelledBy="facts-ledger-title"
+        tone="paper"
+        size="ledger"
+        className={ledgerSectionClass(ledger.length)}
+      >
+        <h2 id="facts-ledger-title" className="sr-only">
+          {about.ledger.srHeading}
+        </h2>
+        <Ledger items={ledger} />
+      </HomeSection>
+
+      <HomeSection id="who" labelledBy="who-title" size="M">
+        <div className="grid grid-cols-1 gap-y-10 lg:grid-cols-12 lg:items-start lg:gap-x-6">
+          <div className="lg:col-span-6">
+            <h2 id="who-title" className={cn(homeType.h2, "text-ink")}>
+              {about.who.heading}
+            </h2>
+            <p className={cn(ANSWER, "mt-6 lg:mt-7")}>{keep(keepName(about.who.answer))}</p>
+          </div>
+          <div className="lg:col-span-5 lg:col-start-8">
+            <FoundersCard profiles />
+          </div>
+        </div>
+      </HomeSection>
+
+      <HomeSection id="why" labelledBy="why-title" tone="paper" size="M">
+        <div className="lg:grid lg:grid-cols-12 lg:gap-x-6">
+          <div className="lg:col-span-8">
+            <SectionHead id="why-title" title={about.why.heading} layout="stack" className="mb-6 lg:mb-7" />
+            <p className={ANSWER}>{about.why.answer}</p>
+            {about.why.body.map((paragraph) => (
+              <p key={paragraph} className={cn(homeType.body, "mt-4 max-w-[65ch]")}>
+                {keep(paragraph)}
               </p>
             ))}
-          </Block>
-
-          <Block heading={about.what.heading} answer={about.what.answer}>
-            <dl className="mt-8 grid grid-cols-1 gap-x-10 gap-y-7 sm:grid-cols-2">
-              {about.what.groups.map((g) => (
-                <div key={g.title}>
-                  <dt className="font-display text-base font-bold text-ink">{g.title}</dt>
-                  <dd className="mt-1.5 text-[15px] leading-relaxed text-ink-3">{g.text}</dd>
-                </div>
-              ))}
-            </dl>
-          </Block>
-
-          <Block heading={about.different.heading} answer={about.different.answer}>
-            <ol className="mt-8 flex flex-col gap-7">
-              {about.different.points.map((p, i) => (
-                <li key={p.title} className="flex gap-5">
-                  <span className="number-tabular mt-0.5 font-mono text-sm text-gold">0{i + 1}</span>
-                  <div>
-                    <h3 className="font-display text-base font-bold text-ink">{p.title}</h3>
-                    <p className="mt-1.5 text-[15px] leading-relaxed text-ink-3">{p.text}</p>
-                    {"link" in p && p.link && (
-                      <Link href={p.link.href} className="mt-2 inline-flex items-center gap-1 text-sm text-gold-deep transition-colors hover:text-gold">
-                        {p.link.label} <ArrowRight className="h-3.5 w-3.5" />
-                      </Link>
-                    )}
-                  </div>
-                </li>
-              ))}
-            </ol>
-          </Block>
-
-          <Block heading={about.results.heading} answer={about.results.answer}>
-            <dl className="mt-7 grid grid-cols-2 gap-px overflow-hidden rounded-2xl border border-line-strong bg-line sm:grid-cols-4">
-              {about.results.stats.map((s) => (
-                <div key={s.label} className="flex flex-col-reverse justify-end gap-1.5 bg-surface px-5 py-5">
-                  <dt className="text-xs leading-snug text-ink-4">{s.label}</dt>
-                  <dd className="display-m text-2xl text-ink sm:text-3xl">{s.value}</dd>
-                </div>
-              ))}
-            </dl>
-            <p className="mt-5 text-sm leading-relaxed text-ink-4">{about.results.body}</p>
-            <Link
-              href={about.results.link.href}
-              className="mt-4 inline-flex items-center gap-1 text-sm text-gold-deep transition-colors hover:text-gold"
-            >
-              {about.results.link.label} <ArrowRight className="h-3.5 w-3.5" />
-            </Link>
-          </Block>
-
-          <Block heading={about.proof.heading} answer={about.proof.answer}>
-            <p className="mt-4 text-base leading-relaxed text-ink-3">{about.proof.body}</p>
-            <Link
-              href={about.proof.link.href}
-              className="mt-5 inline-flex items-center gap-2 rounded-full border border-line-strong px-5 py-2.5 text-sm font-medium text-ink transition-colors hover:border-gold hover:text-gold"
-            >
-              {about.proof.link.label} <ArrowUpRight className="h-4 w-4" />
-            </Link>
-          </Block>
-
-          <Block heading={about.who.heading} answer={about.who.answer}>
-            <div className="mt-7">
-              <FounderCard size="lg" />
-            </div>
-            <p className="mt-4 text-base leading-relaxed text-ink-3">{about.who.body}</p>
-          </Block>
-
-          <section className="border-t border-line py-12 sm:py-14">
-            <h2 className="display-m text-2xl text-ink sm:text-3xl">{about.factsHeading}</h2>
-            <dl className="mt-7 divide-y divide-line overflow-hidden rounded-2xl border border-line-strong bg-surface">
-              {FACTS.map((f) => (
-                <div key={f.label} className="grid grid-cols-1 gap-1 px-5 py-3.5 sm:grid-cols-[11rem_1fr] sm:gap-4">
-                  <dt className="text-sm text-ink-4">{f.label}</dt>
-                  <dd className="text-sm font-medium text-ink">
-                    {f.href ? (
-                      <a href={f.href} className="transition-colors hover:text-gold">
-                        {f.value}
-                      </a>
-                    ) : (
-                      f.value
-                    )}
-                  </dd>
-                </div>
-              ))}
-            </dl>
-          </section>
-
-          <section className="border-t border-line py-12 sm:py-14">
-            <h2 className="display-m text-2xl text-ink sm:text-3xl">{about.faq.heading}</h2>
-            <dl className="mt-7 flex flex-col">
-              {about.faq.items.map((f) => (
-                <div key={f.q} className="border-t border-line py-6 first:border-t-0 first:pt-0">
-                  <dt className="font-display text-base font-bold text-ink">{f.q}</dt>
-                  <dd className="mt-2 text-[15px] leading-relaxed text-ink-3">{f.a}</dd>
-                </div>
-              ))}
-            </dl>
-          </section>
-
-          <section className="rounded-3xl border border-line-strong bg-surface p-8 sm:p-10">
-            <h2 className="display-m text-balance text-2xl text-ink sm:text-3xl">{about.cta.heading}</h2>
-            <p className="mt-3 text-base leading-relaxed text-ink-3">{about.cta.body}</p>
-            <div className="mt-7 flex flex-col gap-3 sm:flex-row sm:items-center">
-              <Link
-                href={about.cta.primary.href}
-                className="inline-flex items-center justify-center gap-2 rounded-full bg-ink px-6 py-3.5 text-sm font-medium text-bg transition-colors hover:bg-ink-2"
-              >
-                {about.cta.primary.label} <ArrowRight className="h-4 w-4" />
-              </Link>
-              <Link href={about.cta.secondary.href} className="inline-flex items-center justify-center gap-1.5 px-2 py-2 text-sm text-ink-2 transition-colors hover:text-gold">
-                {about.cta.secondary.label} <ArrowRight className="h-3.5 w-3.5" />
-              </Link>
-            </div>
-          </section>
+          </div>
         </div>
-      </div>
-    </Section>
+      </HomeSection>
+
+      <HomeSection id="what" labelledBy="what-title" size="L">
+        {/* Stacked: a 45-word answer beside a two-line h2 would start above the heading on its last baseline. */}
+        <SectionHead id="what-title" title={about.what.heading} intro={about.what.answer} layout="stack" />
+        <ul role="list" className="grid grid-cols-1 border-t border-line-strong sm:grid-cols-2 sm:gap-x-6">
+          {about.what.groups.map((group) => (
+            // An odd last group spans both columns, so the closing rule runs the full width.
+            <li key={group.title} className="border-b border-line py-5 sm:py-6 sm:last:odd:col-span-2">
+              <h3 className={ROW_TITLE}>{group.title}</h3>
+              <p className={cn(homeType.body, "mt-1.5 max-w-[60ch]")}>{group.text}</p>
+            </li>
+          ))}
+        </ul>
+      </HomeSection>
+
+      <HomeSection id="different" labelledBy="different-title" tone="paper" size="M">
+        <SectionHead id="different-title" title={about.different.heading} intro={about.different.answer} layout="stack" />
+        <ul role="list" className="border-t border-line-strong">
+          {about.different.points.map((point) => (
+            <li key={point.title} className="border-b border-line py-5 sm:py-6 lg:grid lg:grid-cols-12 lg:items-baseline lg:gap-x-6">
+              <h3 className={cn(ROW_TITLE, "lg:col-span-4")}>{point.title}</h3>
+              <p className={cn(homeType.body, "mt-1.5 max-w-[65ch] lg:col-span-8 lg:col-start-5 lg:mt-0")}>
+                {keep(point.text)}
+                {point.link ? (
+                  <>
+                    {" "}
+                    <Link href={point.link.href} className={INLINE_LINK}>
+                      {point.link.label}
+                    </Link>
+                  </>
+                ) : null}
+              </p>
+            </li>
+          ))}
+        </ul>
+      </HomeSection>
+
+      <HomeSection id="results" labelledBy="results-title" size="L">
+        <SectionHead id="results-title" title={about.results.heading} intro={keep(about.results.answer)} layout="stack" />
+        <ResultRows />
+        <p className={cn(homeType.fine, "mt-6 max-w-[62ch]")}>{about.results.note}</p>
+      </HomeSection>
+
+      <HomeSection id="facts" labelledBy="facts-title" tone="paper" size="M">
+        <div className="lg:grid lg:grid-cols-12 lg:gap-x-6">
+          <div className="lg:col-span-8">
+            <h2 id="facts-title" className={cn(homeType.h2, "text-ink")}>
+              {about.factsHeading}
+            </h2>
+            <FactsTable className="mt-8 lg:mt-12" />
+          </div>
+        </div>
+      </HomeSection>
+
+      <HomeSection id="faq" labelledBy="faq-title" size="M">
+        {/* The heading is long for four columns at the h2 size, so from 1024 it takes its own row above the list. */}
+        <div className="grid grid-cols-1 gap-y-8 lg:grid-cols-12 lg:gap-x-6 lg:gap-y-12">
+          <h2 id="faq-title" className={cn(homeType.h2, "text-ink lg:col-span-8")}>
+            {about.faq.heading}
+          </h2>
+          <FaqDisclosure items={about.faq.items} className="border-t border-line-strong lg:col-span-8 lg:col-start-5" />
+        </div>
+      </HomeSection>
+
+      <CallBand
+        id="call"
+        heading={about.cta.heading}
+        body={calculatorLive ? about.cta.body : about.cta.bodyNoTool}
+        location="about_call"
+        secondary={calculatorLive ? about.cta.secondary : undefined}
+      />
+    </>
   );
 }

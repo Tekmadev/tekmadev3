@@ -56,6 +56,9 @@ export const ADMIN_EVENTS = {
   "order.paid": { category: "sales", severity: "success", label: "Order paid" },
   "order.pending": { category: "sales", severity: "info", label: "Payment pending" },
   "order.payment_failed": { category: "sales", severity: "warning", needsAction: true, label: "Payment failed" },
+  // A paid shipped product (Review Magnet). The inbox item is the to-do until someone resolves it.
+  "order.fulfil": { category: "sales", severity: "success", needsAction: true, label: "Order to ship" },
+  "pilot.credited": { category: "sales", severity: "success", label: "Pilot credit applied" },
   "subscription.created": { category: "sales", severity: "success", label: "New subscription" },
   "care.started": { category: "sales", severity: "success", label: "Care plan started" },
   "portal.checkout_started": { category: "sales", severity: "info", label: "Checkout started" },
@@ -67,6 +70,10 @@ export const ADMIN_EVENTS = {
   // Billing
   "order.refunded": { category: "billing", severity: "warning", label: "Refund issued" },
   "order.disputed": { category: "billing", severity: "critical", needsAction: true, label: "Payment disputed" },
+  // Owner only: applying a credit by hand is a money decision (docs/3.5/PHASE2_DESIGN.md, section 11.2).
+  "pilot.credit_conflict": { category: "billing", severity: "warning", audience: "owner", needsAction: true, label: "Pilot credit needs a look" },
+  // Two care plans running for one client (Webline Care and Webline Plus both paid). Cancel one in Stripe.
+  "care.duplicate": { category: "billing", severity: "critical", audience: "owner", needsAction: true, label: "Two care plans running" },
   "subscription.cancel_scheduled": { category: "billing", severity: "warning", needsAction: true, label: "Cancellation scheduled" },
   "subscription.cancel_undone": { category: "billing", severity: "success", label: "Cancellation undone" },
   "subscription.canceled": { category: "billing", severity: "warning", label: "Subscription cancelled" },
@@ -79,6 +86,10 @@ export const ADMIN_EVENTS = {
   "client.provisioned": { category: "clients", severity: "success", label: "Client account created" },
   "client.provision_failed": { category: "clients", severity: "critical", needsAction: true, label: "Paid, but no account" },
   "client.live": { category: "clients", severity: "success", label: "Client went live" },
+  // A Pilot client moved up to Convert or Grow (written through the client.upgraded activity).
+  "client.upgraded": { category: "clients", severity: "success", label: "Client upgraded" },
+  // A client on one plan paid for another it cannot move up to (Webline and the Pilot). No checklist was started.
+  "client.plan_conflict": { category: "clients", severity: "warning", needsAction: true, label: "Bought a second plan" },
   "client.deleted": { category: "clients", severity: "warning", audience: "owner", label: "Client deleted" },
   "member.invite_failed": { category: "clients", severity: "warning", needsAction: true, label: "Portal invite failed" },
   "portal.member_activated": { category: "clients", severity: "info", label: "Client joined the portal" },
@@ -146,6 +157,10 @@ export const ADMIN_EVENTS = {
   "meta.capi_failed": { category: "system", severity: "warning", label: "Meta conversion not delivered" },
   "stripe.webhook_error": { category: "system", severity: "critical", needsAction: true, label: "Stripe event not processed" },
   "stripe.webhook_signature_failed": { category: "system", severity: "warning", label: "Stripe signature check failed" },
+  // The code reached the database before a migration it needs (Tekmadev 3.5 Phase 2 writes new
+  // order columns). The payment is still saved, without the new details. Owner only: only the
+  // owner applies migrations.
+  "system.migration_missing": { category: "system", severity: "critical", audience: "owner", needsAction: true, label: "Database update missing" },
   "cal.webhook_failed": { category: "system", severity: "warning", label: "Booking webhook failed" },
   "lead_magnet.store_failed": { category: "system", severity: "critical", needsAction: true, label: "A free tool submission was lost" },
   "lead.form_store_failed": { category: "system", severity: "critical", needsAction: true, label: "A lead form submission was lost" },

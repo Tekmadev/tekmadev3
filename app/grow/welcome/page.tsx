@@ -1,99 +1,51 @@
 import type { Metadata } from "next";
-import { ArrowRight, ArrowUpRight, Check, Phone } from "lucide-react";
-import { Section, Eyebrow } from "@/components/Section";
-import { FounderCard } from "@/components/FounderCard";
-import { WelcomeBooking, WelcomeGreeting } from "@/components/grow/WelcomeClient";
-import { aggregateStats, business, heroStats, proofWins } from "@/config/site";
-import { CASE_STUDIES_PATH, publishedCaseStudies } from "@/config/case-studies";
-import { fillWebline, webline, WEBLINE_ID, type WeblineMoney } from "@/config/webline";
-import { CALL_MINUTES, isGrowPath, pathOrder, type GrowPath } from "@/config/grow";
+import { fill, NO_PRICES, type HomePrices } from "@/config/home";
+import { business } from "@/config/site";
+import { WEBLINE_ID } from "@/config/webline";
+import { CALL_MINUTES, growWelcome, isGrowPath, pathOrder, type GrowOffer, type GrowPath } from "@/config/grow";
 import { getDisplayProduct } from "@/lib/products-data";
-import { formatMoney } from "@/lib/money";
 import { cn } from "@/lib/cn";
+import { HomeSection } from "@/components/home/ui/HomeSection";
+import { SectionHead } from "@/components/home/ui/SectionHead";
+import { MonoLabel } from "@/components/home/ui/MonoLabel";
+import { ButtonLink } from "@/components/home/ui/ButtonLink";
+import { LocalLink } from "@/components/home/ui/LocalLink";
+import { getHomePrices } from "@/components/home/ui/prices";
+import { homeType } from "@/components/home/ui/type";
+import { FoundersCard } from "@/components/home/b/FoundersCard";
+import { GrowResults } from "@/components/grow/GrowResults";
+import { WelcomeBooking, WelcomeGreeting, WelcomeLink } from "@/components/grow/WelcomeClient";
 
 /**
- * Where /grow sends people after the form: a quick look at what we do, led by
- * the offer that fits their answers (?for=growth|webline|custom, never
- * anything personal in the address), proof, and the calendar.
+ * Where /grow sends people after the form (Tekmadev 3.5, PHASE4_PLAN.md
+ * 3.5.2): what fits their answers, led by that offer (?for=growth|webline|custom,
+ * never anything personal in the address), the results, and the calendar.
+ * Its close is the booking section, so it has no closing band.
  *
  * Dynamic: it reads the query and the live Webline price on every request, so
- * a price change in the admin shows here at once.
+ * a price change in the admin shows here at once. A new lead lands here, so a
+ * failed price read never fails the page: the Webline card drops its price line.
  */
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "Here is how we would grow it",
+  title: growWelcome.meta.title,
   robots: { index: false, follow: false, nocache: true, googleBot: { index: false, follow: false } },
   alternates: { canonical: undefined },
 };
 
-type Offer = {
-  eyebrow: string;
-  title: string;
-  lead: string;
-  points: string[];
-  proof: string | null;
-  fine: string | null;
-  cta: { label: string; href: string };
-  secondary?: { label: string; href: string };
-};
-
-function stat(list: readonly { label: string; value: string }[], label: string) {
-  return list.find((s) => s.label === label)?.value ?? null;
-}
-
-function offers(money: WeblineMoney | null): Record<GrowPath, Offer> {
-  const keyfoby = proofWins.find((w) => w.company === "KeyFoby");
-  return {
-    growth: {
-      eyebrow: "The Growth System",
-      title: "More customers, on autopilot",
-      lead: "For established service businesses. Built for owners doing, or going for, $20K to $100K+ a month.",
-      points: [
-        "An AI receptionist answers every call, 24/7",
-        "Missed calls get an instant text back",
-        "12 automatic follow-ups on every lead",
-        "Google and Meta ads built and run for you",
-        "Every lead, booking and review on one dashboard",
-      ],
-      // An arrow, not "to": KeyFoby's "before" already reads "2 to 3 calls / wk".
-      proof: keyfoby ? `${keyfoby.company}, ${keyfoby.industry.toLowerCase()}: ${keyfoby.before} → ${keyfoby.after}.${keyfoby.note ? ` ${keyfoby.note}.` : ""}` : null,
-      fine: "Our full plan is backed by a guarantee: 30 qualified appointments in your first 60 days, or we keep working free until you hit it.",
-      cta: { label: "Book my strategy call", href: "#book" },
-      secondary: { label: "See how the system works", href: "/#system" },
-    },
-    webline: {
-      eyebrow: "Webline",
-      title: "A website that gets you found",
-      lead: "New business, or a website that is not bringing in work? A professional site built to be found on Google and ChatGPT, ready before you are.",
-      points: [
-        "Designed and written for your business, not a template",
-        "Search work for Google, AI answers and ChatGPT built in",
-        "Contact form, click-to-call and booking so visits turn into conversations",
-        "Launched on your domain, and looked after once it is live",
-      ],
-      proof: "We built it for Fixible, a Hamilton repair shop: calls every day, $0 spent on ads.",
-      fine: money
-        ? `${money.price} ${fillWebline(webline.stack.priceNote, money)} ${fillWebline(webline.stack.careNote, money)}`
-        : null,
-      cta: { label: "See Webline", href: "/webline" },
-      secondary: { label: "Or talk it through on a call", href: "#book" },
-    },
-    custom: {
-      eyebrow: "Custom work",
-      title: "Something else in mind? We build it.",
-      lead: "If it helps the business make money, we can probably build it. The call is where we scope it.",
-      points: [
-        "AI tools, agents and automations",
-        "Apps and custom software",
-        "Content and motion graphics videos",
-        "Strategy and consulting, if you just want to think it through",
-      ],
-      proof: null,
-      fine: null,
-      cta: { label: "Tell us on the call", href: "#book" },
-    },
-  };
+/**
+ * "$997 CAD, one payment. Then $77 CAD a month for hosting and care, starting
+ * 30 days after you buy." Only with a printed price from the products table
+ * (CAD in every price, PLAN 3.6); no care price, the first sentence alone; no
+ * Webline price, no line at all. Never a number from code.
+ */
+function weblinePriceLine(offer: GrowOffer, prices: HomePrices, days: number): string | undefined {
+  if (!prices.weblinePrice) return undefined;
+  if (prices.careMonthly && offer.priceLine) {
+    return fill(offer.priceLine, { price: prices.weblinePrice, monthly: prices.careMonthly, days: String(days) });
+  }
+  return offer.priceLineNoCare ? fill(offer.priceLineNoCare, { price: prices.weblinePrice }) : undefined;
 }
 
 export default async function GrowWelcome({ searchParams }: { searchParams: Promise<{ for?: string }> }) {
@@ -101,230 +53,228 @@ export default async function GrowWelcome({ searchParams }: { searchParams: Prom
   const first: GrowPath = isGrowPath(requested) ? requested : "growth";
   const order = pathOrder(first);
 
-  const product = await getDisplayProduct(WEBLINE_ID);
-  const money: WeblineMoney | null = product
-    ? {
-        price: formatMoney(product.amount, product.currency),
-        installment: formatMoney(product.installment, product.currency, { cents: true }),
-        currency: product.currency,
-        monthly: product.monthly ? formatMoney(product.monthly.amount, product.currency) : null,
-        trialDays: product.monthly?.trialDays ?? 30,
-      }
-    : null;
-  const all = offers(money);
-
-  const installed = stat(heroStats, "Systems installed");
-  const fixible = publishedCaseStudies().find((c) => c.slug === "fixible");
+  // HomePrices carries no care start delay, so the products row gives {days}.
+  const [prices, product] = await Promise.all([
+    getHomePrices().catch(() => NO_PRICES),
+    getDisplayProduct(WEBLINE_ID).catch(() => null),
+  ]);
+  const days = product?.monthly?.trialDays ?? 30;
+  const offers = growWelcome.offers;
+  const priceLines: Partial<Record<GrowPath, string>> = { webline: weblinePriceLine(offers.webline, prices, days) };
+  const call = fill(growWelcome.actions.call, { phone: business.phone.display });
 
   return (
     <>
       {/* 1. You're in */}
-      <Section className="pb-16 pt-6 sm:pb-20 sm:pt-10">
-        <Eyebrow>
-          <WelcomeGreeting />
-        </Eyebrow>
-        <h1 className="display-xl mt-6 max-w-4xl text-balance text-[2.5rem] leading-[1] sm:text-5xl lg:text-6xl">
-          <span className="block text-ink">Look. You need to make money.</span>
-          <span className="gold-gradient-text mt-2 block">We know. So let us handle the marketing and the development.</span>
-        </h1>
-        <p className="mt-6 max-w-2xl text-pretty text-lg leading-relaxed text-ink-2">
-          You get back to running the business. Here is how we would help, and the one step that matters now: pick a time
-          for your call.
-        </p>
-        <div className="mt-8 flex flex-wrap items-center gap-3">
-          <a
-            href="#book"
-            className="inline-flex items-center gap-2 rounded-full bg-ink px-6 py-3.5 text-sm font-medium text-bg transition-colors hover:bg-ink-2"
-          >
-            Pick a time for my call
-            <ArrowRight className="h-4 w-4" aria-hidden />
-          </a>
-          <a
-            href={`tel:${business.phone.tel}`}
-            className="inline-flex items-center gap-2 rounded-full border border-line-strong px-5 py-3.5 text-sm text-ink-2 transition-colors hover:border-gold hover:text-gold"
-          >
-            <Phone className="h-4 w-4" aria-hidden />
-            Rather talk now? {business.phone.display}
-          </a>
-        </div>
-      </Section>
-
-      {/* 2. What we can do, led by what fits them */}
-      <Section className="border-t border-line py-16 sm:py-24">
-        <Eyebrow>How we can help</Eyebrow>
-        <h2 className="display-l mt-5 max-w-3xl text-balance text-3xl sm:text-5xl">One team for the marketing and the build.</h2>
-        <div className="mt-12 grid gap-5 lg:grid-cols-3">
-          {order.map((path, i) => (
-            <OfferCard key={path} offer={all[path]} best={i === 0} />
-          ))}
-        </div>
-      </Section>
-
-      {/* 3. Why us */}
-      <Section className="border-t border-line py-16 sm:py-24">
-        <div className="flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between">
-          <div>
-            <Eyebrow>Why work with us</Eyebrow>
-            <h2 className="display-l mt-5 max-w-2xl text-balance text-3xl sm:text-5xl">Real businesses. Real numbers.</h2>
-          </div>
-          <p className="max-w-sm text-base leading-relaxed text-ink-2">
-            {installed ? `${installed} systems installed since ${business.foundingYear}. ` : ""}Here are four of them.
-          </p>
-        </div>
-
-        <div className="mt-10 grid grid-cols-1 gap-px overflow-hidden rounded-3xl border border-line bg-line md:grid-cols-3">
-          {proofWins.map((w) => (
-            <article key={w.company} className="flex flex-col gap-6 bg-surface p-7 sm:p-8">
-              <div>
-                <p className="eyebrow">{w.industry}</p>
-                {w.url ? (
-                  <a
-                    href={w.url}
-                    target="_blank"
-                    rel="noopener"
-                    className="mt-2 inline-flex items-center gap-1 text-base font-medium text-ink-2 underline decoration-line-strong underline-offset-4 transition-colors hover:text-gold hover:decoration-gold"
-                  >
-                    {w.company}
-                    <ArrowUpRight className="h-3.5 w-3.5" aria-hidden />
-                  </a>
-                ) : (
-                  <p className="mt-2 text-base font-medium text-ink-2">{w.company}</p>
-                )}
-              </div>
-              <p className="display-l number-tabular text-5xl text-ink">
-                {w.prefix}
-                {w.metric.toLocaleString("en-US")}
-                {w.suffix}
-              </p>
-              <div className="border-t border-line pt-4 text-sm">
-                <p className="text-ink-3">{w.framing}</p>
-                <p className="mt-1 text-ink">
-                  {w.before} <span className="text-ink-4">to</span> {w.after}
-                </p>
-                {w.note && <p className="mt-1 text-xs text-ink-4">{w.note}</p>}
-              </div>
-            </article>
-          ))}
-        </div>
-
-        {fixible && (
-          <a
-            href={`${CASE_STUDIES_PATH}/${fixible.slug}`}
-            className="group mt-5 flex flex-col gap-4 rounded-3xl border border-line bg-surface p-7 transition-colors hover:border-gold/60 sm:flex-row sm:items-center sm:justify-between sm:p-8"
-          >
-            <div className="max-w-2xl">
-              <p className="eyebrow">Case study · Device repair</p>
-              <p className="display-m mt-3 text-balance text-xl text-ink sm:text-2xl">{fixible.card.title}</p>
-              <p className="mt-2 text-sm leading-relaxed text-ink-3">{fixible.card.blurb}</p>
-            </div>
-            <span className="inline-flex shrink-0 items-center gap-2 text-sm font-medium text-ink transition-colors group-hover:text-gold">
-              Read it
-              <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" aria-hidden />
-            </span>
-          </a>
-        )}
-
-        <div className="mt-12 grid grid-cols-3 gap-x-6 gap-y-8 border-t border-line pt-10 sm:gap-x-8">
-          {aggregateStats.map((s) => (
-            <div key={s.label}>
-              <p className="display-m number-tabular text-3xl text-ink">{s.value}</p>
-              <p className="mt-1 text-xs text-ink-3">{s.label}</p>
-            </div>
-          ))}
-        </div>
-
-        <div className="mt-12">
-          <FounderCard />
-        </div>
-      </Section>
-
-      {/* 4. The step that matters */}
-      <Section id="book" className="scroll-mt-4 border-t border-line py-16 sm:py-24">
-        <div className="grid gap-10 lg:grid-cols-[minmax(0,22rem)_1fr] lg:gap-14">
-          <div>
-            <Eyebrow>Your next step</Eyebrow>
-            <h2 className="display-l mt-5 text-balance text-3xl sm:text-4xl">Pick a time for your strategy call.</h2>
-            <p className="mt-5 text-base leading-relaxed text-ink-2">
-              {CALL_MINUTES} minutes with the people who would build it. We map what is holding the business back and show
-              you what we would do about it. No pressure, no pitch deck.
+      <HomeSection id="welcome" labelledBy="welcome-title" size="top" className="pt-12 md:pt-14 lg:pt-16">
+        <div className="lg:grid lg:grid-cols-12 lg:gap-x-6">
+          <div className="lg:col-span-9">
+            <h1 id="welcome-title" className={cn(homeType.pageH1, "text-ink")}>
+              {growWelcome.h1}
+            </h1>
+            <p className={cn(homeType.lede, "mt-6 max-w-[34em] lg:mt-7")}>
+              <WelcomeGreeting /> {growWelcome.lede}
             </p>
-            <ul className="mt-6 flex flex-col gap-2.5 text-sm text-ink-2">
-              {["We look at your business before the call", "You leave with a plan either way", "Canadian team, real people"].map(
-                (t) => (
-                  <li key={t} className="flex items-start gap-2.5">
-                    <Check className="mt-0.5 h-4 w-4 shrink-0 text-gold" aria-hidden />
-                    {t}
-                  </li>
-                ),
-              )}
-            </ul>
-            <a
-              href={`tel:${business.phone.tel}`}
-              className="mt-8 inline-flex items-center gap-2 text-sm text-ink-3 transition-colors hover:text-gold"
-            >
-              <Phone className="h-4 w-4" aria-hidden />
-              Rather call? {business.phone.display}
-            </a>
+            <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center lg:mt-10">
+              <ButtonLink
+                href="#book"
+                size="lg"
+                icon="arrow"
+                track={{ event: "book_call_click", location: "welcome_hero" }}
+                className="w-full sm:w-auto"
+              >
+                {growWelcome.actions.book}
+              </ButtonLink>
+              <ButtonLink
+                href={`tel:${business.phone.tel}`}
+                variant="secondary"
+                size="lg"
+                track={{ event: "phone_click", location: "welcome_hero" }}
+                className="w-full tabular-nums sm:w-auto"
+              >
+                {call}
+              </ButtonLink>
+            </div>
           </div>
-          <WelcomeBooking />
         </div>
-      </Section>
+      </HomeSection>
 
-      <Section className="border-t border-line py-16 text-center sm:py-20">
-        <p className="display-l mx-auto max-w-3xl text-balance text-3xl sm:text-5xl">
-          You run the business. <span className="gold-gradient-text">We bring the customers in.</span>
-        </p>
-      </Section>
+      {/* 2. What fits, led by their answers. Only the first card gets the filled button. */}
+      <HomeSection id="offers" labelledBy="offers-title" tone="paper" size="L">
+        <SectionHead id="offers-title" title={growWelcome.offersHeading} layout="stack" />
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-3 lg:grid-rows-[auto_auto_1fr_auto] lg:gap-x-6 lg:gap-y-0">
+          {order.map((path, i) => (
+            <OfferCard key={path} path={path} offer={offers[path]} best={i === 0} priceLine={priceLines[path]} />
+          ))}
+        </div>
+      </HomeSection>
+
+      {/* 3. The results. */}
+      <GrowResults tone="bone" />
+
+      {/* 4. The step that matters, beside the people it is with ("the people who would build it").
+          DOM order: the words, the calendar, then the founders card, so on a phone the calendar
+          comes straight after the words. Under 1024 the calendar spans the container, as it does in
+          the homepage's booking band. From 1024 the card sits under the words on the left and the
+          calendar takes the homepage band's six columns on the right. */}
+      <HomeSection id="book" labelledBy="book-title" tone="paper" size="L">
+        <div className="grid grid-cols-1 gap-y-12 lg:grid-cols-12 lg:grid-rows-[auto_1fr] lg:gap-x-6 lg:gap-y-0">
+          <div className="lg:col-span-5 lg:row-start-1">
+            <h2 id="book-title" className={cn(homeType.h2, "text-ink")}>
+              {growWelcome.book.heading}
+            </h2>
+            <p className={cn(homeType.intro, "mt-5 max-w-[34em] lg:mt-6")}>
+              {fill(growWelcome.book.body, { minutes: String(CALL_MINUTES) })}
+            </p>
+            <ul role="list" className="mt-8 divide-y divide-line border-y border-line">
+              {growWelcome.book.points.map((point) => (
+                <li key={point} className="py-3 text-[16px] leading-[1.5] text-ink-2 text-pretty">
+                  {point}
+                </li>
+              ))}
+            </ul>
+            <p className="mt-6 text-[16px] leading-[1.5] text-ink-2">
+              <PhoneLine />
+            </p>
+          </div>
+          <div className="w-full lg:col-span-6 lg:col-start-7 lg:row-span-2 lg:row-start-1 lg:self-start">
+            <WelcomeBooking />
+          </div>
+          <div className="lg:col-span-5 lg:row-start-2 lg:mt-10 lg:self-start">
+            <FoundersCard />
+          </div>
+        </div>
+      </HomeSection>
     </>
   );
 }
 
-function OfferCard({ offer, best }: { offer: Offer; best: boolean }) {
+/** "Rather call? 1-866-966-1988", the number a tracked tel: link. */
+function PhoneLine() {
+  const [lead] = growWelcome.book.phone.split("{phone}");
+  return (
+    <>
+      {lead}
+      <LocalLink
+        href={`tel:${business.phone.tel}`}
+        track={{ event: "phone_click", location: "welcome_book" }}
+        className="-my-2.5 inline-flex min-h-11 items-center whitespace-nowrap font-medium tabular-nums text-gold-deep underline decoration-current/40 underline-offset-[3px] transition-colors duration-150 hover:text-ink hover:decoration-current dark:text-gold"
+      >
+        {business.phone.display}
+      </LocalLink>
+    </>
+  );
+}
+
+/**
+ * Where each part sits, as on the homepage's "Where to start" cards
+ * (components/home/WhereToStart.tsx). 768 to 1023: two columns inside the
+ * card (the offer and its buttons left, the points right). From 1024 the three
+ * cards share one subgrid of four rows: the label row, the title, the body,
+ * the buttons. The label row is a row of its own because only the first card
+ * carries "Best fit for you", which can wrap under its label: on a shared row
+ * the three titles still start on one line. No row gaps from 1024; the
+ * margins below space the rows, so the label sits 12px over its title.
+ */
+const PLACE = {
+  head: "md:col-start-1 md:row-start-1 lg:contents",
+  label: "lg:row-start-1",
+  title: "lg:row-start-2",
+  body: "flex flex-col gap-6 md:contents lg:col-start-1 lg:row-start-3 lg:mt-5 lg:flex lg:gap-5",
+  lead: "md:col-start-1 md:row-start-2",
+  features: "md:col-start-2 md:row-span-3 md:row-start-1",
+  // From 1024 the buttons share the subgrid's last row and start at its top, so the three
+  // buttons line up whether or not a card has a second link under its button.
+  cta: "mt-auto md:col-start-1 md:row-start-3 lg:row-start-4 lg:mt-5",
+} as const;
+
+/** A link that stays on the page or goes to the booking section is a booking click; the rest are cta clicks. */
+function eventFor(href: string): "book_call_click" | "cta_click" {
+  return href === "#book" ? "book_call_click" : "cta_click";
+}
+
+const TEXT_LINK =
+  "-mx-2 inline-flex min-h-11 items-center rounded-[12px] px-2 text-[15px] font-medium text-ink-2 underline decoration-ink/30 underline-offset-[3px] transition-colors duration-150 hover:text-ink hover:decoration-ink";
+
+function OfferCard({
+  path,
+  offer,
+  best,
+  priceLine,
+}: {
+  path: GrowPath;
+  offer: GrowOffer;
+  best: boolean;
+  priceLine?: string;
+}) {
+  const titleId = `offer-${path}-title`;
+  // The Grow card always carries the gold edge and label (PHASE3_DESIGN.md 1.3, job 4), wherever it sits.
+  const grow = path === "growth";
+  const fine = offer.note ?? priceLine;
   return (
     <article
+      aria-labelledby={titleId}
       className={cn(
-        "relative flex flex-col rounded-3xl border p-7 sm:p-8",
-        best ? "border-gold/70 bg-surface shadow-[0_30px_80px_-50px_rgba(161,122,79,0.55)] lg:order-none" : "border-line bg-surface",
+        "flex flex-col gap-6 rounded-[24px] border bg-surface p-6 sm:p-8",
+        "md:grid md:grid-cols-2 md:grid-rows-[auto_auto_1fr] md:gap-x-10",
+        "lg:row-span-4 lg:grid-cols-1 lg:grid-rows-subgrid lg:gap-x-0 lg:gap-y-0",
+        grow ? "border-gold-mid dark:border-gold-mid/60" : "border-line-strong",
       )}
     >
-      <div className="flex items-center justify-between gap-3">
-        <p className="eyebrow">{offer.eyebrow}</p>
-        {best && (
-          <span className="shrink-0 whitespace-nowrap rounded-full bg-gold/15 px-2.5 py-0.5 text-[11px] font-medium text-gold-deep dark:text-gold-soft">
-            Best fit for you
-          </span>
-        )}
+      <div className={PLACE.head}>
+        {/* "Best fit for you" sits on the label's row, right side (PHASE4_PLAN A9 point 4). Beside
+            "Webline" or "Custom work" it fits at every width. Beside the Grow label it misses by a
+            few pixels at best (measured at 390, 768, 1024 and 1440), so when Grow is the best fit
+            it wraps to its own line under the label, 6px down and left-aligned, 12px above the
+            title. That is accepted (an option the design review gave) rather than moving it to the
+            button row, which would drop the first card's button below the other two from 1024.
+            One line tall (leading-none), so beside a label it neither deepens the row nor pushes
+            the label off the line the other cards' labels sit on. */}
+        <div className={cn(PLACE.label, "flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1.5")}>
+          <MonoLabel as="p" tone={grow ? "gold" : "muted"}>
+            {offer.label}
+          </MonoLabel>
+          {best ? <p className="text-[14px] leading-none text-ink-2">{growWelcome.bestFit}</p> : null}
+        </div>
+        <h3 id={titleId} className={cn(homeType.h3, PLACE.title, "mt-3 text-ink")}>
+          {offer.title}
+        </h3>
       </div>
-      <h3 className="display-m mt-4 text-balance text-2xl text-ink">{offer.title}</h3>
-      <p className="mt-3 text-sm leading-relaxed text-ink-2">{offer.lead}</p>
-      <ul className="mt-6 flex flex-col gap-2.5 text-sm text-ink-2">
-        {offer.points.map((p) => (
-          <li key={p} className="flex items-start gap-2.5">
-            <Check className="mt-0.5 h-4 w-4 shrink-0 text-gold" aria-hidden />
-            {p}
-          </li>
-        ))}
-      </ul>
-      {offer.proof && (
-        <p className="mt-6 rounded-2xl border border-line bg-bg-2 px-4 py-3 text-sm leading-relaxed text-ink-2">{offer.proof}</p>
-      )}
-      {offer.fine && <p className="mt-4 text-xs leading-relaxed text-ink-4">{offer.fine}</p>}
-      <div className="mt-auto flex flex-col gap-3 pt-7">
-        <a
+      <div className={PLACE.body}>
+        <p className={cn(PLACE.lead, "text-[16px] leading-[1.55] text-ink-2 text-pretty")}>{offer.lead}</p>
+        <div className={PLACE.features}>
+          <ul role="list" className="divide-y divide-line border-y border-line">
+            {offer.points.map((point) => (
+              <li key={point} className="py-2.5 text-[16px] leading-[1.45] text-ink-2 text-pretty">
+                {point}
+              </li>
+            ))}
+          </ul>
+          {fine ? <p className={cn(homeType.fine, "mt-4")}>{fine}</p> : null}
+          {offer.proof ? (
+            <p className="mt-4 border-t border-line pt-4 text-[15px] leading-[1.5] text-ink-2 text-pretty">{offer.proof}</p>
+          ) : null}
+        </div>
+      </div>
+      <div className={cn(PLACE.cta, "flex flex-col items-start gap-2")}>
+        <ButtonLink
           href={offer.cta.href}
-          className={cn(
-            "inline-flex items-center justify-center gap-2 rounded-full px-5 py-3 text-sm font-medium transition-colors",
-            best ? "bg-ink text-bg hover:bg-ink-2" : "border border-line-strong text-ink hover:border-gold hover:text-gold",
-          )}
+          variant={best ? "primary" : "secondary"}
+          icon="arrow"
+          track={{ event: eventFor(offer.cta.href), location: "welcome_offer", props: { path } }}
+          className="w-full sm:w-auto sm:min-w-60 md:w-full"
         >
           {offer.cta.label}
-          <ArrowRight className="h-4 w-4" aria-hidden />
-        </a>
-        {offer.secondary && (
-          <a href={offer.secondary.href} className="text-center text-xs text-ink-3 transition-colors hover:text-gold">
+        </ButtonLink>
+        {offer.secondary ? (
+          <WelcomeLink
+            href={offer.secondary.href}
+            track={{ event: eventFor(offer.secondary.href), location: "welcome_offer", props: { path } }}
+            className={TEXT_LINK}
+          >
             {offer.secondary.label}
-          </a>
-        )}
+          </WelcomeLink>
+        ) : null}
       </div>
     </article>
   );

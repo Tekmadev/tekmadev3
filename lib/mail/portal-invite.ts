@@ -39,7 +39,7 @@ export function portalInviteEmail(opts: { link: string; firstName?: string | nul
       preheader: "Set your password and start your onboarding.",
       heading: opts.firstName ? `${opts.firstName}, your client portal is ready` : "Your client portal is ready",
       paragraphs: [
-        `Welcome to ${business.name}. Set your password to open your portal, where you'll see your onboarding checklist, approve what we build, and watch your booked calls come in.`,
+        `Welcome to ${business.name}. Set your password to open your portal, where you'll see your onboarding checklist, approve what we build, and see your bookings come in.`,
       ],
       cta: { label: "Set your password", url: opts.link },
       note: `${EXPIRES} If it has expired, use "Forgot password" on the portal sign-in page to get a new one. If you weren't expecting this invitation, you can safely ignore this email.`,

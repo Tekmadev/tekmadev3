@@ -1,4 +1,5 @@
-import { business, brand, faqs, systemSteps } from "@/config/site";
+import { business, brand } from "@/config/site";
+import { hero, loop, plusLine, reviewMagnet, start, type HomePrices } from "@/config/home";
 import { GUIDE_PUBLISHED, type Guide } from "@/lib/content";
 import type { CaseStudy } from "@/config/case-studies";
 import type { BlogPostWithRefs } from "@/lib/blog-data";
@@ -51,7 +52,7 @@ export const organizationJsonLd = {
   description: SITE_DESCRIPTION,
   foundingDate: String(business.foundingYear),
   // Canadian owned and operated. Stated as an entity fact, not only an
-  // address, so answer engines can resolve "Canadian agency" queries to us.
+  // address, so answer engines can tie Canadian-company queries to us.
   foundingLocation: {
     "@type": "Place",
     name: `${business.registeredOffice.city}, ${business.registeredOffice.province}, ${business.registeredOffice.country}`,
@@ -95,54 +96,130 @@ export const websiteJsonLd = {
   inLanguage: "en-US",
 };
 
-export const serviceJsonLd = {
-  "@context": "https://schema.org",
-  "@type": "Service",
-  "@id": `${SITE_URL}#service`,
-  serviceType: "AI Appointment Conversion System",
-  name: `${SITE_NAME} Growth System`,
-  description:
-    "Done-for-you AI and automation system that answers every call 24/7, replies to leads in 11 seconds, runs 12-touch follow-up sequences, and books qualified appointments directly onto your calendar.",
-  provider: { "@id": `${SITE_URL}#organization` },
-  areaServed: areaServedSchema,
-  audience: {
-    "@type": "BusinessAudience",
-    audienceType: brand.audience,
-  },
-  hasOfferCatalog: {
-    "@type": "OfferCatalog",
-    name: `${SITE_NAME} Growth System components`,
-    itemListElement: [
-      { "@type": "Offer", itemOffered: { "@type": "Service", name: "24/7 AI voice agent" } },
-      { "@type": "Offer", itemOffered: { "@type": "Service", name: "Instant lead reply (SMS + email)" } },
-      { "@type": "Offer", itemOffered: { "@type": "Service", name: "12-touch automated follow-up" } },
-      { "@type": "Offer", itemOffered: { "@type": "Service", name: "Unified CRM + dashboard" } },
-      { "@type": "Offer", itemOffered: { "@type": "Service", name: "Lead engine (web + AI funnel)" } },
-      { "@type": "Offer", itemOffered: { "@type": "Service", name: "Live ops and optimization" } },
-    ],
-  },
-  // No aggregateRating here, on purpose. This used to claim 4.9 stars from 40
-  // reviews that do not exist anywhere. Google requires review markup to match
-  // reviews a visitor can read on the page, ignores self-serving ratings on a
-  // business's own site, and can issue a manual action for invented ones. Add
-  // it back only with real, visible, attributable reviews behind it.
-};
+/* ---- Homepage schema (Tekmadev 3.5, Phase 3) ---- */
 
-export const offerJsonLd = {
-  "@context": "https://schema.org",
-  "@type": "Offer",
-  "@id": `${SITE_URL}#offer`,
-  name: "30 Bookings in 60 Days Guarantee",
-  // Says which plans carry the guarantee, because the page does: Convert has
-  // none. No validFrom: the old one was derived from the founding year, years
-  // before this offer existed, and an invented date is worse than no date.
-  description:
-    "On the Grow plan and above: if we don't deliver 30 qualified bookings in your first 60 days, we keep working at no additional charge and pause monthly billing until we do. The entry plan, Convert, does not carry the guarantee. Pricing is quoted on a qualification call.",
-  itemOffered: { "@id": `${SITE_URL}#service` },
-  availability: "https://schema.org/InStock",
-  eligibleRegion: areaServedSchema,
-  seller: { "@id": `${SITE_URL}#organization` },
-};
+const price = (cents: number) => (cents / 100).toFixed(2);
+
+function oneTimeSpec(name: string, cents: number, currency: string) {
+  return { "@type": "UnitPriceSpecification", name, price: price(cents), priceCurrency: currency, unitText: "one-time" };
+}
+
+function monthlySpec(name: string, cents: number, currency: string) {
+  return {
+    "@type": "UnitPriceSpecification",
+    name,
+    price: price(cents),
+    priceCurrency: currency,
+    referenceQuantity: { "@type": "QuantitativeValue", value: 1, unitCode: "MON" },
+    unitText: "per month",
+  };
+}
+
+/** An Offer of a service with no price on the page (priced or scoped on a call). */
+function unpricedOffer(name: string, description: string) {
+  return { "@type": "Offer", itemOffered: { "@type": "Service", name, description } };
+}
+
+/**
+ * The homepage Service, built from the same copy and the same live prices the
+ * page prints (config/home.ts, components/home/ui/prices.ts), so the markup can
+ * never claim more than a visitor reads.
+ *
+ * The OfferCatalog names exactly the offers the page makes: Webline, Webline
+ * Plus (only while its line is printed), Convert, Grow, Pilot, Scale and the
+ * Review Magnet. A price appears only where the page prints one, always in
+ * CAD; Convert, Grow, Pilot and Scale carry none (priced or scoped on a call,
+ * and /start stays private).
+ *
+ * "Under a minute" is what the system does for every new lead (a capability),
+ * never a measured average. No results guarantee goes back into this file in
+ * any wording. No rating, review, video or testimonial markup either: Google
+ * requires review markup to match reviews a visitor can read on the page and
+ * can issue a manual action for self-serving or invented ones.
+ */
+export function homeServiceJsonLd(prices: HomePrices) {
+  const cur = prices.currency.toUpperCase();
+  const c = prices.cents;
+
+  const weblineSpecs = [
+    ...(c.webline !== null ? [oneTimeSpec("Build fee", c.webline, cur)] : []),
+    // The care price is printed only beside the build fee.
+    ...(c.webline !== null && c.care !== null ? [monthlySpec("Webline Care", c.care, cur)] : []),
+  ];
+  const webline = {
+    "@type": "Offer",
+    url: `${SITE_URL}${start.webline.cta.href}`,
+    itemOffered: { "@type": "Service", name: start.webline.label, description: start.webline.title },
+    ...(c.webline !== null ? { price: price(c.webline), priceCurrency: cur, priceSpecification: weblineSpecs } : {}),
+  };
+
+  const plusText = plusLine(prices);
+  const plus =
+    plusText && c.plusMonthly !== null
+      ? {
+          "@type": "Offer",
+          url: `${SITE_URL}${start.webline.cta.href}`,
+          itemOffered: { "@type": "Service", name: "Webline Plus", description: plusText },
+          price: price(c.plusMonthly),
+          priceCurrency: cur,
+          priceSpecification: [
+            monthlySpec("Webline Plus", c.plusMonthly, cur),
+            ...(c.plusSetup !== null ? [oneTimeSpec("Webline Plus setup", c.plusSetup, cur)] : []),
+          ],
+        }
+      : null;
+
+  // What the product is and how many come with each plan, as the page prints them; never the
+  // KeyFoby source line, which needs the section heading beside it. A Product only while it has
+  // a printed price (an unpriced Product is an invalid rich result); a plain Thing otherwise.
+  const magnetDescription = [reviewMagnet.body, ...reviewMagnet.facts.map((f) => `${f.figure} ${f.label}.`)].join(" ");
+  const magnet = {
+    "@type": "Offer",
+    itemOffered: { "@type": c.magnet !== null ? "Product" : "Thing", name: "Review Magnet", description: magnetDescription },
+    ...(c.magnet !== null ? { price: price(c.magnet), priceCurrency: cur } : {}),
+  };
+
+  return {
+    "@context": "https://schema.org",
+    "@type": "Service",
+    "@id": `${SITE_URL}#service`,
+    serviceType: "Websites that get found on Google and AI search, with a system that answers and books every lead",
+    name: SITE_NAME,
+    description: hero.lede,
+    provider: { "@id": `${SITE_URL}#organization` },
+    areaServed: areaServedSchema,
+    audience: { "@type": "BusinessAudience", audienceType: brand.audience },
+    hasOfferCatalog: {
+      "@type": "OfferCatalog",
+      name: `${SITE_NAME} offers`,
+      itemListElement: [
+        webline,
+        ...(plus ? [plus] : []),
+        unpricedOffer(start.convert.label, `${start.convert.title} ${start.convert.fit}`),
+        unpricedOffer("Grow", `${start.grow.title} ${start.grow.fit} ${start.grow.note}`),
+        unpricedOffer("Pilot", start.pilot.body),
+        unpricedOffer("Scale", start.scale.body),
+        magnet,
+      ],
+    },
+  };
+}
+
+/** The loop on the homepage (Found, Answered, Booked, Reviewed), step for step as the page shows it. */
+export function homeLoopJsonLd() {
+  return {
+    "@context": "https://schema.org",
+    "@type": "HowTo",
+    name: loop.heading,
+    description: loop.intro,
+    step: loop.steps.map((s, i) => ({
+      "@type": "HowToStep",
+      position: i + 1,
+      name: s.title,
+      text: s.body,
+    })),
+  };
+}
 
 /**
  * Product + Offer schema for a fixed-scope package (Webline). The Offer price
@@ -208,42 +285,12 @@ export function productJsonLd(p: {
       itemCondition: "https://schema.org/NewCondition",
       eligibleRegion: areaServedSchema,
       seller: { "@id": `${SITE_URL}#organization` },
-      acceptedPaymentMethod: [
-        { "@type": "PaymentMethod", name: "Credit card" },
-        { "@type": "PaymentMethod", name: "Afterpay (pay in 4)" },
-        { "@type": "PaymentMethod", name: "Klarna (pay in 4)" },
-        { "@type": "PaymentMethod", name: "Affirm" },
-      ],
+      // Card only, the same as checkout. Webline is one payment, in full: no
+      // payment plan is ever listed here (Tekmadev 3.5).
+      acceptedPaymentMethod: [{ "@type": "PaymentMethod", name: "Credit card" }],
     },
   };
 }
-
-export const faqJsonLd = {
-  "@context": "https://schema.org",
-  "@type": "FAQPage",
-  mainEntity: faqs.map((f) => ({
-    "@type": "Question",
-    name: f.q,
-    acceptedAnswer: {
-      "@type": "Answer",
-      text: f.a,
-    },
-  })),
-};
-
-export const howToJsonLd = {
-  "@context": "https://schema.org",
-  "@type": "HowTo",
-  name: `How ${SITE_NAME} installs the Growth System`,
-  description:
-    "The Tekmadev process for installing a complete AI appointment conversion and lead automation system: audit, build, install, scale.",
-  step: systemSteps.map((s, i) => ({
-    "@type": "HowToStep",
-    position: i + 1,
-    name: `${s.label} (${s.spec})`,
-    text: s.body,
-  })),
-};
 
 export const breadcrumbJsonLd = {
   "@context": "https://schema.org",
@@ -283,17 +330,24 @@ export function guideArticleJsonLd(guide: Guide, path: string) {
 // ---- Case study schema ----
 
 /**
- * An Article about the client (a LocalBusiness with its own url and city), by
- * the founder, published by us. The share image is the route's own
- * opengraph-image, and each cited survey is listed as a citation so the
- * numbers in the text have a visible origin.
+ * An Article about the business (a LocalBusiness with its own url, and its
+ * city where the owner has confirmed one), by the founder, published by us.
+ * `address` is emitted only when the study has one (Stoneworks has none until
+ * the owner says where it is: no invented address). When the company itself
+ * owns the business (`ownedByCompany`) it carries parentOrganization so no
+ * engine has to infer it. Fixible, our own repair shop, does not carry it
+ * until the owner confirms that the company, not the founder, owns it
+ * (decision D6). The share image is the route's own opengraph-image, and each
+ * cited survey is listed as a citation so the numbers in the text have a
+ * visible origin. No rating, no review, no VideoObject.
  */
 export function caseStudyJsonLd(study: CaseStudy, path: string) {
+  const a = study.about.address;
   return {
     "@context": "https://schema.org",
     "@type": "Article",
     "@id": `${SITE_URL}${path}#article`,
-    headline: `${study.h1} ${study.h1Accent}`,
+    headline: [study.h1, study.h1Accent].filter(Boolean).join(" "),
     description: study.metaDescription,
     inLanguage: "en-US",
     isPartOf: { "@id": `${SITE_URL}#website` },
@@ -301,14 +355,11 @@ export function caseStudyJsonLd(study: CaseStudy, path: string) {
       "@type": study.about.types,
       name: study.about.name,
       url: study.about.url,
-      address: {
-        "@type": "PostalAddress",
-        addressLocality: study.about.locality,
-        addressRegion: study.about.region,
-        addressCountry: study.about.country,
-      },
-      // A business of ours is said to be ours, so no engine has to infer it.
-      ...(study.about.ownedByUs ? { parentOrganization: { "@id": `${SITE_URL}#organization` } } : {}),
+      ...(a
+        ? { address: { "@type": "PostalAddress", addressLocality: a.locality, addressRegion: a.region, addressCountry: a.country } }
+        : {}),
+      // A business the company owns is said to be ours, so no engine has to infer it.
+      ...(study.about.ownedByCompany ? { parentOrganization: { "@id": `${SITE_URL}#organization` } } : {}),
     },
     mentions: { "@id": `${SITE_URL}#service` },
     author: { "@id": `${SITE_URL}#founder` },
@@ -422,6 +473,16 @@ export function blogPostingJsonLd(post: BlogPostWithRefs, path: string) {
     mainEntityOfPage: `${SITE_URL}${path}`,
     ...(post.category ? { articleSection: post.category.name } : {}),
     ...(post.keywords?.length ? { keywords: post.keywords.join(", ") } : {}),
+  };
+}
+
+/** A list of pages (the case study index, the free tools page). Names and URLs only: no offer, no rating. */
+export function itemListJsonLd(name: string, items: { name: string; url: string }[]) {
+  return {
+    "@context": "https://schema.org",
+    "@type": "ItemList",
+    name,
+    itemListElement: items.map((it, i) => ({ "@type": "ListItem", position: i + 1, name: it.name, url: it.url })),
   };
 }
 

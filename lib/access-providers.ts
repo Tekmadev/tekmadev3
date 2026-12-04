@@ -111,7 +111,7 @@ export const ACCESS_PROVIDERS: Record<AccessProviderKey, AccessProvider> = {
     key: "meta_business",
     label: "Meta Business (Facebook and Instagram)",
     method: "partner_invite",
-    summary: "Partner access lets us run your ads and content from our agency account. You keep ownership.",
+    summary: "Partner access lets us run your ads and content from our business account. You keep ownership.",
     steps: [
       "Open business.facebook.com and go to Settings, then Partners.",
       "Click Add, then Give a partner access to your assets.",
@@ -191,7 +191,7 @@ export const ACCESS_PROVIDERS: Record<AccessProviderKey, AccessProvider> = {
     key: "calendar",
     label: "Calendar",
     method: "delegated",
-    summary: "So booked calls land straight on your calendar.",
+    summary: "So bookings land straight on your calendar.",
     steps: ["Share your Google or Outlook calendar with " + agencyEmail + " (make changes to events)."],
     identifierLabel: "Calendar email",
   },

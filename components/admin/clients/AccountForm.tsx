@@ -1,5 +1,5 @@
 import { tierMeta } from "@/config/pricing";
-import { productMeta } from "@/config/products";
+import { planProducts } from "@/config/products";
 import { CLIENT_STATUS_LABEL, type Client, type ClientStatus, type GuaranteeStatus } from "@/lib/clients-data";
 import { Field, inputCls, selectCls } from "@/components/portal/ui";
 import { SubmitButton } from "@/components/portal/SubmitButton";
@@ -59,8 +59,9 @@ export function AccountForm({ client, canEdit }: { client: Client; canEdit: bool
                 </option>
               ))}
             </optgroup>
+            {/* Only products that are an account (Webline, Pilot). Webline Plus and the Review Magnet never are. */}
             <optgroup label="One-time products">
-              {productMeta.map((pr) => (
+              {planProducts().map((pr) => (
                 <option key={pr.id} value={pr.id}>
                   {pr.name}
                 </option>

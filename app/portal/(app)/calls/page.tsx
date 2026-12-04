@@ -23,13 +23,22 @@ export default async function CallsPage() {
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
-        title="Booked appointments"
-        subtitle="Every call the system books for you, and whether it counts. Spam, duplicates, out-of-area and wrong-service never count against you."
+        title="Bookings"
+        subtitle={
+          g.eligible
+            ? "Every booking the system makes for you, and whether it counts. Spam, duplicates, out-of-area and wrong-service never count against you."
+            : "Every booking the system makes for you."
+        }
       />
 
-      <section className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
-        <StatCard label="Counted" value={g.eligible ? `${g.counted} / ${g.target}` : g.counted} sub={g.eligible ? "toward your guarantee" : "qualified appointments"} />
-        <StatCard label="Days left" value={g.eligible && g.startedAt ? g.daysLeft : "-"} sub={g.startedAt ? `of ${g.windowDays}` : "clock starts at go-live"} />
+      {/* Four cards for a client who holds the retired guarantee, three for everyone else. */}
+      <section className={`grid gap-3 sm:gap-4 ${g.eligible ? "grid-cols-2 lg:grid-cols-4" : "grid-cols-1 sm:grid-cols-3"}`}>
+        <StatCard label="Counted" value={g.eligible ? `${g.counted} / ${g.target}` : g.counted} sub={g.eligible ? "toward your guarantee" : "qualified bookings"} />
+        {/* The guarantee clock is shown only to a client who already holds the retired
+            guarantee (owner decision D4, Tekmadev 3.5). A new buyer never sees one. */}
+        {g.eligible && (
+          <StatCard label="Days left" value={g.startedAt ? g.daysLeft : "-"} sub={g.startedAt ? `of ${g.windowDays}` : "clock starts at go-live"} />
+        )}
         <StatCard label="This month" value={thisMonth} sub="qualified" />
         <StatCard label="All time" value={calls.filter((c) => c.qualified).length} sub="qualified" />
       </section>
@@ -46,9 +55,9 @@ export default async function CallsPage() {
         </Panel>
       )}
 
-      <Panel title="All calls">
+      <Panel title="All bookings">
         {calls.length === 0 ? (
-          <EmptyState title="No booked appointments yet" body="They start landing here the day your system goes live." />
+          <EmptyState title="No bookings yet" body="They start landing here the day your system goes live." />
         ) : (
           <>
             {/* Mobile: cards */}

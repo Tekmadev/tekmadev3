@@ -7,12 +7,15 @@ import { productMeta } from "@/config/products";
  * bundle.
  *
  * Scoping works because every chargeable thing sits under its own Stripe
- * product: the growth monthly prices, the growth setup fees, a product's build
- * fee, and a product's care plan. The coupon carries `applies_to.products`, so
- * a code made for Webline is refused by Stripe on any other checkout.
+ * product: the growth monthly prices, the growth setup fees, a product's
+ * one-time amount (Webline's build fee, the Webline Plus setup, a Review
+ * Magnet, the Pilot fee), and a product's care plan. The coupon carries
+ * `applies_to.products`, so a code made for Webline is refused by Stripe on any
+ * other checkout.
  *
- * `product:<id>` and `care:<id>` name the product, so adding a second one-time
- * product gives it coupon scopes with no change here.
+ * `product:<id>` and `care:<id>` name the product, so a new product in
+ * config/products.ts gets its coupon scopes with no change here. Each label
+ * uses the product's own name for its one-time amount (`amountLabel`).
  */
 export type CouponScope = "monthly" | "setup" | "order" | `product:${string}` | `care:${string}`;
 
@@ -48,10 +51,14 @@ export function scopeOptions(): ScopeOption[] {
   ];
 
   for (const p of productMeta) {
+    const amount = p.amountLabel.toLowerCase();
     options.push({
       value: `product:${p.id}`,
-      label: `${p.name}: build fee`,
-      help: `Only works on a ${p.name} checkout, and only against the one-time build fee.`,
+      label: `${p.name}: ${amount}`,
+      help:
+        p.kind === "care_level" && p.care
+          ? `Only works when the client sets up ${p.care.name}, and only against its setup fee.`
+          : `Only works on a ${p.name} checkout, and only against the ${amount}.`,
     });
     if (p.care) {
       options.push({

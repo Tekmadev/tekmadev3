@@ -25,7 +25,13 @@ export type ListStatus = (typeof LIST_STATUSES)[number];
 export const ATTENTIONS = ["blocked", "calls_to_review", "intake_to_review", "behind_pace"] as const;
 export type ClientAttention = (typeof ATTENTIONS)[number];
 
-export const PLAN_IDS = ["convert", "grow", "lets-talk", "webline"] as const;
+/**
+ * Every value clients.plan_id can hold: the growth tiers (config/pricing.ts,
+ * `lets-talk` shows as Scale) and the products that provision an account
+ * (config/products.ts planProducts: Webline, Pilot). Webline Plus and the
+ * Review Magnet are never a plan.
+ */
+export const PLAN_IDS = ["convert", "grow", "lets-talk", "webline", "pilot"] as const;
 export type AppPlanId = (typeof PLAN_IDS)[number];
 
 export const STAGES = ["welcome", "intake", "kickoff", "build", "review", "go_live", "optimizing", "complete"] as const;

@@ -102,6 +102,8 @@ Next morning, "Last reconcile" should read zero mismatches corrected. This is th
 
 ## 11. Admin: map each client's sub-account
 
+> **2026-11-27 (Tekmadev 3.5):** the bookings guarantee is retired for new clients. The guarantee counter (its target and its clock) now serves only clients who already hold the guarantee in their signed agreement (owner decision D4). New clients are never eligible. Mapped appointments still show on every client's record. The steps below are unchanged.
+
 Open each client in `/admin/clients`, then the **CRM account** section: paste that client's GoHighLevel sub-account **location id**, and the specific **calendar ids** that count toward their guarantee.
 
 Only appointments on the calendars we built count, because the agreement promises appointments that schedule "through the system we built". Leaving the calendar list empty counts every appointment in that account.
@@ -132,7 +134,7 @@ This workflow is a reply to someone who just asked, never a marketing campaign. 
 
 ## 13. Pick one sender per message
 
-Cal.com already sends booking reminders, so a GoHighLevel reminder workflow on `tmd-booked-call` would send a second copy: turn one of them off. Resend sends the portal, client and Webline welcomes and the calculator report, and nothing else. It sends newsletter subscribers nothing at all, so GoHighLevel owns the whole newsletter sequence, the welcome included. The step-by-step for that is in `docs/email-campaigns-setup.md`.
+Cal.com already sends booking reminders, so a GoHighLevel reminder workflow on `tmd-booked-call` would send a second copy: turn one of them off. Resend sends the portal, client and Webline welcomes and the calculator report, and nothing else. It sends newsletter subscribers nothing at all, so GoHighLevel owns the whole newsletter sequence, the welcome included. The templates for that sequence, and how to rebuild them, are in `docs/email-templates/marketing/INDEX.md`.
 
 ---
 
@@ -149,5 +151,5 @@ Nothing has been sent yet, so this ordering costs nothing today.
 - **Leads and subscribers** are pushed as contacts with their attribution, tags and custom fields. Nothing is pushed from the visitor's request: the write to our own database records the intent, and a worker does the call afterwards, so a slow or broken CRM can never slow down or break a signup.
 - **Unsubscribes travel both ways.** An unsubscribe anywhere sticks everywhere. Only you, or the person themselves acting on our own site, can undo one, because a CRM event cannot tell us whether a person, a workflow or a staff member cleared the flag.
 - **A bounced or complained address is never revived**, including by someone typing it into the footer form.
-- **Client appointments** feed the guarantee counter after your review.
+- **Client appointments** feed that client's bookings count after your review, and the guarantee counter only for clients who already hold the guarantee (see the note under step 11).
 - **Supabase stays the source of truth** for every consent decision. The CRM is the sender, never the record.

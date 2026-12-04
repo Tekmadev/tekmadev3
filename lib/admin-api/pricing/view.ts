@@ -1,6 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { tierMeta, type TierId } from "@/config/pricing";
-import { getProductMeta, productMeta, type ProductMeta } from "@/config/products";
+import { getProductMeta, productMeta, type ProductKind, type ProductMeta } from "@/config/products";
 import type { PlanFull } from "@/lib/pricing-data";
 import type { ProductRow } from "@/lib/products-data";
 import { getTaxStatus, salesTaxState, taxReadinessLine, type SalesTaxState, type TaxStatus } from "@/lib/stripe-tax";
@@ -30,13 +30,26 @@ export type PricingProductView = {
   name: string;
   tagline: string | null;
   status: PricingProductStatus;
+  /** The one-time amount: the build fee, a care level's setup, the price of one unit, the Pilot fee. */
   amount: number;
   compareAt: number | null;
+  /** The care plan's monthly amount; 0 when `hasMonthly` is false. */
   monthly: number;
   currency: string;
+  /** Days before the first monthly charge; 30 when `hasMonthly` is false. */
   trialDays: number;
   active: boolean;
   inStripe: boolean;
+  /** standalone (Webline, Pilot), care_level (Webline Plus), physical (Review Magnet). */
+  kind: ProductKind;
+  /** The product a care level belongs to ("webline" for Webline Plus), else null. */
+  parentId: string | null;
+  /** Label for `amount`: "One-time fee", "Setup fee", "Unit price" or "Pilot fee". */
+  amountLabel: string;
+  /** The product has a monthly care plan, so `monthly` and `trialDays` mean something. */
+  hasMonthly: boolean;
+  /** The care plan's name ("Webline Care", "Webline Plus"), or null. */
+  monthlyName: string | null;
 };
 
 export type TaxView = { state: SalesTaxState; explanation: string; readiness: string };
@@ -55,14 +68,18 @@ const PLAN_IDS = new Set<string>(tierMeta.map((t) => t.id));
 
 export const isPlanId = (id: string): id is TierId => PLAN_IDS.has(id);
 
-/** Every plan row the app knows (Convert, Grow, Let's Talk). */
+/** Every plan row the app knows (Convert, Grow, Scale, whose id is lets-talk). */
 export async function readPlans(db: SupabaseClient): Promise<PlanFull[]> {
   const { data, error } = await db.from("plans").select("*").order("monthly_amount", { ascending: true });
   if (error) throw dbError("pricing plans", error);
   return ((data ?? []) as PlanFull[]).filter((row) => isPlanId(row.id));
 }
 
-/** Every product row with metadata in config/products.ts (Webline). */
+/**
+ * Every product row with metadata in config/products.ts (Webline, Webline Plus,
+ * Review Magnet, Pilot). A row without metadata is never shown, and a product
+ * whose row the migration has not seeded yet is simply not in the list.
+ */
 export async function readProducts(db: SupabaseClient): Promise<ProductRow[]> {
   const { data, error } = await db.from("products").select("*").order("sort_order", { ascending: true });
   if (error) throw dbError("pricing products", error);
@@ -125,6 +142,11 @@ export function productView(row: ProductRow): PricingProductView {
     trialDays: row.monthly_trial_days ?? meta?.care?.defaultTrialDays ?? 30,
     active: Boolean(row.active),
     inStripe: productInStripe(row, meta),
+    kind: meta?.kind ?? "standalone",
+    parentId: meta?.parent ?? null,
+    amountLabel: meta?.amountLabel ?? "One-time fee",
+    hasMonthly: Boolean(meta?.care),
+    monthlyName: meta?.care?.name ?? null,
   };
 }
 

@@ -3,9 +3,10 @@ import { notFound } from "next/navigation";
 import { CaseStudyArticle } from "@/components/CaseStudyArticle";
 import { JsonLd } from "@/components/JsonLd";
 import { business } from "@/config/site";
-import { CASE_STUDIES_PATH, getCaseStudy, publishedCaseStudies } from "@/config/case-studies";
+import { CASE_STUDIES_PATH, caseStudiesHub, getCaseStudy, publishedCaseStudies } from "@/config/case-studies";
 import { caseStudyJsonLd, crumbsJsonLd, faqPageJsonLd } from "@/lib/seo";
 
+/** Only published studies exist as pages; any other slug is a 404 at build and at request time. */
 export const dynamicParams = false;
 
 export function generateStaticParams() {
@@ -17,6 +18,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const study = getCaseStudy(slug);
   if (!study || !study.published) return {};
   const url = `${business.url}${CASE_STUDIES_PATH}/${study.slug}`;
+  // The share image comes from this route's opengraph-image and twitter-image files.
   return {
     title: study.metaTitle,
     description: study.metaDescription,
@@ -26,6 +28,8 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
       description: study.metaDescription,
       url,
       type: "article",
+      siteName: business.name,
+      locale: "en_US",
       publishedTime: study.datePublished,
       modifiedTime: study.dateModified,
     },
@@ -47,11 +51,12 @@ export default async function CaseStudyPage({ params }: { params: Promise<{ slug
   return (
     <>
       <JsonLd data={caseStudyJsonLd(study, path)} />
-      {study.faqs.length > 0 && <JsonLd data={faqPageJsonLd(study.faqs)} />}
+      {/* The same items the visible FAQ renders, so the markup matches the page character for character. */}
+      {study.faqs.length > 0 ? <JsonLd data={faqPageJsonLd(study.faqs)} /> : null}
       <JsonLd
         data={crumbsJsonLd([
-          { name: "Home", url: business.url },
-          { name: "Case studies", url: `${business.url}${CASE_STUDIES_PATH}` },
+          { name: caseStudiesHub.breadcrumbHome, url: business.url },
+          { name: caseStudiesHub.breadcrumbIndex, url: `${business.url}${CASE_STUDIES_PATH}` },
           { name: study.client, url: `${business.url}${path}` },
         ])}
       />

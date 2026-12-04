@@ -153,8 +153,8 @@ export function BlogArticle({
       <section className="mt-16 overflow-hidden rounded-3xl border border-line-strong bg-surface p-8 sm:p-10">
         <h2 className="display-m text-2xl text-ink sm:text-3xl">Want this built for your business?</h2>
         <p className="mt-4 max-w-xl text-base leading-relaxed text-ink-2">
-          We install the system that answers every lead, books the call, and follows up automatically. Book a
-          call and we will map it to your business.
+          We build the system that answers every lead, books the job and follows up automatically. Book a call
+          and we will map it to your business.
         </p>
         <a
           href="/#book"

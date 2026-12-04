@@ -1,7 +1,7 @@
 import { requireClient } from "@/lib/portal-auth";
 import { getActiveOnboarding, isTaskOpen, listAgreements, listApprovals, listTasks } from "@/lib/onboarding-data";
 import { listInAppNotifications } from "@/lib/clients-data";
-import { isProductPlan } from "@/config/products";
+import { getProductMeta } from "@/config/products";
 import { PortalShell } from "@/components/portal/PortalShell";
 import { portalSignOutAction } from "../(auth)/actions";
 import { switchClientAction } from "./actions";
@@ -27,6 +27,11 @@ export default async function PortalAppLayout({ children }: { children: React.Re
     notifications: notifications.filter((n) => !n.read_at).length,
   };
 
+  // A product plan says for itself whether it has Bookings (Pilot yes, Webline
+  // no) and whether it moves up from Plans (Pilot). Tiers keep Bookings.
+  const product = getProductMeta(client.plan_id);
+  const lead = client.status === "lead";
+
   return (
     <PortalShell
       clientName={client.business_name}
@@ -35,7 +40,12 @@ export default async function PortalAppLayout({ children }: { children: React.Re
       memberName={member.name}
       email={session.email}
       counts={counts}
-      features={{ bookedCalls: !isProductPlan(client.plan_id), lead: client.status === "lead", testAccount: client.is_test }}
+      features={{
+        bookedCalls: product ? Boolean(product.portal?.bookings) : true,
+        plans: lead || Boolean(product?.upgradeTo?.length),
+        lead,
+        testAccount: client.is_test,
+      }}
       signOutAction={portalSignOutAction}
       switchClientAction={switchClientAction}
     >

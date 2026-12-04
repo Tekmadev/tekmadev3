@@ -145,7 +145,7 @@ function leakLines(row: SubmissionRow): ToolLine[] {
     ...(closeNow === null ? [] : [{ label: b.rateNow, value: percentText(closeNow) }]),
     { label: b.rateFixed, value: percentText(r.recoveredCloseRate), emphasis: true },
     { label: "More jobs a month", value: numberText(r.extraDealsPerMonth) },
-    { label: "More appointments a month", value: numberText(r.extraAppointmentsPerMonth) },
+    { label: "More bookings a month", value: numberText(r.extraAppointmentsPerMonth) },
     { label: "Revenue a month from leads closed today", value: dollars(r.currentRevenue) },
   ];
 }

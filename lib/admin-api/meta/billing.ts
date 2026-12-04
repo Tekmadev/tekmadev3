@@ -29,6 +29,10 @@ export const metaFragment = defineMetaFragment(() => ({
     { value: "plan", label: "Growth plans" },
     { value: "care", label: "Webline Care" },
   ],
+  // How a PAST order was paid (a ledger, staff only). Checkout is card only
+  // since Tekmadev 3.5; the pay-later providers stay so older orders still
+  // decode and the app's schema keeps every value. Allowed by the grep gate's
+  // LEDGER set (docs/3.5/grep-gate.mjs).
   billingPaymentMethods: [
     { value: "card", label: "Card", bnpl: false },
     { value: "klarna", label: "Klarna", bnpl: true },

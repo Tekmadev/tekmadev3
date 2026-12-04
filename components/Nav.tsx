@@ -1,390 +1,349 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Image from "next/image";
-import { motion, AnimatePresence, useScroll, useMotionValueEvent } from "motion/react";
-import { Menu, X, Phone, ChevronDown, UserRound } from "lucide-react";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import { Menu, Phone, UserRound, X } from "lucide-react";
 import { cn } from "@/lib/cn";
-import { business, navLinks, portalNav, productNav, type NavProduct } from "@/config/site";
+import { business, menuMoreLinks, navCopy, navLinks, portalNav, type NavLink } from "@/config/site";
+import { liveTools } from "@/config/tools";
 import { portalOrigin } from "@/lib/portal-host";
-
-/** Products we are announcing. Unannounced ones are flagged hidden in config. */
-const visibleProducts: NavProduct[] = productNav.items.filter((p) => !p.hidden);
+import { ThemeToggle } from "@/components/ThemeToggle";
+import { SkipLink } from "@/components/SkipLink";
+import { Container } from "@/components/home/ui/Container";
+import { buttonClass, buttonLabelClass } from "@/components/home/ui/button-styles";
+import { homeTrack } from "@/components/home/ui/track";
+import { localHref, useHomeFamily } from "@/components/home/ui/localHref";
+import { SITE_MENU_ID, closeSiteMenu, openSiteMenu, siteMenuOpener, useSiteMenuOpen } from "@/components/home/ui/site-menu";
 
 /** The portal root: a signed-in client lands on their dashboard, anyone else on sign-in. */
 const portalHref = portalOrigin();
-import { ThemeToggle } from "@/components/ThemeToggle";
 
+/** Free tools is listed only while a tool is live, so the nav never points at an empty section. */
+function visibleLinks(): NavLink[] {
+  const anyLive = liveTools().length > 0;
+  return navLinks.filter((l) => !l.needsLiveTool || anyLive);
+}
+
+/**
+ * The site header (Tekmadev 3.5, PHASE3_DESIGN.md section 6).
+ *
+ * 1024 and up: fixed, 72px. Logo; the four section links; the phone (the
+ * number from 1280, an icon button below); the theme toggle; Client login;
+ * "Book a call". Under 1024: 64px, logo, "Book a call" and the menu button.
+ * On the homepage family the phone header is not fixed and scrolls away with
+ * the page, because the sticky bar carries the action there; everywhere else
+ * it stays fixed.
+ *
+ * At the top of the page the header is transparent. Once a 1px sentinel at
+ * the top leaves the viewport (an IntersectionObserver, no scroll listener) a
+ * bone layer with a rule fades in over 200ms. No blur, no shadow.
+ *
+ * On `/` and `/for/*` every `/#x` link renders as `#x`, so the visitor stays
+ * on the page with their industry.
+ */
 export function Nav() {
+  const home = useHomeFamily();
   const [scrolled, setScrolled] = useState(false);
-  const [open, setOpen] = useState(false);
-  const { scrollY } = useScroll();
-
-  useMotionValueEvent(scrollY, "change", (latest) => {
-    setScrolled(latest > 24);
-  });
+  // Shared with the phone sticky bar, which can open the same menu (components/home/ui/site-menu.ts).
+  const open = useSiteMenuOpen();
+  const sentinelRef = useRef<HTMLDivElement>(null);
+  const menuButtonRef = useRef<HTMLButtonElement>(null);
+  const links = visibleLinks();
 
   useEffect(() => {
-    document.body.style.overflow = open ? "hidden" : "";
+    const el = sentinelRef.current;
+    if (!el || !("IntersectionObserver" in window)) return;
+    const io = new IntersectionObserver(([entry]) => {
+      if (entry) setScrolled(!entry.isIntersecting);
+    });
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
+
+  // Body scroll stays locked while the menu is open, as before.
+  useEffect(() => {
+    if (!open) return;
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
     return () => {
-      document.body.style.overflow = "";
+      document.body.style.overflow = previous;
     };
   }, [open]);
 
+  // A route change never leaves the menu open behind the next page.
+  useEffect(() => () => closeSiteMenu(), []);
+
+  /**
+   * Closing from Escape or the close button returns focus to the button that
+   * opened the menu (the header's, or the sticky bar's once the header has
+   * scrolled away); following a link does not.
+   */
+  const closeMenu = useCallback((restoreFocus: boolean) => {
+    const back = siteMenuOpener() ?? menuButtonRef.current;
+    closeSiteMenu();
+    if (restoreFocus) requestAnimationFrame(() => back?.focus({ preventScroll: true }));
+  }, []);
+
+  const book = localHref("/#book", home);
+  const tel = `tel:${business.phone.tel}`;
+
   return (
     <>
-      <header
-        className={cn(
-          "fixed inset-x-0 top-0 z-50 transition-all duration-300",
-          scrolled ? "py-2" : "py-4",
-        )}
-      >
-        <div className="mx-auto w-full max-w-6xl px-5 sm:px-8">
-          <div
-            className={cn(
-              "flex items-center justify-between rounded-full border px-4 py-2.5 transition-all duration-300",
-              scrolled
-                ? "border-line-strong bg-bg/85 backdrop-blur-xl shadow-[0_8px_32px_-12px_rgba(13,12,10,0.12)]"
-                : "border-transparent bg-transparent",
-            )}
-          >
-            <Brand />
+      {/* First in the tab order on every page with the site header (components/SkipLink.tsx). */}
+      <SkipLink />
+      <div ref={sentinelRef} aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-px" />
 
-            {/* Desktop from lg. Below that the pill is narrower than its links, so tablets get the menu. */}
-            <nav className="hidden items-center gap-1 lg:flex">
-              <ProductMenu />
-              {navLinks.map((l) => (
-                <a
-                  key={l.href}
-                  href={l.href}
-                  className="whitespace-nowrap rounded-full px-3.5 py-2 text-sm text-ink-3 transition-colors duration-200 hover:bg-ink/[0.04] hover:text-ink"
-                >
-                  {l.label}
-                </a>
+      <header data-site-nav className={cn("inset-x-0 top-0 z-50", home ? "absolute lg:fixed" : "fixed")}>
+        <div
+          aria-hidden
+          className={cn(
+            "absolute inset-0 border-b border-line-strong bg-bg transition-opacity duration-200 ease-out motion-reduce:transition-none",
+            scrolled ? "opacity-100" : "opacity-0",
+          )}
+        />
+        <Container className="relative flex h-16 items-center gap-3 lg:h-[72px] lg:gap-6">
+          <Brand href={localHref("/#top", home)} />
+
+          <nav aria-label={navCopy.navLabel} className="hidden min-w-0 flex-1 justify-center lg:flex">
+            <ul className="flex items-center gap-1">
+              {links.map((l) => (
+                <li key={l.href}>
+                  <a
+                    href={localHref(l.href, home)}
+                    className="inline-flex h-11 items-center whitespace-nowrap rounded-full px-3 text-[14px] font-medium text-ink-2 transition-colors duration-150 hover:text-ink"
+                  >
+                    {l.label}
+                  </a>
+                </li>
               ))}
-            </nav>
+            </ul>
+          </nav>
 
-            {/*
-              The pill is 1054px wide at most, and the links plus the CTA
-              already use 830 of it. What is left goes to the client login
-              label from xl, with the phone as an icon (the number is in the
-              hero, the footer and the menu). At lg only the icons fit.
-            */}
-            <div className="hidden items-center gap-2 lg:flex">
-              <ThemeToggle />
-              <a
-                href={`tel:${business.phone.tel}`}
-                title={`Call ${business.phone.display}`}
-                aria-label={`Call ${business.phone.display}`}
-                className="hidden h-9 w-9 items-center justify-center rounded-full text-ink-3 transition-colors hover:bg-ink/[0.04] hover:text-ink xl:inline-flex"
-              >
-                <Phone className="h-3.5 w-3.5 text-gold" />
-              </a>
-              <a
-                href={portalHref}
-                title={portalNav.hint}
-                aria-label={portalNav.label}
-                className="inline-flex items-center gap-2 whitespace-nowrap rounded-full border border-line-strong px-3.5 py-2 text-sm text-ink-2 transition-colors duration-200 hover:border-ink/30 hover:bg-ink/[0.04] hover:text-ink"
-              >
-                <UserRound className="h-3.5 w-3.5 text-gold" />
-                <span className="hidden xl:inline">{portalNav.label}</span>
-              </a>
-              <a
-                href="/#book"
-                className="inline-flex items-center gap-2 whitespace-nowrap rounded-full bg-ink px-4 py-2.5 text-sm font-medium text-bg transition-all duration-300 hover:bg-ink-2"
-              >
-                Book a call
-              </a>
-            </div>
-
-            <div className="flex items-center gap-2 lg:hidden">
-              <ThemeToggle />
-              <button
-                onClick={() => setOpen(true)}
-                aria-label="Open menu"
-                className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-line-strong"
-              >
-                <Menu className="h-5 w-5" />
-              </button>
-            </div>
+          <div className="ml-auto hidden items-center gap-1.5 lg:flex">
+            <a
+              href={tel}
+              onClick={() => homeTrack("phone_click", { location: "nav" })}
+              className="hidden h-11 items-center whitespace-nowrap rounded-full px-3 text-[14px] font-medium tabular-nums text-ink-2 transition-colors duration-150 hover:text-ink xl:inline-flex"
+            >
+              {business.phone.display}
+            </a>
+            <a
+              href={tel}
+              aria-label={`${navCopy.callPrefix} ${business.phone.display}`}
+              title={`${navCopy.callPrefix} ${business.phone.display}`}
+              onClick={() => homeTrack("phone_click", { location: "nav" })}
+              className="inline-flex h-11 w-11 items-center justify-center rounded-full text-ink-2 transition-colors duration-150 hover:text-ink xl:hidden"
+            >
+              <Phone aria-hidden strokeWidth={2} className="h-5 w-5" />
+            </a>
+            <ThemeToggle className="h-11 w-11" />
+            <a
+              href={portalHref}
+              title={portalNav.hint}
+              aria-label={portalNav.label}
+              className="group inline-flex h-11 w-11 items-center justify-center gap-2 whitespace-nowrap rounded-full border border-line-strong text-[14px] font-medium text-ink-2 transition-colors duration-150 hover:border-ink/40 hover:text-ink xl:w-auto xl:px-4"
+            >
+              <UserRound aria-hidden strokeWidth={2} className="h-[18px] w-[18px] shrink-0" />
+              <span className="hidden xl:inline">{portalNav.label}</span>
+            </a>
+            <a
+              href={book}
+              onClick={() => homeTrack("book_call_click", { location: "nav" })}
+              className={buttonClass("primary", "md", "ml-1.5 px-5 text-[14px]")}
+            >
+              <span className={buttonLabelClass}>
+                {navCopy.book}
+              </span>
+            </a>
           </div>
-        </div>
+
+          <div className="ml-auto flex items-center gap-2 lg:hidden">
+            <a
+              href={book}
+              onClick={() => homeTrack("book_call_click", { location: "nav" })}
+              className={buttonClass("primary", "md", "px-4 text-[15px]")}
+            >
+              <span className={buttonLabelClass}>
+                {navCopy.book}
+              </span>
+            </a>
+            <button
+              ref={menuButtonRef}
+              type="button"
+              onClick={(e) => openSiteMenu(e.currentTarget)}
+              aria-label={navCopy.openMenu}
+              aria-expanded={open}
+              aria-controls={SITE_MENU_ID}
+              className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-line-strong text-ink transition-colors duration-150 hover:border-ink/40"
+            >
+              <Menu aria-hidden strokeWidth={2} className="h-5 w-5" />
+            </button>
+          </div>
+        </Container>
       </header>
 
       <AnimatePresence>
-        {open && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            className="fixed inset-0 z-[60] overflow-y-auto bg-bg lg:hidden"
-          >
-            <div className="flex min-h-full flex-col px-6 pt-6">
-              <div className="flex items-center justify-between">
-                <Brand size="lg" />
-                <div className="flex items-center gap-2">
-                  <ThemeToggle />
-                  <button
-                    onClick={() => setOpen(false)}
-                    aria-label="Close menu"
-                    className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-line-strong"
-                  >
-                    <X className="h-5 w-5" />
-                  </button>
-                </div>
-              </div>
-
-              <MobileProducts onNavigate={() => setOpen(false)} />
-
-              <nav className="mt-8 flex flex-col gap-3">
-                {navLinks.map((l, i) => (
-                  <motion.a
-                    key={l.href}
-                    href={l.href}
-                    onClick={() => setOpen(false)}
-                    initial={{ x: 24, opacity: 0 }}
-                    animate={{ x: 0, opacity: 1 }}
-                    transition={{ delay: 0.16 + i * 0.05 }}
-                    className="display-l text-4xl text-ink hover:text-gold"
-                  >
-                    {l.label}
-                  </motion.a>
-                ))}
-              </nav>
-
-              <div className="mt-auto mb-12 flex flex-col gap-3 pt-10">
-                <a
-                  href={portalHref}
-                  onClick={() => setOpen(false)}
-                  className="flex items-center gap-3 rounded-2xl border border-line-strong bg-surface px-5 py-4"
-                >
-                  <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-gold/15">
-                    <UserRound className="h-5 w-5 text-gold-deep" />
-                  </span>
-                  <span className="min-w-0">
-                    <span className="block text-base font-semibold text-ink">{portalNav.label}</span>
-                    <span className="block text-sm leading-snug text-ink-3">{portalNav.hint}</span>
-                  </span>
-                </a>
-                <a
-                  href={`tel:${business.phone.tel}`}
-                  className="inline-flex items-center justify-center gap-2 rounded-full border border-line-strong px-6 py-4 text-base text-ink"
-                >
-                  <Phone className="h-4 w-4 text-gold" />
-                  {business.phone.display}
-                </a>
-                <a
-                  href="/#book"
-                  onClick={() => setOpen(false)}
-                  className="inline-flex items-center justify-center gap-2 rounded-full bg-ink px-6 py-4 text-base font-medium text-bg"
-                >
-                  Book your call
-                </a>
-              </div>
-            </div>
-          </motion.div>
-        )}
+        {open ? <MobileMenu key="menu" home={home} links={links} onClose={closeMenu} /> : null}
       </AnimatePresence>
     </>
   );
 }
 
-/** Small pill next to a product name: Flagship, New, Coming soon. */
-function Badge({ children, muted }: { children: React.ReactNode; muted?: boolean }) {
-  return (
-    <span
-      className={cn(
-        "shrink-0 rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide",
-        muted ? "bg-ink/[0.06] text-ink-4" : "bg-gold/15 text-gold-deep",
-      )}
-    >
-      {children}
-    </span>
-  );
-}
-
-function ProductRow({ item, onNavigate }: { item: NavProduct; onNavigate?: () => void }) {
-  const soon = !item.href;
-
-  const inner = (
-    <>
-      <div className="flex items-center gap-2">
-        <span className={cn("text-sm font-semibold", soon ? "text-ink-4" : "text-ink")}>{item.name}</span>
-        {item.badge && <Badge muted={soon}>{item.badge}</Badge>}
-      </div>
-      {item.blurb && <p className="mt-1 text-sm leading-snug text-ink-3">{item.blurb}</p>}
-    </>
-  );
-
-  if (soon) {
-    return (
-      <div aria-disabled="true" className="rounded-xl px-3 py-2.5">
-        {inner}
-      </div>
-    );
-  }
-
-  return (
-    <a
-      href={item.href}
-      onClick={onNavigate}
-      className="block rounded-xl px-3 py-2.5 transition-colors hover:bg-ink/[0.04]"
-    >
-      {inner}
-    </a>
-  );
-}
-
-/** Desktop dropdown. Opens on hover and on click, closes on Escape or outside click. */
-function ProductMenu() {
-  const [open, setOpen] = useState(false);
-  const wrapRef = useRef<HTMLDivElement>(null);
-  const closeTimer = useRef<number | undefined>(undefined);
-  // Hover and click both drive one piece of state. Without this, moving the
-  // mouse onto the button opens the panel and the click that follows closes
-  // it again. The first click after a hover-open pins it instead.
-  const hoverOpened = useRef(false);
+/** The full-screen phone menu: opacity only (200ms in, 150ms out, instant with reduced motion). */
+function MobileMenu({
+  home,
+  links,
+  onClose,
+}: {
+  home: boolean;
+  links: NavLink[];
+  onClose: (restoreFocus: boolean) => void;
+}) {
+  const panelRef = useRef<HTMLDivElement>(null);
+  const reduce = useReducedMotion();
 
   useEffect(() => {
-    if (!open) return;
+    const panel = panelRef.current;
+    panel?.querySelector<HTMLElement>("[data-autofocus]")?.focus({ preventScroll: true });
 
     function onKey(e: KeyboardEvent) {
-      if (e.key === "Escape") setOpen(false);
-    }
-    function onClick(e: MouseEvent) {
-      if (!wrapRef.current?.contains(e.target as Node)) setOpen(false);
+      if (e.key === "Escape") {
+        e.preventDefault();
+        onClose(true);
+        return;
+      }
+      if (e.key !== "Tab" || !panel) return;
+      // Focus stays inside the menu while it is open.
+      const items = Array.from(
+        panel.querySelectorAll<HTMLElement>('a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])'),
+      ).filter((el) => el.getClientRects().length > 0);
+      if (items.length === 0) return;
+      const first = items[0];
+      const last = items[items.length - 1];
+      if (e.shiftKey && document.activeElement === first) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && document.activeElement === last) {
+        e.preventDefault();
+        first.focus();
+      }
     }
     document.addEventListener("keydown", onKey);
-    document.addEventListener("mousedown", onClick);
-    return () => {
-      document.removeEventListener("keydown", onKey);
-      document.removeEventListener("mousedown", onClick);
-    };
-  }, [open]);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [onClose]);
 
-  // Clear any pending close when the component goes away mid-hover.
-  useEffect(() => () => window.clearTimeout(closeTimer.current), []);
+  const follow = () => onClose(false);
+  const book = localHref("/#book", home);
 
-  function hoverOpen() {
-    window.clearTimeout(closeTimer.current);
-    if (!open) hoverOpened.current = true;
-    setOpen(true);
-  }
-  // Small delay so crossing the gap from button to panel does not close it.
-  function hoverClose() {
-    window.clearTimeout(closeTimer.current);
-    closeTimer.current = window.setTimeout(() => {
-      hoverOpened.current = false;
-      setOpen(false);
-    }, 120);
-  }
-
-  function toggle() {
-    if (open && hoverOpened.current) {
-      hoverOpened.current = false; // pin it open; the next click closes
-      return;
-    }
-    hoverOpened.current = false;
-    setOpen((v) => !v);
-  }
-
-  return (
-    <div ref={wrapRef} className="relative" onMouseEnter={hoverOpen} onMouseLeave={hoverClose}>
-      <button
-        type="button"
-        aria-expanded={open}
-        aria-haspopup="true"
-        onClick={toggle}
-        className={cn(
-          "inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-3.5 py-2 text-sm transition-colors duration-200 hover:bg-ink/[0.04] hover:text-ink",
-          open ? "text-ink" : "text-ink-3",
-        )}
-      >
-        {productNav.label}
-        <ChevronDown className={cn("h-3.5 w-3.5 transition-transform duration-200", open && "rotate-180")} />
-      </button>
-
-      <AnimatePresence>
-        {open && (
-          <motion.div
-            initial={{ opacity: 0, y: -6 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -6 }}
-            transition={{ duration: 0.18, ease: [0.22, 0.61, 0.36, 1] }}
-            className="absolute left-0 top-full z-50 w-[22rem] pt-3"
-          >
-            <div className="overflow-hidden rounded-2xl border border-line-strong bg-bg/95 p-2 shadow-[0_24px_60px_-24px_rgba(13,12,10,0.35)] backdrop-blur-xl">
-              <p className="px-3 pb-1 pt-2 text-xs leading-snug text-ink-4">{productNav.blurb}</p>
-              <div className="mt-1 flex flex-col">
-                {visibleProducts.map((item) => (
-                  <ProductRow key={item.name} item={item} onNavigate={() => setOpen(false)} />
-                ))}
-              </div>
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
-    </div>
-  );
-}
-
-/** Mobile menu: the products get their own labelled group above the page links. */
-function MobileProducts({ onNavigate }: { onNavigate: () => void }) {
   return (
     <motion.div
-      initial={{ x: 24, opacity: 0 }}
-      animate={{ x: 0, opacity: 1 }}
-      transition={{ delay: 0.08 }}
-      className="mt-12"
+      ref={panelRef}
+      id={SITE_MENU_ID}
+      role="dialog"
+      aria-modal="true"
+      aria-label={navCopy.menuLabel}
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1, transition: { duration: reduce ? 0 : 0.2, ease: [0.16, 1, 0.3, 1] } }}
+      exit={{ opacity: 0, transition: { duration: reduce ? 0 : 0.15, ease: [0.4, 0, 1, 1] } }}
+      className="fixed inset-0 z-[60] overflow-y-auto overscroll-contain bg-bg lg:hidden"
     >
-      <p className="eyebrow">{productNav.label}</p>
-      <div className="mt-4 flex flex-col divide-y divide-line overflow-hidden rounded-2xl border border-line-strong bg-surface">
-        {visibleProducts.map((item) => {
-          const soon = !item.href;
-          const body = (
-            <>
-              <div className="flex items-center gap-2">
-                <span className={cn("text-lg font-semibold", soon ? "text-ink-4" : "text-ink")}>{item.name}</span>
-                {item.badge && <Badge muted={soon}>{item.badge}</Badge>}
-              </div>
-              {item.blurb && <p className="mt-1 text-sm leading-snug text-ink-3">{item.blurb}</p>}
-            </>
-          );
-          return soon ? (
-            <div key={item.name} aria-disabled="true" className="px-4 py-3.5">
-              {body}
-            </div>
-          ) : (
-            <a key={item.name} href={item.href} onClick={onNavigate} className="px-4 py-3.5">
-              {body}
-            </a>
-          );
-        })}
-      </div>
+      <Container className="flex min-h-full flex-col pb-[max(24px,env(safe-area-inset-bottom))]">
+        <div className="flex h-16 shrink-0 items-center justify-between gap-3">
+          <Brand href={localHref("/#top", home)} onClick={follow} />
+          <div className="flex items-center gap-2">
+            <ThemeToggle className="h-11 w-11" />
+            <button
+              type="button"
+              data-autofocus
+              onClick={() => onClose(true)}
+              aria-label={navCopy.closeMenu}
+              className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-line-strong text-ink transition-colors duration-150 hover:border-ink/40"
+            >
+              <X aria-hidden strokeWidth={2} className="h-5 w-5" />
+            </button>
+          </div>
+        </div>
+
+        <nav aria-label={navCopy.navLabel} className="mt-6">
+          <ul className="flex flex-col">
+            {links.map((l) => (
+              <li key={l.href}>
+                <a
+                  href={localHref(l.href, home)}
+                  onClick={follow}
+                  className="flex min-h-14 items-center font-display text-[28px] font-bold leading-none tracking-[-0.03em] text-ink transition-colors duration-150 hover:text-ink-2"
+                >
+                  {l.label}
+                </a>
+              </li>
+            ))}
+          </ul>
+          <ul className="mt-5 flex flex-col border-t border-line pt-3">
+            {menuMoreLinks.map((l) => (
+              <li key={l.href}>
+                <a
+                  href={localHref(l.href, home)}
+                  onClick={follow}
+                  className="flex min-h-11 items-center text-[17px] font-medium text-ink-2 transition-colors duration-150 hover:text-ink"
+                >
+                  {l.label}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </nav>
+
+        <div className="mt-auto flex flex-col gap-3 pt-10">
+          <a
+            href={portalHref}
+            onClick={follow}
+            className="flex items-center gap-4 rounded-3xl border border-line-strong bg-surface px-5 py-4 transition-colors duration-150 hover:border-ink/30"
+          >
+            {/* The icon in ink, as on the desktop Client login pill: gold never decorates an icon (PHASE3_DESIGN 1.3). */}
+            <UserRound aria-hidden strokeWidth={2} className="h-5 w-5 shrink-0 text-ink-2" />
+            <span className="min-w-0">
+              <span className="block text-[16px] font-semibold text-ink">{portalNav.label}</span>
+              <span className="block text-[14px] leading-snug text-ink-3 text-pretty">{portalNav.hint}</span>
+            </span>
+          </a>
+          <a
+            href={`tel:${business.phone.tel}`}
+            onClick={() => {
+              homeTrack("phone_click", { location: "menu" });
+              follow();
+            }}
+            className={buttonClass("secondary", "lg", "w-full tabular-nums")}
+          >
+            <Phone aria-hidden strokeWidth={2} className="h-4 w-4 shrink-0" />
+            <span>{business.phone.display}</span>
+          </a>
+          <a
+            href={book}
+            onClick={() => {
+              homeTrack("book_call_click", { location: "menu" });
+              follow();
+            }}
+            className={buttonClass("primary", "lg", "w-full")}
+          >
+            <span className={buttonLabelClass}>
+              {navCopy.book}
+            </span>
+          </a>
+        </div>
+      </Container>
     </motion.div>
   );
 }
 
-function Brand({ size = "md" }: { size?: "md" | "lg" }) {
-  const dim = size === "lg" ? 44 : 36;
+function Brand({ href, onClick }: { href: string; onClick?: () => void }) {
   return (
-    <a href="/#top" className="group flex items-center gap-2.5" aria-label={business.name}>
-      <Image
-        src="/images/logo/TMD2_logo.svg"
-        alt={`${business.name} mark`}
-        width={dim}
-        height={dim}
-        className={size === "lg" ? "h-11 w-11" : "h-9 w-9"}
-        priority
-      />
-      <span
-        className={cn(
-          "font-display font-bold tracking-tight text-ink",
-          size === "lg" ? "text-2xl" : "text-xl",
-        )}
-      >
-        {business.name}
-      </span>
+    <a href={href} onClick={onClick} className="-ml-1 inline-flex h-11 shrink-0 items-center gap-2.5 rounded-full pl-1 pr-2">
+      {/* Eager (it is above the fold) but low priority: React skips its automatic
+          preload, so the hero photo stays the one image the page preloads. */}
+      <Image src="/images/logo/TMD2_logo.svg" alt="" width={32} height={32} className="h-8 w-8" loading="eager" fetchPriority="low" />
+      {/* Under 360px the mark carries the brand alone, so "Book a call" and the menu still fit; the name stays for screen readers. */}
+      <span className="font-display text-[20px] font-bold tracking-[-0.02em] text-ink max-[359px]:sr-only">{business.name}</span>
     </a>
   );
 }

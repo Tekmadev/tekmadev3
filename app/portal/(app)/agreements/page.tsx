@@ -1,6 +1,6 @@
 import { ExternalLink } from "lucide-react";
 import { AGREEMENTS } from "@/config/agreements";
-import { isProductPlan } from "@/config/products";
+import { getProductMeta } from "@/config/products";
 import { requireClient } from "@/lib/portal-auth";
 import { listAgreements } from "@/lib/onboarding-data";
 import { Badge, EmptyState, Field, Notice, PageHeader, Panel, btnSecondary, inputCls, fmtDateTime } from "@/components/portal/ui";
@@ -22,9 +22,10 @@ export default async function AgreementsPage() {
       <PageHeader
         title="Agreements"
         subtitle={
-          isProductPlan(client.plan_id)
+          // Only a website plan has a build that goes live; the Pilot and the tiers get the general line.
+          getProductMeta(client.plan_id)?.portal?.kind === "website"
             ? "What we build, what you get, and when it goes live. In writing."
-            : "What we deliver, what counts as a booked appointment, and when your guarantee starts. In writing."
+            : "Your agreement sets out, in writing, what we deliver, what you own and how either side can end it."
         }
       />
 

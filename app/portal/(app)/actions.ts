@@ -43,7 +43,10 @@ import { INTAKE_FIELDS, INTAKE_SCHEMA_VERSION, intakeCompletion, parseIntakeForm
 import { inviteMember, sendPortalInvite } from "@/lib/client-provisioning";
 import { NOT_CONFIGURED, prepareCarePlan, prepareCheckout } from "@/lib/checkout";
 import { getLatestOrderForClient } from "@/lib/orders-data";
-import { getProductMeta, isProductPlan } from "@/config/products";
+import { findCreditablePilotOrder } from "@/lib/pilot-credit";
+import { getCareLevels } from "@/lib/products-data";
+import { canUpgrade, getProductMeta } from "@/config/products";
+import { getTierMeta } from "@/config/pricing";
 import { hourKey, notifyAdmins } from "@/lib/admin-notify";
 import { business } from "@/config/site";
 import { portalUrl } from "@/lib/portal-host";
@@ -551,51 +554,101 @@ export async function billingPortalAction(): Promise<ActionResult> {
 }
 
 // ---------------------------------------------------------------------------
-// Plans (free accounts): start a checkout tied to THIS account
+// Plans: start a checkout tied to THIS account
 // ---------------------------------------------------------------------------
 
 /**
- * A lead picks a plan. The session carries their email and account id, so
- * the Stripe webhook turns this same account into the onboarding instead of
- * creating a second client keyed on a different email.
+ * A lead picks a plan, or a client on a plan that can move up (the Pilot)
+ * picks Convert or Grow. The session carries their email, Stripe customer and
+ * account id, so the Stripe webhook turns this same account into the
+ * onboarding (or the upgrade) instead of creating a second client keyed on a
+ * different email.
+ *
+ * The offer comes from the page, so it is allow-listed here (trap T8): a lead
+ * may buy a checkout tier or a product sold from portal Plans (Webline),
+ * never the Pilot, a Review Magnet or a care level. Anyone else may buy only
+ * a tier their plan upgrades to, and a Pilot client gets what they paid for
+ * the Pilot off the setup, once.
  */
 export async function startCheckoutAction(formData: FormData): Promise<ActionResult> {
   const sess = await session("admin");
   if (isResult(sess)) return sess;
-  if (sess.client.status !== "lead") return { ok: false, message: "This account already has a plan. Email us to change it." };
+  const client = sess.client;
+  const lead = client.status === "lead";
 
   const offer = s(formData.get("offer"), 40);
-  const mode = modeOfClient(sess.client);
-  const stripe = stripeFor(mode);
-  if (!stripe || !offer) return { ok: false, message: NOT_CONFIGURED };
+  const tier = offer ? getTierMeta(offer) : undefined;
+  const product = tier ? undefined : getProductMeta(offer);
+  const planProduct = getProductMeta(client.plan_id);
 
-  const product = isProductPlan(offer);
-  const attribution = sess.client.metadata?.attribution;
+  const allowed = lead
+    ? Boolean(tier && tier.cta.type === "checkout") || Boolean(product?.sellFrom.portalPlans)
+    : Boolean(tier && tier.cta.type === "checkout" && canUpgrade(client.plan_id, tier.id));
+  if (!allowed) {
+    return {
+      ok: false,
+      message: lead
+        ? "That plan is not available here. Book a call and we will set it up."
+        : "This account already has a plan. Email us to change it.",
+    };
+  }
+
+  const mode = modeOfClient(client);
+  const stripe = stripeFor(mode);
+  if (!stripe) return { ok: false, message: NOT_CONFIGURED };
+
+  // Only an upgrade can carry a credit: never a lead, never a product checkout.
+  const upgradeFrom = !lead && tier && planProduct ? planProduct : null;
+  const credit = upgradeFrom?.creditsTowardSetup ? await findCreditablePilotOrder(client) : null;
+
+  const attribution = client.metadata?.attribution;
   const prepared = await prepareCheckout(stripe, {
-    tier: product ? undefined : offer,
-    product: product ? offer : undefined,
+    tier: tier?.id,
+    product: product?.id,
     attribution: attribution && typeof attribution === "object" ? (attribution as Record<string, unknown>) : undefined,
     origin: business.url,
     mode,
     urls: { success: portalUrl("/?checkout=success"), cancel: portalUrl("/plans?checkout=cancelled") },
     customerEmail: sess.email,
-    clientReferenceId: sess.client.id,
-    businessName: sess.client.business_name,
+    customerId: client.stripe_customer_id,
+    clientReferenceId: client.id,
+    businessName: client.business_name,
+    pilotCredit: credit
+      ? {
+          orderId: credit.order.id,
+          clientId: client.id,
+          netPaidCents: credit.netPaidCents,
+          // One coupon per Pilot order, reused across tiers and clicks (lib/checkout.ts, pilotCreditCoupon).
+          couponId: credit.order.credit_coupon_id ?? null,
+          tiers: upgradeFrom?.upgradeTo ?? [],
+        }
+      : null,
   });
   if (!prepared.ok) return { ok: false, message: prepared.error };
+
+  // What the session actually takes off (capped at the setup), not what was offered.
+  const appliedCredit = Number(prepared.params.metadata?.pilot_credit_amount);
 
   try {
     const checkout = await createCheckoutSession(stripe, prepared.params, mode);
     if (!checkout.url) return { ok: false, message: NOT_CONFIGURED };
     await logActivity({
-      client_id: sess.client.id,
+      client_id: client.id,
       actor_type: "client",
       actor_email: sess.email,
       event: "checkout.started",
       entity_type: "client",
-      entity_id: sess.client.id,
-      summary: `${who(sess)} started checkout for ${offer}`,
-      data: { offer, stripe_checkout_session_id: checkout.id },
+      entity_id: client.id,
+      summary:
+        upgradeFrom && tier
+          ? `${who(sess)} started checkout for ${tier.name} (upgrade from ${upgradeFrom.name})`
+          : `${who(sess)} started checkout for ${offer}`,
+      data: {
+        offer,
+        stripe_checkout_session_id: checkout.id,
+        ...(upgradeFrom ? { upgrade_from: upgradeFrom.id } : {}),
+        ...(Number.isFinite(appliedCredit) && appliedCredit > 0 ? { pilot_credit_cents: appliedCredit } : {}),
+      },
     });
     return { ok: true, redirect: checkout.url };
   } catch (err) {
@@ -615,33 +668,98 @@ export async function startCheckoutAction(formData: FormData): Promise<ActionRes
 }
 
 // ---------------------------------------------------------------------------
-// Care plan (Webline Care): add a card, first charge after the start delay
+// Care plan (Webline Care or Webline Plus): add a card, first charge after the start delay
 // ---------------------------------------------------------------------------
+
+/** The Checkout Session of the client's latest care step click (care.checkout_started), or null. */
+async function lastCareCheckoutId(clientId: string): Promise<string | null> {
+  const { data, error } = await db()
+    .from("client_activity")
+    .select("data")
+    .eq("client_id", clientId)
+    .eq("event", "care.checkout_started")
+    .order("created_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  if (error) {
+    console.error("[portal care plan] last care checkout not read", error.message);
+    return null;
+  }
+  const id = (data?.data as { stripe_checkout_session_id?: unknown } | null)?.stripe_checkout_session_id;
+  return typeof id === "string" && id.startsWith("cs_") ? id : null;
+}
+
+/** True once the webhook has recorded the care plan this session started. */
+async function careSessionRecorded(sessionId: string): Promise<boolean> {
+  const { data } = await db().from("subscriptions").select("id").eq("stripe_checkout_session_id", sessionId).limit(1).maybeSingle();
+  return Boolean(data);
+}
 
 /**
  * Opens a Stripe Checkout for the monthly care plan tied to this account and
- * its one-time order. Guarded so a double click or a stale tab can't create a
- * second plan: an account whose plan is already running gets the billing
- * portal instead.
+ * its one-time order. The form posts `level`: the parent's own care plan
+ * (Webline Care) or a care level of it (Webline Plus). Only a level the care
+ * step offers right now is accepted. Guarded so a double click or a stale tab
+ * can't create a second plan: an account whose plan is already running gets
+ * the billing portal instead.
  */
-export async function startCarePlanAction(): Promise<ActionResult> {
+export async function startCarePlanAction(formData: FormData): Promise<ActionResult> {
   const sess = await session("admin");
   if (isResult(sess)) return sess;
-  const product = getProductMeta(sess.client.plan_id);
-  if (!product?.care) return { ok: false, message: "This account has no monthly plan to set up." };
+  const parent = getProductMeta(sess.client.plan_id);
+  if (!parent?.care) return { ok: false, message: "This account has no monthly plan to set up." };
 
   const existing = await getCareSubscriptionForClient(sess.client.id);
   if (careIsSetUp(existing)) {
-    return { ok: false, message: `Your ${product.care.name} plan is already set up. Use Manage billing to change your card.` };
+    // Any level counts: the running plan may be Webline Plus rather than the parent's own.
+    return { ok: false, message: "Your care plan is already set up. Use Manage billing to change your card." };
   }
 
   const mode = modeOfClient(sess.client);
   const stripe = stripeFor(mode);
   if (!stripe) return { ok: false, message: NOT_CONFIGURED };
 
-  const order = await getLatestOrderForClient(sess.client);
+  const levelId = s(formData.get("level"), 40) || parent.id;
+  const levels = await getCareLevels(parent.id, mode);
+  const level = levels.find((l) => l.id === levelId);
+  if (!level) return { ok: false, message: "That plan is not available. Refresh the page and try again." };
+
+  // One care checkout open at a time. The step offers Webline Care and Webline
+  // Plus side by side, and each Stripe page stays payable for 24 hours, so a
+  // client who opened one, came back and opened the other could pay both and
+  // run two plans. The earlier page is closed before a new one opens.
+  const previous = await lastCareCheckoutId(sess.client.id);
+  if (previous) {
+    let old: Awaited<ReturnType<typeof stripe.checkout.sessions.retrieve>> | null = null;
+    try {
+      old = await stripe.checkout.sessions.retrieve(previous);
+    } catch (err) {
+      // Not a session this mode's Stripe knows: nothing to close.
+      console.error("[portal care plan] earlier checkout not found", err instanceof Error ? err.message : String(err));
+    }
+    const recent = Boolean(old && old.created * 1000 > Date.now() - 25 * 3_600_000);
+    if (old?.status === "complete" && recent && !(await careSessionRecorded(previous))) {
+      // Paid a moment ago; the plan is still being recorded. (Older than a
+      // session can live, a missing record is the webhook's failure, already
+      // reported to the owner, and the webhook's duplicate check backs this up.)
+      return { ok: false, message: "Your card was just added and your plan is being set up. Refresh this page in a minute." };
+    }
+    if (old?.status === "open") {
+      try {
+        await stripe.checkout.sessions.expire(previous);
+      } catch (err) {
+        // Left open, it could still be paid next to the new one: stop here.
+        console.error("[portal care plan] earlier checkout not closed", err instanceof Error ? err.message : String(err));
+        return { ok: false, message: "Couldn't open the secure card page. Please try again or email us." };
+      }
+    }
+  }
+
+  // Only the parent purchase starts the care clock: a Review Magnet bought later must not move it (trap T4).
+  const order = await getLatestOrderForClient(sess.client, { productIds: [parent.id] });
   const prepared = await prepareCarePlan({
-    productId: product.id,
+    productId: parent.id,
+    level: level.id,
     client: sess.client,
     order,
     email: sess.email,
@@ -660,8 +778,8 @@ export async function startCarePlanAction(): Promise<ActionResult> {
       event: "care.checkout_started",
       entity_type: "client",
       entity_id: sess.client.id,
-      summary: `${who(sess)} opened ${product.care.name} setup`,
-      data: { stripe_checkout_session_id: checkout.id, order_id: order?.id ?? null },
+      summary: `${who(sess)} opened ${level.name} setup`,
+      data: { stripe_checkout_session_id: checkout.id, order_id: order?.id ?? null, level: level.id },
     });
     return { ok: true, redirect: checkout.url };
   } catch (err) {

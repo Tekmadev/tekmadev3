@@ -1,0 +1,30 @@
+/* The phone sticky bar (components/home/StickyBookBar.tsx), motion M6:
+   in from below over 240ms with a confident ease-out, out over 180ms ease-in.
+   Transform and opacity only. Under reduced motion it fades instead of moving. */
+
+.bar {
+  transform: translate3d(0, 0, 0);
+  transition: transform 240ms cubic-bezier(0.16, 1, 0.3, 1), visibility 0s linear 0s;
+  visibility: visible;
+}
+
+.bar[data-state="hidden"] {
+  transform: translate3d(0, 100%, 0);
+  visibility: hidden;
+  transition: transform 180ms cubic-bezier(0.4, 0, 1, 1), visibility 0s linear 180ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bar,
+  .bar[data-state="hidden"] {
+    transform: none;
+  }
+  .bar {
+    opacity: 1;
+    transition: opacity 150ms ease-out, visibility 0s linear 0s !important;
+  }
+  .bar[data-state="hidden"] {
+    opacity: 0;
+    transition: opacity 150ms ease-in, visibility 0s linear 150ms !important;
+  }
+}

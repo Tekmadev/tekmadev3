@@ -62,7 +62,7 @@ export function LegalDocView({ doc }: Props) {
 
             <div className="mt-16 flex flex-col gap-16">
               {doc.sections.map((section) => (
-                <section key={section.id} id={section.id} className="scroll-mt-28">
+                <section key={section.id} id={section.id}>
                   <h2 className="display-m max-w-3xl text-balance text-2xl text-ink sm:text-3xl">
                     {section.title}
                   </h2>

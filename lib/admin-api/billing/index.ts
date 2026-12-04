@@ -25,10 +25,18 @@ export type SubscriptionStatus = (typeof SUBSCRIPTION_STATUSES)[number];
 export const SUBSCRIPTION_KINDS = ["plan", "care"] as const;
 export type SubscriptionKind = (typeof SUBSCRIPTION_KINDS)[number];
 
+/**
+ * How a PAST order was paid. A ledger, not an offer: checkout is card only
+ * since Tekmadev 3.5 (lib/checkout.ts), and the pay-later provider values stay
+ * so orders taken before that still decode, and because they are part of the
+ * admin app's schema (changing a value breaks the app). Staff only. The grep
+ * gate allows the provider names in this file for that reason (LEDGER in
+ * docs/3.5/grep-gate.mjs).
+ */
 export const PAYMENT_METHODS = ["card", "klarna", "afterpay", "affirm", "link"] as const;
 export type PaymentMethod = (typeof PAYMENT_METHODS)[number];
 
-/** Paid in instalments. */
+/** Paid through a pay-later provider (orders from before card-only checkout). */
 const BNPL_METHODS: ReadonlySet<PaymentMethod> = new Set<PaymentMethod>(["klarna", "afterpay", "affirm"]);
 /** Stripe's payment method types for those, as the orders table stores them ("afterpay" read too, like `paidWith`). */
 const BNPL_STRIPE_TYPES = ["klarna", "afterpay_clearpay", "afterpay", "affirm"] as const;
@@ -319,7 +327,12 @@ export function toSubscription(row: SubscriptionRow, clients: Map<string, Client
 
 const zKeyset = z.tuple([z.string(), z.string()]);
 
-/** Subtitle totals: every live row, whatever the filters or the page. */
+/**
+ * Subtitle totals: every live row, whatever the filters or the page. `bnpl`
+ * stays in the contract (the app's schema needs it) as a count of past
+ * pay-later orders. Since Tekmadev 3.5 no screen should print it as "paid in
+ * ..." wording; the web admin's Subscriptions header dropped it.
+ */
 export async function billingSummary(): Promise<BillingSummary> {
   const db = requireDb();
   const [subs, orders, bnpl] = await Promise.all([

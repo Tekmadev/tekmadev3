@@ -45,7 +45,7 @@ import {
   type AppPlanId,
   type AppTaskStage,
 } from "./enums";
-import { clientStatuses, planHasGuarantee } from "./labels";
+import { clientStatuses } from "./labels";
 import {
   clientView,
   latestRunOf,
@@ -223,10 +223,10 @@ export async function createClientByStaff(ctx: ClientCreator, body: JsonObject):
     const patch: Partial<Client> = {};
     if (businessName !== client.business_name) patch.business_name = businessName;
     if (phone && phone !== client.primary_phone) patch.primary_phone = phone;
-    if (planId && planId !== client.plan_id) {
-      patch.plan_id = planId;
-      patch.guarantee_eligible = planHasGuarantee(planId);
-    }
+    // A plan change never touches guarantee eligibility (Tekmadev 3.5): the
+    // guarantee is retired for new clients, and a client who already holds it
+    // keeps it (owner decision D4), so only an explicit edit changes it.
+    if (planId && planId !== client.plan_id) patch.plan_id = planId;
     if (strategist && strategist !== client.assigned_strategist) patch.assigned_strategist = strategist;
     if (Object.keys(patch).length) client = await updateClient(client.id, patch, ctx.email);
     if (name && result.member.name !== name) await updateMember(result.member.id, { name });
@@ -330,9 +330,11 @@ export async function patchClient(ctx: ApiContext, client: Client, body: JsonObj
   set("assigned_strategist", strategist, "strategist");
   set("status", status ?? undefined, "status");
   if (planId !== undefined && planId !== client.plan_id) {
+    // Guarantee terms no longer follow the plan (Tekmadev 3.5): every tier has
+    // guarantee false, so deriving them would silently strip the guarantee from
+    // a client who holds it (owner decision D4). Staff change eligibility only
+    // through `eligible` below, under the version of the Terms the client accepted.
     set("plan_id", planId, "plan");
-    // Guarantee terms follow the plan unless this same request set them.
-    if (eligible === undefined) patch.guarantee_eligible = planHasGuarantee(planId);
   }
   set("timezone", timezone, "time zone");
   if (liveDate !== undefined && liveDate !== storedDate(client.live_at)) {

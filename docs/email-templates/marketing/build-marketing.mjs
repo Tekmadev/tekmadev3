@@ -103,7 +103,7 @@ function button(label, href) {
               </table>`;
 }
 
-/** A gold-tinted callout box, good for a stat or a guarantee line. */
+/** A gold-tinted callout box for one short line and its context. */
 function callout(big, small) {
   return `
               <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:8px 0 24px;">
@@ -212,6 +212,14 @@ function base({
 }
 
 // --- Templates --------------------------------------------------------------
+// Tekmadev 3.5 copy rules (docs/3.5/PLAN.md section 3). Only the proof listed
+// under "The only proof allowed" may appear, each result with its three facts
+// (what we built, what the owner did, the relationship). No results guarantee
+// in any wording, no payment plan, no delivery day count, no vendor names in
+// the copy, no em dashes. A customer's result is a booking, the conversation
+// with us is a call, and the booking button says "Book a call". The promo
+// template (a free Build and Install plus a discount) was retired in 3.5: that
+// offer is not made.
 const templates = [
   {
     file: "welcome.html",
@@ -219,22 +227,22 @@ const templates = [
     name: "Welcome email",
     subject: "Welcome to the Growth Memo",
     preheader:
-      "The plays we use to book 30 qualified calls in 60 days, straight to your inbox.",
+      "Short, practical notes on getting found, answering every lead and booking more jobs.",
     eyebrowText: "The Growth Memo",
     heading: "You're in.",
     blocks: (k) => [
       lead(
-        "Thanks for subscribing. You just joined the operators we build for: B2B service businesses that would rather have a full calendar than a full to-do list.",
+        "Thanks for subscribing. You just joined the owners we build for: businesses where a customer books a job, a visit or a consultation.",
       ),
       p(
-        "Here is what lands in your inbox once or twice a month: the exact AI and automation plays we install to answer every lead in seconds, follow up until they book, and turn a quiet pipeline into 30 qualified calls in 60 days. No theory, no filler.",
+        "Here is what lands in your inbox once or twice a month: the plays we use to get a business found, reply to every lead in under a minute, and follow up until the customer books. Practical, and short.",
       ),
       callout(
-        "30 booked calls in 60 days.",
-        "That is the guarantee we build toward. If we miss it, we keep working for free until you hit it.",
+        "More customers who are ready to book.",
+        "Developers build it, run it and answer for the result. The same team runs its own repair shop on the same system.",
       ),
       p(
-        "Want to see the system before the next memo? Take the 2 minute tour of how it works, or book a 30 minute pipeline audit and we will map exactly where your calls are leaking.",
+        "Want to see the system before the next memo? See how it works, or book a 30-minute call and we will show you where your leads are slipping away.",
       ),
       button(
         "See how the system works",
@@ -257,15 +265,15 @@ const templates = [
         `Hi ${FNAME}, [open with the hook. One or two sentences that make the reader feel the problem or the opportunity before you explain it.]`,
       ),
       p(
-        "[Body: deliver the single most useful idea of the issue. Keep it concrete. If you are making a claim, back it with a number or a real example.]",
+        "[Body: deliver the single most useful idea of the issue. Keep it concrete. Use only claims from the approved proof list (The only proof allowed, in docs/3.5/PLAN.md), and never invent a number.]",
       ),
       h2("[Optional section heading]"),
       p(
         "[More detail, a short story, or a step-by-step. This template is reusable: keep this structure, swap the copy each send.]",
       ),
       callout(
-        "[Stat or result]",
-        "[One line of context for the number above.]",
+        "[Approved proof line only, from The only proof allowed in docs/3.5/PLAN.md]",
+        "[What we built, what the owner did, the relationship.]",
       ),
       p("[Close with the single action you want them to take.]"),
       button("[Call to action]", trackClick(k, "newsletter-cta", DEST.book)),
@@ -282,35 +290,31 @@ const templates = [
     heading: "Your leads are leaking. Here is where.",
     blocks: (k) => [
       lead(
-        `Hi ${FNAME}, most service businesses do not have a lead problem. They have a follow-up problem.`,
+        `Hi ${FNAME}, most service businesses lose more work to slow follow-up than they realize.`,
       ),
       p(
         "A prospect fills out your form or calls after hours. Five minutes pass, then an hour, then a day. By the time someone replies, they have already booked with whoever answered first. The lead was never bad. The response was just too slow.",
       ),
       bullets([
-        "The average business takes hours to respond. The winner responds in seconds.",
-        "Half of buyers pick the company that replies first, not the cheapest.",
-        "Every missed call after hours is a booked job for a competitor.",
+        "When a lead waits, they keep looking. The business that answers first usually gets the job.",
+        "A call you miss after hours can become a job for a competitor.",
       ]),
       p(
-        "This is the leak we plug first. Not more ads, not more leads. A system that catches every inquiry the moment it lands and works it until it books.",
+        "This is the leak we plug first: a system that answers every inquiry the moment it lands and follows up until it books.",
       ),
       p(
-        "Tomorrow, I will show you exactly how that system is built. For now, if you want to see where your own pipeline leaks, book a 30 minute audit and we will map it live.",
+        "Tomorrow, I will show you exactly how that system is built. For now, if you want to see where your own pipeline leaks, book a 30-minute call and we will map it with you.",
       ),
-      button(
-        "Book my pipeline audit",
-        trackClick(k, "nurture1-book", DEST.book),
-      ),
+      button("Book a call", trackClick(k, "nurture1-book", DEST.book)),
     ],
   },
   {
     file: "nurture-2.html",
     key: "nurture-2",
     name: "Nurture 2 of 3 (the system)",
-    subject: "How the calendar fills itself",
+    subject: "How every lead gets answered and booked",
     preheader:
-      "The four pieces that turn a slow pipeline into 30 booked calls.",
+      "The four pieces that answer every lead and turn it into a booking.",
     eyebrowText: "Nurture · 2 of 3",
     heading: "The system, in four moves.",
     blocks: (k) => [
@@ -318,21 +322,21 @@ const templates = [
       p(
         "Here is the system we install, end to end. It runs whether you are on a job, asleep, or on vacation.",
       ),
-      h2("1. Answer in seconds"),
+      h2("1. Reply in under a minute"),
       p(
-        "An AI voice and text agent picks up every call and message 24/7, trained on your offer. No lead waits.",
+        "An AI receptionist answers every call and message around the clock, trained on your business. Every new lead gets a reply in under a minute.",
       ),
       h2("2. Follow up until they book"),
       p(
-        "A 12 touch follow-up sequence, written for your industry, works every lead until they schedule or say no.",
+        "A follow-up sequence, written for your industry, works every lead until they book or say no.",
       ),
       h2("3. Book straight to your calendar"),
       p(
-        "Qualified prospects land on your calendar automatically, with the context you need to close them.",
+        "The customer picks a time and the booking lands on your calendar, with the context you need for the job.",
       ),
       h2("4. Tune weekly"),
       p(
-        "We watch the dashboard daily and tighten the scripts weekly, so the number climbs instead of plateauing.",
+        "We watch the dashboard every day and tighten the scripts every week.",
       ),
       callout(
         "Built around your business.",
@@ -347,61 +351,34 @@ const templates = [
   {
     file: "nurture-3.html",
     key: "nurture-3",
-    name: "Nurture 3 of 3 (the proof + offer)",
-    subject: "480% more booked jobs. Same business.",
-    preheader: "The proof, the guarantee, and how to start.",
+    name: "Nurture 3 of 3 (the proof and the next step)",
+    // No number in the subject: a result always travels with its three facts,
+    // and a subject line has no room for them.
+    subject: "What it looks like when the phone starts ringing",
+    preheader: "What we built, what the owners did, and how to start.",
     eyebrowText: "Nurture · 3 of 3",
-    heading: "It works. Here is the proof.",
+    heading: "Here is what we have built, and what happened.",
     blocks: (k) => [
       lead(
-        `Hi ${FNAME}, you have seen the leak and the system. Now the receipts.`,
+        `Hi ${FNAME}, you have seen the leak and the system. Here is what happened for three businesses we built for.`,
       ),
       p(
-        "Down2Detail, an auto detailing shop, went from 9 booked jobs a month to 52 in 42 days. Same team, same market. The only change was the system catching and working every lead.",
+        "Fixible is our own phone and device repair shop in Hamilton. It gets calls every day with $0 in ads, through Google and AI search. Customers say ChatGPT and Gemini sent them. We built the website and the search work. No ads, ever.",
       ),
       bullets([
-        "Stoneworks Interlock: $8K to $31K monthly revenue in 5 months.",
-        "KeyFoby: 2 to 3 calls a week to 30+.",
-        "94% of clients are still running the system 12 months later.",
+        // Owner decisions 2026-11-29: KeyFoby is a client, and we helped build his ads while he ran them.
+        "KeyFoby, a mobile car locksmith in Hamilton and a client, went from 2 or 3 leads a week, from Facebook Marketplace, to more than 50 a week. We built the website and its search rankings, and helped build his ads. He ran the ads himself.",
+        "Stoneworks Interlock, a client: revenue went from $8K to $31K a month in 5 months. We built the site. The owner ran his own ads to it.",
+        "Founded in 2019. 20+ websites and systems built since 2019.",
       ]),
       callout(
-        "30 booked calls in 60 days, or we work free until you hit it.",
-        "If the system stops booking, we stop billing. Cancel any month, no long-term contract.",
+        "Month to month.",
+        "Either side can end it with 30 days' written notice. You keep your domain, your website content, your ad accounts and your customer data.",
       ),
       p(
-        "If your pipeline could carry more, the next step is a 30 minute audit. We map your leaks, show you the system, and tell you straight whether it is a fit. Zero pressure.",
+        "If your business could carry more work, the next step is a 30-minute call. We map where leads slip away, show you the system, and tell you straight whether it is a fit.",
       ),
-      button("Book my free audit", trackClick(k, "nurture3-book", DEST.book)),
-    ],
-  },
-  {
-    file: "promo.html",
-    key: "promo",
-    name: "Promo / limited offer",
-    subject: "Your Build & Install is on us (this week)",
-    preheader:
-      "Free install plus a promo code, applied automatically. Ends Sunday.",
-    eyebrowText: "Limited offer",
-    heading: "Your Build & Install is on us.",
-    blocks: (k) => [
-      lead(
-        "This week only, we are waiving the Build & Install fee for new clients and applying a launch discount on top, automatically.",
-      ),
-      p(
-        "You get the full done-for-you system: the AI answering layer, the 12 touch follow-up, the CRM wiring, and weekly tuning, with none of the upfront build cost. One trade-off to know: discounted plans run without our 30 booked calls in 60 days guarantee.",
-      ),
-      callout(
-        "Free Build & Install + auto-applied promo",
-        "Applied at checkout when you start this week. No code to remember.",
-      ),
-      p(
-        "Spots are limited because every install is done by hand and done right. If your calendar has room to grow, claim it before Sunday.",
-      ),
-      button("Claim the offer", trackClick(k, "promo-start", DEST.start)),
-      p(
-        "Prefer to talk it through first? Book a 30 minute audit and we will confirm the fit before you commit to anything.",
-      ),
-      button("Book a call instead", trackClick(k, "promo-book", DEST.book)),
+      button("Book a call", trackClick(k, "nurture3-book", DEST.book)),
     ],
   },
   {
@@ -417,11 +394,11 @@ const templates = [
         `Hi ${FNAME}, it has been a while since you opened one of these, so a fair question: is the Growth Memo still worth your inbox?`,
       ),
       p(
-        "If yes, here is what you have been missing. We now install a full AI answering and follow-up system that has taken service businesses from single-digit monthly bookings to 30+ qualified calls, with a performance guarantee behind it: we work free until you hit the target.",
+        "If yes, here is what is new. We build websites that get found on Google and AI search, and the system that answers every call and message, books the job and asks for the review.",
       ),
       callout(
-        "One free audit could change the quarter.",
-        "30 minutes, we map your pipeline leaks and show you the fix. No pressure.",
+        "One 30-minute call.",
+        "We look at where your leads slip away and show you the fix.",
       ),
       button(
         "Show me what's new",
@@ -434,10 +411,13 @@ const templates = [
   },
   {
     // Every fact here is on /webline (config/webline.ts) or the Fixible case
-    // study (config/case-studies.ts). Delivery is never a number of days, only
-    // words like "ready before you are" (config/webline-delivery.ts).
-    // No price on purpose: it lives in the products table and can change after
-    // this HTML is pasted into the CRM.
+    // study (config/case-studies.ts). Delivery is never a number of days. The
+    // line is "Live as soon as your onboarding is finished" (docs/3.5/PLAN.md
+    // 3.3) until owner decisions D1 and D2. That reverses the earlier rule
+    // (2026-09-29) that said delivery only in words of speed. Fixible is said
+    // plainly to be our own repair shop, which reverses the earlier rule that
+    // hid it. No price on purpose: it lives in the products table and can
+    // change after this HTML is pasted into the CRM.
     file: "webline.html",
     key: "webline",
     name: "Webline (for a website that brings no customers)",
@@ -471,36 +451,33 @@ const templates = [
       ),
       h2("Fixing it is easier than you think"),
       p(
-        "That is what Webline is for. No big agency quote, no months of meetings, and you do not write a word.",
+        "That is what Webline is for. No big quote, no months of meetings, and you do not write a word.",
       ),
       bullets([
-        `${b("Designed for you.")} Not a template.`,
+        `${b("Designed for you.")} A custom design for your business.`,
         `${b("Written for you.")} Every page, from one 15-minute form.`,
         `${b("Built to be found.")} On Google, and in answers from AI tools like ChatGPT.`,
         `${b("Built to bring in work.")} One tap to call, a booking link, and a contact form straight to your inbox.`,
-        `${b("Ready before you are.")} Launched on your domain, then hosted and looked after by us, so it never goes stale again.`,
+        `${b("Live as soon as your onboarding is finished.")} Launched on your domain, then hosted and looked after by us.`,
       ]),
       p(
-        "We did it for Fixible, a repair shop in Hamilton. It gets calls every day, has spent $0 on ads, and its customers say they found it on Google and ChatGPT.",
+        "We did it for Fixible, our own phone and device repair shop in Hamilton. It gets calls every day with $0 in ads, through Google and AI search. Customers say ChatGPT and Gemini sent them.",
       ),
       callout(
-        "Love the design, or pay nothing.",
-        "You see your new homepage first. If you still do not love it after a free revision, you get a full refund.",
+        "Approve the design concept, or get a full refund.",
+        "You see your homepage design concept first. If you do not want to go ahead after one free revision round, you get a full refund of the build fee.",
       ),
       p(
-        "The next step is easy. Answer a few quick questions and pick a time for a free 30-minute call. We look at your current site before we talk, so you get straight answers, not a pitch.",
+        "The next step is easy. Answer a few quick questions and pick a time for a free 30-minute call. We look at your current site before we talk, so the answers are specific to you.",
       ),
-      button(
-        "Book my free website call",
-        trackClick(k, "webline-grow", DEST.growWebsite),
-      ),
+      button("Book a call", trackClick(k, "webline-grow", DEST.growWebsite)),
       gap(12),
       p(
         "Rather not click? Reply with your website address and I will tell you the first thing I would fix.",
       ),
-      p(`Talk soon,<br>${b("Shajeed")}<br>Founder, ${BUSINESS.name}`),
+      p(`Talk soon,<br>${b("Shajeed I.")}<br>Founder, ${BUSINESS.name}`),
       p(
-        `${b("P.S.")} Every week the old site stays up, it keeps sending customers to someone else. Before you know it, the new one could be sending them to you.`,
+        `${b("P.S.")} Every week the old site stays up, it keeps sending customers to someone else. The sooner the new one is live, the sooner it sends them to you.`,
       ),
     ],
   },
@@ -509,13 +486,12 @@ const templates = [
 // Short "when to send this" note for the admin organizer, keyed by campaign key.
 const USE_WHEN = {
   welcome:
-    "Sent automatically when someone new subscribes from the site footer.",
+    "Paste into the CRM as the automation that runs when someone subscribes from the site footer. This app does not send it: confirm that automation exists.",
   newsletter:
-    "Reusable broadcast. Duplicate it each send and swap the copy blocks.",
+    "Reusable broadcast. Duplicate it each send and swap the copy blocks. Use only the approved proof (The only proof allowed, in docs/3.5/PLAN.md).",
   "nurture-1": "Step 1 of the 3-part lead nurture sequence (name the problem).",
   "nurture-2": "Step 2, about a day later (show the system).",
-  "nurture-3": "Step 3, about two days later (proof plus the offer).",
-  promo: "Time-boxed offer. Send to warm subscribers during a promotion.",
+  "nurture-3": "Step 3, about two days later (the proof and the next step).",
   reengage: "Win-back for subscribers who have gone quiet.",
   webline:
     "Pitch for owners whose website is old or brings no customers. Send to subscribers only (the tmd-newsletter tag). The button opens /grow with the website answer already picked; replies with a site address need a personal answer.",

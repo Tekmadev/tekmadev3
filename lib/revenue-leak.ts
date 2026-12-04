@@ -45,7 +45,7 @@ export type LeakResult = {
   annualLeak: number;
   /** Extra closed jobs a month the recovered revenue represents. */
   extraDealsPerMonth: number;
-  /** Extra appointments a month behind those jobs. */
+  /** Extra bookings a month behind those jobs (the field name predates the 3.5 unit "booking"; it is stored, so it stays). */
   extraAppointmentsPerMonth: number;
 };
 
@@ -66,10 +66,11 @@ export const SPEED_MULTIPLIER: Record<ReplyBand, number> = {
 };
 
 /**
- * Close-rate multipliers by follow-up depth. Most sales that need chasing
- * happen after the fifth attempt, and most businesses stop before the third.
- * Six or more touches is treated as the ceiling, so a business already doing
- * that gets no credit here.
+ * Close-rate multipliers by follow-up depth. A stated assumption, not a cited
+ * figure: a lead that goes quiet often answers a later attempt, so a business
+ * that stops chasing early leaves closes behind. Six or more touches is treated
+ * as the ceiling, so a business already doing that gets no credit here. The
+ * page states these values (config/lead-magnets.ts, assumptions).
  */
 export const FOLLOW_UP_MULTIPLIER: Record<FollowUpBand, number> = {
   six_plus: 1.0,
@@ -104,7 +105,12 @@ export const WEEKS_PER_MONTH = 4.33;
  */
 export const MAX_CLOSE_RATE = 60;
 
-/** Appointments it typically takes to close one job, used to size the gap. */
+/**
+ * Bookings it typically takes to close one job, used only to size the "more
+ * bookings a month" line; it changes no dollar figure. A stated assumption, and
+ * the page lists it (config/lead-magnets.ts, assumptions). The name predates
+ * the 3.5 unit "booking"; the value and the maths are unchanged.
+ */
 export const APPOINTMENTS_PER_DEAL = 2;
 
 export const LIMITS = {

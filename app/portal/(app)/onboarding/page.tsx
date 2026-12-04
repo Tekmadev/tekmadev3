@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { requireClient } from "@/lib/portal-auth";
 import { derivedStage, getActiveOnboarding, listTasks, stagesInRun, taskProgress } from "@/lib/onboarding-data";
-import { isProductPlan } from "@/config/products";
+import { getProductMeta } from "@/config/products";
 import { StageTracker } from "@/components/portal/StageTracker";
 import { TaskList } from "@/components/portal/TaskList";
 import { EmptyState, Notice, PageHeader, Panel, btnPrimary, fmtDate } from "@/components/portal/ui";
@@ -15,7 +15,14 @@ export default async function OnboardingPage() {
   const tasks = onboarding ? await listTasks(onboarding.id) : [];
   const progress = taskProgress(tasks);
   const stage = onboarding ? derivedStage(onboarding, tasks) : "complete";
-  const oneTime = isProductPlan(client.plan_id);
+  // A product plan says what the account is (a website, or the Pilot); a tier has no portal kind.
+  const kind = getProductMeta(client.plan_id)?.portal?.kind;
+  const doneBody =
+    kind === "website"
+      ? "Your website is live. If you add a growth plan, a new checklist appears here."
+      : kind === "pilot"
+        ? "Your Pilot checklist is complete. If you move to Convert or Grow, a new checklist appears here."
+        : "Your system is live. If you upgrade your plan, a new checklist appears here.";
 
   return (
     <div className="flex flex-col gap-6">
@@ -23,7 +30,7 @@ export default async function OnboardingPage() {
         title="Onboarding"
         // Never a date or a number of days: how long it takes depends on the
         // business (config/webline-delivery.ts).
-        subtitle="Every step from payment to live. We move fast, so the sooner the items marked You are done, the sooner you launch."
+        subtitle="Every step from payment to live. You are live as soon as your onboarding is finished, so the sooner the items marked You are done, the sooner you launch."
       />
 
       {client.status === "lead" ? (
@@ -36,7 +43,7 @@ export default async function OnboardingPage() {
           </div>
         </Panel>
       ) : !onboarding ? (
-        <EmptyState title="No onboarding in progress" body={oneTime ? "Your website is live. If you add a growth plan, a new checklist appears here." : "Your system is live. If you upgrade your plan, a new checklist appears here."} />
+        <EmptyState title="No onboarding in progress" body={doneBody} />
       ) : (
         <>
           {onboarding.blocked && (

@@ -41,7 +41,8 @@ export const portal = {
   kickoffCalUrl: _calUrl,
   /**
    * Identifiers clients add when granting delegated access. Fill these in as
-   * the agency accounts exist; the portal shows them in the access steps.
+   * our business accounts exist; the portal shows them in the access steps.
+   * (The key name is historical. Tekmadev is never called an agency in copy.)
    */
   agencyAccess: {
     email: _email,
@@ -83,8 +84,12 @@ export const business = {
   legalName: "Tekmadev Innovations Inc.",
   domain: "tekmadev.com",
   url: _siteUrl,
+  /**
+   * The long company description (JSON-LD and llms.txt). The short line for a
+   * meta description is `brand.subhead`; keep the two jobs apart (3.5 plan, 4.1).
+   */
   description:
-    "Done-for-you AI and automation growth system for B2B service businesses. We install the system that fills your calendar with qualified, ready-to-buy appointments. Our guarantee: 30 qualified appointments in your first 60 days, or we keep working free until you hit it.",
+    "Tekmadev is a team of developers in Hamilton and Ottawa, Ontario. We build websites that get found on Google and AI search, and the system that answers every call and message, books the job and asks for the review. We build it, we run it, and we answer for the result.",
   foundingYear: 2019,
   email: _email,
   legalEmail: _legalEmail,
@@ -111,10 +116,18 @@ export const business = {
     /**
      * Terms of Service, Cookie Policy and the client agreements (config/agreements.ts
      * uses it as the agreement version, so moving it asks clients to accept again).
-     * Move it only when one of those documents changes. "2026-10-06": the owner's
-     * guarantee terms (standard pricing only), already live and accepted as that version.
+     * Move it only when one of those documents changes.
+     *
+     * Set to 2026-12-03, the Tekmadev 3.5 go-live day (owner decision D7), in the
+     * same commit that set `guaranteeClosedOn` in config/legal.ts to "December 3,
+     * 2026" and removed the release guard there. This is the 3.5 text: the
+     * performance guarantee closed to new engagements and payment plans removed. The
+     * previous version, 2026-10-06, carried the guarantee; its text is the one at
+     * git 9c610c9 and is archived at docs/3.5/archive/legal-2026-10-06.ts.txt.
+     * Moving it asks a client to accept again only when provisioning runs for that
+     * client.
      */
-    termsLastUpdated: "2026-10-06",
+    termsLastUpdated: "2026-12-03",
     /** The /account-deletion page's first publish date (move it to the day it goes live); the older documents keep `effective`. */
     accountDeletionEffective: "2026-10-08",
   },
@@ -157,49 +170,79 @@ export const canadian = {
   long: `${business.legalName} is a Canadian company, 100% Canadian owned and operated. Incorporated in ${_office.province}, with its head office in ${_office.city} and its co-founders working from ${_office.city} and Ottawa. Every system we build is designed, built, and supported in Canada.`,
 };
 
+/**
+ * Positioning, written once (Tekmadev 3.5). The slogan, share-image line and
+ * default page title are `slogan`; the short meta description is `subhead`;
+ * the long company description is `business.description`.
+ *
+ * The bookings guarantee and its slogan were retired in 3.5 (2026-11-27). The
+ * earlier owner rule that the public slogan stays the guarantee line is
+ * reversed: no results guarantee goes back in here in any wording.
+ */
 export const brand = {
-  slogan: "30 Booked Appointments In 60 Days. Or You Don't Pay.",
+  slogan: "More customers who are ready to book.",
   subhead:
-    "Done-for-you AI + automation growth system. We fill your calendar with qualified appointments. Or you don't pay.",
-  audience: "B2B service businesses doing $5K to $50K/mo in revenue",
+    "Tekmadev builds websites that get found on Google and AI search, and the system that answers and books every lead. Built and run by developers since 2019.",
+  audience:
+    "Any business where a customer books a job, a visit or a consultation: home services, auto services, clinics, professional offices and others",
   keywords: [
-    "B2B lead generation",
-    "AI appointment booking",
-    "AI automation agency",
-    "appointment setting service",
-    "done-for-you growth system",
-    "performance-based agency",
-    "performance-based marketing",
-    "AI voice agent",
-    "lead conversion system",
-    "calendar booking automation",
-    "web development agency",
-    "app development agency",
-    "AI development agency",
-    "marketing automation implementation",
-    "CRM automation",
+    "website design for local businesses",
+    "local SEO",
+    "AI search optimization",
+    "AI receptionist",
     "missed call text back",
+    "online booking system",
     "lead follow-up automation",
+    "Google review requests",
+    "Google Ads management",
+    "Meta Ads management",
+    "web development",
+    "AI development",
+    "custom software development",
     "Tekmadev",
   ],
   knowsAbout: [
-    "AI appointment booking",
-    "Lead generation automation",
-    "B2B growth systems",
-    "AI voice agents",
     "Web development",
+    "Local SEO",
+    "AI search optimization (GEO and AEO)",
+    "AI receptionists",
+    "Lead response automation",
+    "Online booking",
+    "Review generation",
+    "Google Ads",
+    "Meta Ads",
+    "Custom software and AI integrations",
     "Mobile app development",
-    "AI development",
-    "Performance-based marketing",
-    "Marketing automation implementation",
-    "CRM automation",
   ],
+  /**
+   * What we put in writing: exactly three, read by llms.txt and /about. The
+   * homepage renders its own "What we put in writing" list from config/home.ts
+   * (`writing`, with the goLive switches); keep the two saying the same things.
+   * They replace the retired guarantee and stay limited to what Tekmadev
+   * controls. The real Webline terms behind the first line (one free revision
+   * round, the build fee is non-refundable once the concept is approved) live
+   * in the Terms. The third line is the fallback until the owner decides a
+   * go-live wording: no day count, no "first month free".
+   *
+   * The 30 days' notice in the second line is the growth plan term (Terms,
+   * "Term and termination"). Webline Care can be cancelled at any time with no
+   * minimum, so the line names growth plans and never reads as a Webline term.
+   */
   promises: [
-    "30 qualified appointments in your first 60 days.",
-    "If we miss it, we work for free until you hit it.",
-    "If the system stops booking, we stop billing.",
-    "Cancel any month. No long-term contract.",
+    "Webline: you approve the design concept, or you get a full refund.",
+    "Growth plans are month to month, and either side can end one with 30 days' written notice. You keep your domain, your website content, your ad accounts and your customer data.",
+    "Live as soon as your onboarding is finished.",
   ],
+};
+
+/**
+ * The root share card (app/opengraph-image.tsx, also the Twitter card and the
+ * share image of every page that uses socialMeta()). Its headline is
+ * `brand.slogan`, set on three lines there.
+ */
+export const shareCard = {
+  label: "Built by developers",
+  footer: "We build websites that get found, and the system that books every lead.",
 };
 
 /**
@@ -261,230 +304,233 @@ export const themeDark: typeof theme = {
   signal: "#d8503f",
 };
 
-export const heroStats = [
-  { label: "Systems installed", value: "40+" },
-  { label: "Avg response time", value: "11s" },
-  { label: "Avg lift in bookings", value: "3.2×" },
+/**
+ * Company facts shown as stats (/grow, /about, llms.txt). Only facts from
+ * spec section 6 belong here, and each must be one the owner can defend with a
+ * document or a named person.
+ *
+ * - "built" is the only company number allowed: 20+ websites and systems built
+ *   since 2019.
+ * - "reply" is a capability (what the system does for every new lead), never a
+ *   measured average. Do not relabel it "Avg" anything.
+ * - "founded" is the founding year, with where the team works.
+ *
+ * Look a stat up by `key` with heroStat(), never by its label: labels are copy
+ * and change, and a label lookup that misses drops the figure without an error.
+ *
+ * The old aggregate stats (and the earlier note that they were confirmed as
+ * real) were removed in 3.5 because they cannot be documented. Never add one
+ * back that is not in spec section 6.
+ */
+export type HeroStatKey = "built" | "reply" | "founded";
+export type HeroStat = { key: HeroStatKey; value: string; label: string };
+
+export const heroStats: HeroStat[] = [
+  { key: "built", value: "20+", label: "Websites and systems built since 2019" },
+  { key: "reply", value: "<1 min", label: "Reply to every new lead, day or night" },
+  { key: "founded", value: "2019", label: "Founded, with a team in Hamilton and Ottawa" },
 ];
 
-export const aggregateStats = [
-  { label: "Avg lift in booked appointments", value: "3.2×" },
-  { label: "Avg lead response time", value: "11s" },
-  { label: "Clients running 12+ months", value: "94%" },
-];
+/** The stat with this key. Throws when it is missing, so a renamed or deleted key fails the build instead of dropping a figure. */
+export function heroStat(key: HeroStatKey): HeroStat {
+  const stat = heroStats.find((s) => s.key === key);
+  if (!stat) throw new Error(`config/site: no heroStats entry with key "${key}"`);
+  return stat;
+}
 
-export type ProofWin = {
-  industry: string;
-  company: string;
-  url?: string; // client site; when set, the company name links out (backlink)
-  metric: number;
-  prefix?: string;
-  suffix: string;
-  framing: string;
-  before: string;
-  after: string;
-  /** A short result fact. Never an install or delivery time: that depends on the business. */
-  note?: string;
+/**
+ * The three small facts every result must show (spec section 6). They are
+ * what makes a result honest: hiding them would make the claim misleading.
+ */
+export type ProofBasis = {
+  /** What we built, e.g. "The website and its search rankings". */
+  built: string;
+  /** What the owner did himself, e.g. "Ran his own ads". */
+  ownerDid: string;
+  /** How we know the business, e.g. "Client", "Family business", "Our own repair shop". */
+  relationship: string;
 };
 
+/**
+ * One result from spec section 6, written in words. There is no numeric
+ * metric and no computed percentage: a result is shown the way it was told,
+ * never animated or derived. No field carries a delivery time or a day count.
+ */
+export type ProofWin = {
+  /** Stable id for lookups (case studies, the /grow welcome page). Never a label. */
+  id: string;
+  /** Plain words, the way a customer would say it. */
+  industry: string;
+  /** Only when section 6 gives it. */
+  location?: string;
+  company: string;
+  /** Their live website; when set, the company name links out. */
+  url?: string;
+  /** Our write-up at /case-studies, when there is one. */
+  caseStudy?: string;
+  /** The short big line on a card, in words, e.g. "50+ a week". Never a computed percentage. */
+  headline: string;
+  /** The small line under the headline that says what it counts, e.g. "Leads a week, up from 2 or 3". */
+  framing: string;
+  /** Where it started, when section 6 gives a starting point. */
+  before?: string;
+  /** Where it is now, as a full phrase. */
+  after: string;
+  /** What we built, what the owner did, and the relationship. Always shown with the result. */
+  basis: ProofBasis;
+};
+
+/**
+ * The only results the site may show (spec section 6), in this order. No other
+ * client is named. Fixible is our own repair shop, and the site says so
+ * plainly: this reverses the earlier owner rule (2026-09-29) that hid the
+ * ownership.
+ */
 export const proofWins: ProofWin[] = [
   {
-    industry: "Auto Detailing",
-    company: "Down2Detail",
-    url: "https://down2detail.ca",
-    metric: 480,
-    prefix: "+",
-    suffix: "%",
-    framing: "Monthly booked jobs",
-    before: "9 jobs / mo",
-    after: "52 jobs / mo",
-    note: "42 days from kickoff",
-  },
-  {
-    industry: "Interlock & Hardscaping",
-    company: "Stoneworks Interlock",
-    url: "https://stoneworksinterlock.com",
-    metric: 288,
-    prefix: "+",
-    suffix: "%",
-    framing: "Monthly revenue",
-    before: "$8K / mo",
-    after: "$31K / mo",
-    note: "5 months in",
-  },
-  {
-    industry: "Auto Locksmith",
+    id: "keyfoby",
+    industry: "Mobile car locksmith",
+    location: "Hamilton, Ontario",
     company: "KeyFoby",
     url: "https://keyfoby.com",
-    metric: 1100,
-    prefix: "+",
-    suffix: "%",
-    framing: "Weekly call volume",
-    before: "2 to 3 calls / wk",
-    after: "30+ calls / wk",
+    // Literal on purpose, as Fixible's below. llms.txt prints it only while the study is published.
+    caseStudy: "/case-studies/keyfoby",
+    headline: "50+ a week",
+    framing: "Leads a week, up from 2 or 3",
+    before: "2 or 3 leads a week, from Facebook Marketplace",
+    after: "More than 50 leads a week",
+    // Owner decisions of 2026-11-29 (they override spec section 6; docs/3.5/PLAN.md section 4):
+    // KeyFoby is a client, and we helped build his ads while he ran them himself. The grep gate
+    // (docs/3.5/grep-gate.mjs) fails if the old relationship or ads wording comes back.
+    basis: {
+      built: "The website, its search rankings and help building his ads",
+      ownerDid: "Ran the ads himself",
+      relationship: "Client",
+    },
+  },
+  {
+    id: "fixible",
+    industry: "Phone and device repair",
+    location: "Hamilton, Ontario",
+    company: "Fixible",
+    url: "https://fixible.ca",
+    // Literal on purpose: config/case-studies.ts exports CASE_STUDIES_PATH, but
+    // importing it here would pull the whole case study config into every page.
+    caseStudy: "/case-studies/fixible",
+    headline: "Every day",
+    framing: "Calls, with $0 spent on ads",
+    after: "Calls every day through Google and AI search. Customers say ChatGPT and Gemini sent them.",
+    basis: {
+      built: "The website and the Google and AI search work",
+      ownerDid: "No ads, ever",
+      relationship: "Our own repair shop",
+    },
+  },
+  {
+    id: "stoneworks",
+    industry: "Interlock and hardscaping",
+    company: "Stoneworks Interlock",
+    url: "https://stoneworksinterlock.com",
+    caseStudy: "/case-studies/stoneworks",
+    headline: "$31K a month",
+    framing: "Revenue, up from $8K in 5 months",
+    before: "$8K a month",
+    after: "$31K a month, 5 months later",
+    basis: {
+      built: "The website",
+      ownerDid: "Ran his own ads to it",
+      relationship: "Client",
+    },
   },
 ];
 
-export type SystemStep = {
-  n: string;
-  label: string;
-  title: string;
-  body: string;
-  spec: string;
-};
-
-export const systemSteps: SystemStep[] = [
-  {
-    n: "01",
-    label: "Diagnose",
-    title: "We audit your pipeline live.",
-    body: "A 30-minute call where we map every leak: missed calls, slow replies, dead follow-ups. If we can't 10x your conversion, we say so.",
-    spec: "30 minutes",
-  },
-  {
-    n: "02",
-    label: "Build",
-    title: "We build the system in our lab.",
-    body: "AI voice agent trained on your offer. 12-touch follow-up written for your industry. CRM wired to your existing tools.",
-    spec: "Custom to your business",
-  },
-  {
-    n: "03",
-    label: "Install",
-    title: "Phones forward. System goes live.",
-    body: "Calls answered 24/7. Leads replied in 11 seconds. Appointments hitting your calendar from day one.",
-    spec: "Live 24/7",
-  },
-  {
-    n: "04",
-    label: "Scale",
-    title: "We tune. Your calendar fills.",
-    body: "Daily monitoring. Weekly optimization. Goal: 30 qualified appointments a month on autopilot.",
-    spec: "Ongoing",
-  },
-];
-
-export const whatItIs = {
-  isNot: [
-    "A website agency",
-    "A retainer-based shop",
-    "An hourly freelancer",
-    "A tool vendor",
-  ],
-  isYes: [
-    "A done-for-you booking system",
-    "Tied to outcomes, not activity",
-    "Built around your business, owned by you",
-    "One team, one dashboard, one number",
-  ],
-};
-
-export type FAQ = { q: string; a: string };
-
-export const faqs: FAQ[] = [
-  {
-    q: "What does “30 booked appointments in 60 days or you don’t pay” actually mean?",
-    a: "Exactly what it says. We build and install the system, then go to work filling your calendar. If you don’t have 30 qualified appointments on your calendar within 60 days of go-live, we keep working for free and pause your monthly billing until you do. A sales call, a quote, a site visit, a consult: if it is a real prospect who booked through the system we built, it counts. You keep everything we’ve built either way. “Qualified” is defined together upfront. The guarantee comes with Grow and Let’s Talk at standard pricing: any discount on the setup or monthly fee, from a coupon, a deal link or a promotion, means the plan runs without it.",
-  },
-  {
-    q: "How is this different from an agency?",
-    a: "An agency sells you ads, content, and reports. A freelancer sells you hours. We sell you booked appointments. Different unit of value, different incentive. We only make money when your calendar fills.",
-  },
-  {
-    q: "What if I don’t have enough leads coming in yet?",
-    a: "We add the lead engine. AI-qualified landing page, ad funnel, and outbound automation feed the system from day one. We don’t install on top of nothing.",
-  },
-  {
-    q: "How long until the system is live?",
-    a: "It depends on your business: how many locations you run, the tools you already use, and your industry. We move fast, you see every step in your portal, and we walk you through what your build involves on the audit call.",
-  },
-  {
-    q: "Who runs the system after install?",
-    a: "We do. This is done-for-you, not done-with-you. We monitor the dashboard daily, tune scripts weekly, report monthly. You show up to the appointments.",
-  },
-  {
-    q: "What’s the tech stack, and do I own it?",
-    a: "We build on a proprietary growth stack: a custom AI voice agent layer, our automation and CRM engine, Next.js funnels, and integrations to your existing tools. You own the stack. If you ever leave, the system stays with you.",
-  },
-];
-
-export type TrustSignal = {
-  iconName: "Clock" | "ShieldCheck" | "Zap";
-  text: string;
-};
-
-export const trustSignals: TrustSignal[] = [
-  { iconName: "Clock", text: "30 minutes · zero pressure" },
-  { iconName: "ShieldCheck", text: "No retainer until appointments book" },
-  { iconName: "Zap", text: "Done for you, start to finish" },
-];
-
-/**
- * The product line-up behind the nav dropdown. Every offer Tekmadev sells is
- * a "line" you switch on, hence Webline, Callline, GASline.
- *
- * An item with no `href` renders as coming soon: shown, dimmed, not clickable.
- * Add the href (and a blurb) the day it ships and it becomes a live link with
- * no other change.
- *
- * `hidden` keeps an item in this list but out of the menu, for products we are
- * not announcing yet. Callline and GASline are hidden until they are ready to
- * be talked about: drop the flag to bring one back as coming soon, or give it
- * an href to make it live.
- *
- * Note on the Growth System: it points at the public offer section, never at
- * /start. Prices stay private and quoted on a qualification call, so /start
- * is noindex and must not be linked from anywhere public.
- */
-export type NavProduct = {
+/** A website we built, named with no result attached. */
+export type PortfolioBuild = {
+  id: string;
   name: string;
-  /** Omit for coming soon. */
-  href?: string;
-  /** Not rendered at all. For products that are not announced yet. */
-  hidden?: boolean;
-  /** One line, benefit first. Optional while a product is unannounced. */
-  blurb?: string;
-  badge?: string;
+  industry: string;
+  url?: string;
 };
 
-export const productNav: { label: string; blurb: string; items: NavProduct[] } =
-  {
-    label: "What we build",
-    blurb:
-      "One system per problem. Buy the piece you need now, add the rest when you are ready.",
-    items: [
-      {
-        name: "Growth System",
-        href: "/#pricing",
-        blurb:
-          "The full engine. Every call answered, every lead chased, 30 booked appointments in 60 days or you don't pay.",
-        badge: "Flagship",
-      },
-      {
-        name: "Webline",
-        href: "/webline",
-        blurb:
-          "A startup website that ranks on Google and gets cited by AI. Ready before you are, pay in 4 if you want.",
-        badge: "New",
-      },
-      { name: "Callline", badge: "Coming soon", hidden: true },
-      { name: "GASline", badge: "Coming soon", hidden: true },
-    ],
-  };
+/**
+ * Builds only (spec section 6): a name, an industry and the live site. Never a
+ * number or a result claim here. A build without a url is named as plain text
+ * (no link to a site we cannot point at). Dessert Shot is a family business:
+ * that must appear if a claim is ever attached to it. Its live URL is an owner
+ * checklist item.
+ */
+export const portfolioBuilds: PortfolioBuild[] = [
+  { id: "down2detail", name: "Down2Detail", industry: "Auto detailing", url: "https://down2detail.ca" },
+  { id: "dessertshot", name: "Dessert Shot", industry: "Food business" },
+];
+
+export type NavLink = {
+  href: string;
+  label: string;
+  /** Shown only while at least one free tool is live (config/tools.ts liveTools). */
+  needsLiveTool?: boolean;
+};
 
 /**
- * Top-level page links, after the "What we build" dropdown. No "The System"
- * here: the dropdown's Growth System already takes people to that part of the
- * homepage, and two entries for one place read as a duplicate (owner,
- * 2026-09-30). The footer still lists both sections.
+ * The four section links in the header (Tekmadev 3.5, Phase 3). On the
+ * homepage family (`/`, `/for/*`) every `/#x` renders as `#x`, so a click never
+ * drops the visitor's industry; elsewhere they lead back to the homepage.
+ * Guides and Blog are in the footer only (Phase 4), where they stay live for
+ * search; the newsletter too.
  */
-export const navLinks = [
-  { href: "/#proof", label: "Proof" },
-  { href: "/tools", label: "Free tools" },
-  { href: "/guides", label: "Guides" },
-  { href: "/blog", label: "Blog" },
+export const navLinks: NavLink[] = [
+  { href: "/#loop", label: "How it works" },
+  { href: "/#results", label: "Results" },
+  { href: "/#start", label: "Where to start" },
+  { href: "/#tools", label: "Free tools", needsLiveTool: true },
+];
+
+/**
+ * The phone menu lists these under the four section links. Guides and Blog
+ * left the menu in Phase 4: they live in the footer's Tekmadev column only,
+ * which every page with the site footer shows.
+ */
+export const menuMoreLinks: NavLink[] = [
+  { href: "/webline", label: "Webline" },
+  { href: "/case-studies", label: "Case studies" },
+  { href: "/about", label: "About" },
   { href: "/#faq", label: "FAQ" },
 ];
+
+/**
+ * Header and menu strings that are not links. "Skip to content", the menu
+ * button labels and the phone button label are functional copy for the owner
+ * checklist. The phone number itself always comes from `business.phone`.
+ */
+export const navCopy = {
+  book: "Book a call",
+  skip: "Skip to content",
+  openMenu: "Open menu",
+  closeMenu: "Close menu",
+  /** The phone icon button reads "Call 1-866-966-1988". */
+  callPrefix: "Call",
+  /** aria-label of the header nav and of the menu dialog. */
+  navLabel: "Main",
+  menuLabel: "Menu",
+  /** aria-label of the footer link groups. */
+  footerNavLabel: "Footer",
+};
+
+/**
+ * The 404 page (app/not-found.tsx). The phone number after `phoneLead` always
+ * comes from `business.phone`, as a tel: link. `metaTitle` is the browser tab
+ * title, run through the root template ("Page not found · Tekmadev"), so a tab
+ * or a shared broken link never carries the homepage's title. Next marks the
+ * page noindex itself.
+ */
+export const notFoundCopy = {
+  metaTitle: "Page not found",
+  title: "We could not find that page.",
+  body: "The link may be broken, or the page may have moved. Everything else on the site still works.",
+  home: "Back to the homepage",
+  book: "Book a call",
+  phoneLead: "Or call",
+};
 
 /**
  * Advertising measurement. The pixel id is public (it is in the page source of
@@ -520,16 +566,22 @@ export const portalNav = {
   hint: "Your onboarding, approvals, bookings and billing",
 };
 
+/**
+ * Footer link columns. `/#x` links follow the same homepage-family rule as the
+ * nav. The old `/#system` and `/#pricing` anchors still land on the loop and
+ * on "Where to start" (config/home.ts legacyAnchors), for links already out
+ * in emails and ads.
+ */
 export const footerColumns = [
   {
     label: "Tekmadev",
     items: [
       { label: "About", href: "/about" },
-      { label: "The System", href: "/#system" },
-      { label: "Proof", href: "/#proof" },
+      { label: "How it works", href: "/#loop" },
+      { label: "Results", href: "/#results" },
+      { label: "Where to start", href: "/#start" },
       { label: "Case studies", href: "/case-studies" },
-      { label: "Pricing", href: "/#pricing" },
-      { label: "Webline for startups", href: "/webline" },
+      { label: "Webline", href: "/webline" },
       { label: "Free tools", href: "/tools" },
       { label: "Guides", href: "/guides" },
       { label: "Blog", href: "/blog" },
@@ -557,19 +609,21 @@ export const footerColumns = [
   },
 ];
 
+/**
+ * Footer copy. The "Technology, Marketing, Development" pillars and the
+ * uppercase sign-off were removed in the 3.5 homepage rebuild. The colophon
+ * names where the team works, never one city (owner rule, 2026-09-20).
+ */
 export const footerCopy = {
-  /** What Tekmadev does, in three words, under the footer logo. */
-  pillars: ["Technology", "Marketing", "Development"],
-  tagline:
-    "We install the system that fills your calendar. 30 qualified appointments in 60 days, or we work free until you hit it.",
-  signoff: "Built · Installed · Running",
+  tagline: "We bring you customers who are ready to book. Built and run by developers since 2019.",
+  builtFrom: `Built and supported from ${canadian.teamPlaces}`,
 };
 
+/** The footer newsletter. No label above the heading (Phase 3 removed "The Growth Memo" kicker); the heading names it. */
 export const newsletterCopy = {
-  eyebrow: "The Growth Memo",
   title: "The plays that fill calendars, in your inbox.",
   blurb:
-    "One or two emails a month on AI, automation, and the exact system we use to book 30 qualified appointments in 60 days. No fluff. Unsubscribe anytime.",
+    "One or two emails a month on getting found, replying fast and booking more of the customers you already get. Unsubscribe anytime.",
   cta: "Subscribe",
   placeholder: "you@company.com",
   disclaimer:

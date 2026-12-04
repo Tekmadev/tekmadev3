@@ -1,0 +1,84 @@
+/*
+ * The missed-call demo on /tools (docs/3.5/PHASE4_PLAN.md 3.6.1).
+ *
+ * One DOM order at every width: heading and body, figure, chips, buttons,
+ * phone line. Under 1024px that is also the reading order, so a chip changes
+ * the phone right above it. From 1024px the text runs in columns 1 to 6 and
+ * the figure takes columns 8 to 12, spanning every row; it holds nothing
+ * focusable, so the focus order still matches the eye. The last row is a
+ * filler that absorbs the figure's extra height, so a tall phone never pulls
+ * the text rows apart.
+ */
+
+.grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas: "head" "media" "chips" "cta" "line";
+}
+
+.head {
+  grid-area: head;
+  min-width: 0;
+}
+.media {
+  grid-area: media;
+  min-width: 0;
+  margin: 32px 0 0;
+}
+.chips {
+  grid-area: chips;
+  min-width: 0;
+  margin-top: 40px;
+}
+.cta {
+  grid-area: cta;
+  margin-top: 28px;
+}
+.line {
+  grid-area: line;
+  max-width: 34em;
+  margin-top: 16px;
+}
+
+/* The phone: 300px, or the column less 40px on the narrowest phones, centred
+   at every width under 1024 (PHASE4_PLAN 3.6.1), with its caption under it. */
+.phone {
+  width: min(300px, 100% - 40px);
+  margin-inline: auto;
+}
+
+.caption {
+  max-width: 30em;
+  margin: 24px auto 0;
+  text-align: center;
+  text-wrap: balance;
+}
+
+@media (min-width: 1024px) {
+  .grid {
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    grid-template-rows: auto auto auto auto 1fr;
+    column-gap: 24px;
+    grid-template-areas:
+      "head head head head head head . media media media media media"
+      "chips chips chips chips chips chips . media media media media media"
+      "cta cta cta cta cta cta . media media media media media"
+      "line line line line line line . media media media media media"
+      ". . . . . . . media media media media media";
+  }
+  .media {
+    margin: 0;
+  }
+  .chips {
+    margin-top: 40px;
+  }
+  .cta {
+    margin-top: 32px;
+  }
+  .line {
+    margin-top: 20px;
+  }
+  .phone {
+    width: 312px;
+  }
+}

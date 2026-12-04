@@ -1,7 +1,6 @@
 import { createHash } from "node:crypto";
 import { AGREEMENTS } from "@/config/agreements";
-import { getTierMeta } from "@/config/pricing";
-import { getProductMeta } from "@/config/products";
+import { canUpgrade, getProductMeta, offerName } from "@/config/products";
 import { accessProvider, type AccessProviderKey } from "@/lib/access-providers";
 import {
   createClient,
@@ -28,6 +27,7 @@ import {
   listAccessGrants,
   listAgreements,
   listTasks,
+  updateOnboarding,
   type OnboardingTask,
 } from "@/lib/onboarding-data";
 import { portalUrl } from "@/lib/portal-host";
@@ -44,6 +44,14 @@ import { linkDemoRequestsToClient } from "@/lib/admin-api/demos/link";
  * onboarding run with its checklist, plus the access-grant and agreement rows
  * the checklist needs. Idempotent: safe to call again for the same client
  * (Stripe retries webhooks).
+ *
+ * Only a plan id that provisions an account is accepted: a growth tier, or a
+ * product with `provisionsClient` (Webline, Pilot). A care level (Webline
+ * Plus) or a shipped product (Review Magnet) never becomes an account.
+ *
+ * An existing client on a product that may move up (`upgradeTo`, the Pilot)
+ * who buys one of those tiers is upgraded: plan_id changes, the open run
+ * closes, and a run of kind `upgrade` opens with the tier's checklist.
  */
 
 export type ProvisionInput = {
@@ -73,6 +81,16 @@ export type ProvisionResult = {
   createdClient: boolean;
   createdOnboarding: boolean;
   invite: InviteResult | null;
+  /** The plan the client moved up from (Pilot), or null when this was not an upgrade. */
+  upgradedFrom: string | null;
+  /**
+   * The client is on one plan and this purchase was for another it cannot move
+   * up to (a Webline client buying a Pilot, a Pilot client buying Webline).
+   * The order or subscription and the member are linked, but no checklist,
+   * welcome or purchase email is created: staff set it up by hand. The
+   * webhook turns this into a needs-action notification.
+   */
+  planConflict: { from: string; to: string } | null;
 };
 
 export type InviteResult = { ok: true; mode: "invite" | "recovery" } | { ok: false; error: string };
@@ -117,9 +135,9 @@ export async function sendPortalInvite(email: string, name?: string | null, purp
 
 export async function provisionClient(input: ProvisionInput): Promise<ProvisionResult> {
   const email = input.email.trim().toLowerCase();
-  const tier = input.plan_id ? getTierMeta(input.plan_id) : undefined;
-  // One-time products (Webline) reuse plan_id; no guarantee, website-only checklist.
+  // One-time products that provision an account (Webline, Pilot) reuse plan_id.
   const product = getProductMeta(input.plan_id);
+  if (product && !product.provisionsClient) throw new Error(`${product.name} does not create a client account`);
 
   // 1. Find or create the client. A self-serve lead who pays is found by the
   //    id the portal put on the checkout, then by Stripe customer, then email.
@@ -146,6 +164,8 @@ export async function provisionClient(input: ProvisionInput): Promise<ProvisionR
   if (!client) client = await getClientByEmail(email, isTest);
 
   let createdClient = false;
+  let upgradedFrom: string | null = null;
+  let planConflict: { from: string; to: string } | null = null;
   if (!client) {
     client = await createClient({
       business_name: input.business_name || email.split("@")[1] || "New client",
@@ -157,8 +177,11 @@ export async function provisionClient(input: ProvisionInput): Promise<ProvisionR
       lead_id: input.lead_id ?? null,
       status: "pending",
       source: input.actor_type === "system" ? "stripe" : "admin",
-      guarantee_eligible: tier?.guarantee ?? false,
-      guarantee_status: tier?.guarantee ? "not_started" : "not_eligible",
+      // The bookings guarantee is retired (Tekmadev 3.5): a new client is never
+      // eligible. Written as literals, as lib/lead-accounts.ts does, because
+      // the column default would read "not_started".
+      guarantee_eligible: false,
+      guarantee_status: "not_eligible",
       created_by: input.actor_email ?? input.actor_type,
     });
     createdClient = true;
@@ -174,12 +197,24 @@ export async function provisionClient(input: ProvisionInput): Promise<ProvisionR
     });
   } else {
     // Backfill anything we learned later (e.g. Stripe customer on an admin-created record).
+    // The guarantee fields are never touched here: a client who already holds
+    // the retired guarantee keeps it (owner decision D4).
     const patch: Partial<Client> = {};
     if (input.stripe_customer_id && !client.stripe_customer_id) patch.stripe_customer_id = input.stripe_customer_id;
     if (input.plan_id && !client.plan_id) {
       patch.plan_id = input.plan_id;
-      patch.guarantee_eligible = tier?.guarantee ?? false;
-      patch.guarantee_status = tier?.guarantee ? "not_started" : "not_eligible";
+    } else if (input.plan_id && client.plan_id && client.plan_id !== input.plan_id) {
+      if (canUpgrade(client.plan_id, input.plan_id)) {
+        // A Pilot client who bought Convert or Grow moves up to it.
+        upgradedFrom = client.plan_id;
+        patch.plan_id = input.plan_id;
+      } else {
+        // Two account products sold to the same people (Webline and the Pilot),
+        // or a tier bought by a client on another plan. The plan stays, and the
+        // checklist, welcome and emails below are skipped: a checklist for one
+        // plan titled for the other helps nobody.
+        planConflict = { from: client.plan_id, to: input.plan_id };
+      }
     }
     if (input.phone && !client.primary_phone) patch.primary_phone = input.phone;
     if (Object.keys(patch).length) client = await updateClient(client.id, patch, input.actor_email ?? undefined);
@@ -208,17 +243,42 @@ export async function provisionClient(input: ProvisionInput): Promise<ProvisionR
 
   // 4. Onboarding run + checklist.
   let createdOnboarding = false;
-  let hasKickoff = !product;
   let onboarding = await getActiveOnboarding(client.id);
-  if (!onboarding) {
-    const liveDays = product?.onboarding.targetLiveDays ?? 14;
+  // A retry of an upgrade that stopped after the plan was saved but before the
+  // old run was closed: the open run is still on the plan the client left.
+  if (
+    !upgradedFrom &&
+    onboarding?.plan_id &&
+    client.plan_id &&
+    onboarding.plan_id !== client.plan_id &&
+    input.plan_id === client.plan_id &&
+    canUpgrade(onboarding.plan_id, client.plan_id)
+  ) {
+    upgradedFrom = onboarding.plan_id;
+  }
+  if (upgradedFrom && onboarding) {
+    const closedAt = new Date().toISOString();
+    await updateOnboarding(onboarding.id, {
+      completed_at: closedAt,
+      stage: "complete",
+      stage_entered_at: closedAt,
+      metadata: { ...(onboarding.metadata ?? {}), closed_reason: "upgraded", upgraded_to: input.plan_id },
+    });
+    onboarding = null;
+  }
+  // The checklist, its target, the welcome and the purchase email all follow
+  // the plan the client is on after step 1, never only what this purchase was.
+  const runProduct = getProductMeta(client.plan_id);
+  if (!onboarding && !planConflict) {
+    // A tier (and an upgrade to one) has no product meta: the growth target.
+    const liveDays = runProduct?.onboarding?.targetLiveDays ?? 14;
     const run = await createOnboardingRun({
       client_id: client.id,
       plan_id: client.plan_id,
+      kind: upgradedFrom ? "upgrade" : "initial",
       created_by: input.actor_email ?? input.actor_type,
       target_live_date: new Date(Date.now() + liveDays * 86_400_000).toISOString().slice(0, 10),
     });
-    hasKickoff = run.tasks.some((t) => t.key === "welcome.book_kickoff");
 
     // A lead who already told us about their business skips that step.
     const intake = await getLatestIntake(client.id);
@@ -240,11 +300,38 @@ export async function provisionClient(input: ProvisionInput): Promise<ProvisionR
       summary: "Onboarding started",
       visibility: "client",
     });
-    if (client.status === "pending" || client.status === "lead") {
+    if (upgradedFrom) {
+      // Logged with the new run, so a retried webhook cannot log it twice.
+      await logActivity({
+        client_id: client.id,
+        actor_type: input.actor_type,
+        actor_email: input.actor_email,
+        event: "client.upgraded",
+        entity_type: "client",
+        entity_id: client.id,
+        summary: `Moved from ${offerName(upgradedFrom) ?? upgradedFrom} to ${offerName(client.plan_id) ?? client.plan_id}`,
+        visibility: "client",
+        data: { from: upgradedFrom, to: client.plan_id },
+      });
+      // A Pilot client may already be live on the Pilot: the new build starts now.
+      if (client.status !== "onboarding") client = await updateClient(client.id, { status: "onboarding" });
+    } else if (client.status === "pending" || client.status === "lead") {
       client = await updateClient(client.id, { status: "onboarding" });
     }
-  } else {
+  } else if (onboarding) {
     await ensureSupportingRows(client, await listTasks(onboarding.id));
+  }
+  if (planConflict) {
+    await logActivity({
+      client_id: client.id,
+      actor_type: input.actor_type,
+      actor_email: input.actor_email,
+      event: "client.plan_conflict",
+      entity_type: "client",
+      entity_id: client.id,
+      summary: `${offerName(planConflict.to) ?? planConflict.to} was bought or added while the account is on ${offerName(planConflict.from) ?? planConflict.from}. No new checklist was started: set it up by hand.`,
+      data: { from: planConflict.from, to: planConflict.to, order_id: input.order_id ?? null, subscription_id: input.subscription_id ?? null },
+    });
   }
 
   // 5. Invite (only on first provisioning of this member, or when asked).
@@ -271,18 +358,18 @@ export async function provisionClient(input: ProvisionInput): Promise<ProvisionR
     // and the first-sign-in welcome still goes out as the fallback, because
     // that one is only held back when this one is logged as sent.
     let welcome: WelcomeEmail | null = null;
-    if (shouldInvite && product?.id === "webline") {
+    if (shouldInvite && runProduct?.id === "webline") {
       try {
-        const display = await getDisplayProduct(product.id);
+        const display = await getDisplayProduct(runProduct.id);
         welcome = weblineWelcomeEmail({
           businessName: client.business_name,
           firstName: (input.name || "").trim().split(/\s+/)[0] || null,
           access: member.status !== "invited" ? "signed_in" : invite?.ok ? "invited" : "self_serve",
           care:
-            product.care && display?.monthly
+            runProduct.care && display?.monthly
               ? {
-                  name: product.care.name,
-                  monthly: formatMoney(display.monthly.amount, display.currency),
+                  name: runProduct.care.name,
+                  monthly: formatMoney(display.monthly.amount, display.currency, { code: true }),
                   trialDays: display.monthly.trialDays,
                 }
               : null,
@@ -292,20 +379,22 @@ export async function provisionClient(input: ProvisionInput): Promise<ProvisionR
       }
     }
 
+    const newPlan = offerName(client.plan_id) ?? "new plan";
     await createNotification({
       client_id: client.id,
       member_id: member.id,
       template_key: "welcome",
       ...(welcome ? { email: { to: email, subject: welcome.subject, html: welcome.html, tags: welcome.tags } } : {}),
-      subject: `Welcome to Tekmadev, ${client.business_name}`,
-      body: hasKickoff
-        ? "Your onboarding has started. Two quick things to do today: accept your agreement and book your kickoff call."
-        : "Your build has started. Two quick things to do today: accept your agreement and tell us about your business. We start designing the moment we have them.",
+      subject: upgradedFrom ? `Your ${newPlan} onboarding has started` : `Welcome to Tekmadev, ${client.business_name}`,
+      body: upgradedFrom
+        ? `Your ${offerName(upgradedFrom) ?? "previous"} checklist is closed and your new one is open. Two quick things to do today: accept your agreement and book your kickoff call.`
+        : (runProduct?.onboarding?.welcomeBody ??
+          "Your onboarding has started. Two quick things to do today: accept your agreement and book your kickoff call."),
       action_url: "/onboarding",
     });
   }
 
-  return { client, member, createdClient, createdOnboarding, invite };
+  return { client, member, createdClient, createdOnboarding, invite, upgradedFrom, planConflict };
 }
 
 /**

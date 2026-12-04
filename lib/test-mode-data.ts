@@ -4,7 +4,7 @@ import { business, portal } from "@/config/site";
 import { resolveRole } from "@/lib/admin";
 import { getSupabaseAdmin } from "@/lib/supabase";
 import { getProduct } from "@/lib/products-data";
-import { syncCarePlanToStripe, syncProductToStripe } from "@/lib/product-sync";
+import { reconcileCareCopy, reconcileProductCopy, stripeImageUrl, syncCarePlanToStripe, syncProductToStripe } from "@/lib/product-sync";
 import { stripeFor, stripeSecret, testModeConfigured, webhookSecret } from "@/lib/stripe-mode";
 
 /**
@@ -18,7 +18,21 @@ export type TestModeStatus = {
   keyIsLive: boolean;
   webhookSecretPresent: boolean;
   configured: boolean;
-  products: { id: string; name: string; oneTimeReady: boolean; monthlyNeeded: boolean; monthlyReady: boolean }[];
+  /** Every product and care plan in config/products.ts, in that order. */
+  products: {
+    id: string;
+    name: string;
+    /** A products row exists. False until the owner applies the migration that seeds it. */
+    inDatabase: boolean;
+    oneTimeReady: boolean;
+    monthlyNeeded: boolean;
+    monthlyReady: boolean;
+  }[];
+  /**
+   * Every product that has a row is ready in the sandbox. A product the
+   * migration has not seeded yet never blocks test mode; at least one product
+   * must be in the database.
+   */
   catalogReady: boolean;
   counts: { clients: number; orders: number; subscriptions: number };
 };
@@ -34,6 +48,7 @@ export async function getTestModeStatus(): Promise<TestModeStatus> {
       return {
         id: meta.id,
         name: meta.name,
+        inDatabase: Boolean(row),
         oneTimeReady: Boolean(row?.stripe_test_price_id),
         monthlyNeeded: Boolean(meta.care),
         monthlyReady: Boolean(row?.stripe_test_monthly_price_id),
@@ -51,6 +66,7 @@ export async function getTestModeStatus(): Promise<TestModeStatus> {
     count("orders", "livemode", false),
     count("subscriptions", "livemode", false),
   ]);
+  const inDatabase = products.filter((p) => p.inDatabase);
 
   return {
     keyPresent: Boolean(raw),
@@ -58,7 +74,7 @@ export async function getTestModeStatus(): Promise<TestModeStatus> {
     webhookSecretPresent: Boolean(webhookSecret("test")),
     configured: testModeConfigured(),
     products,
-    catalogReady: products.every((p) => p.oneTimeReady && (!p.monthlyNeeded || p.monthlyReady)),
+    catalogReady: inDatabase.length > 0 && inDatabase.every((p) => p.oneTimeReady && (!p.monthlyNeeded || p.monthlyReady)),
     counts: { clients, orders, subscriptions },
   };
 }
@@ -84,13 +100,28 @@ async function productStillThere(stripe: Stripe, productId: string | null): Prom
   }
 }
 
+/** Copy sync on a sandbox product is a nicety: a failure is logged and the catalog build goes on. */
+async function reconcileQuietly(what: string, run: () => Promise<boolean>): Promise<void> {
+  try {
+    await run();
+  } catch (err) {
+    console.error(`[test mode] ${what} copy sync failed`, err instanceof Error ? err.message : String(err));
+  }
+}
+
 /**
  * Builds the sandbox copy of the catalog with the same sync functions that
  * build the live one, so a test checkout shows the same name, description and
- * amount a real buyer sees. Safe to run again: a price that still matches is
- * kept, and one that was wiped with the sandbox's test data is rebuilt.
+ * amount a real buyer sees: every product in config/products.ts and every care
+ * plan. Safe to run again: a price that still matches is kept, one that was
+ * wiped with the sandbox's test data is rebuilt, and the wording of a reused
+ * sandbox product is brought back in line with the site.
+ *
+ * Paused products (Purchasable off) are built too, so they can be rehearsed
+ * before they go on sale. A product with no row yet (its migration is not
+ * applied) is listed in `skipped`.
  */
-export async function setupTestCatalog(): Promise<{ ok: true; created: string[] } | { ok: false; error: string }> {
+export async function setupTestCatalog(): Promise<{ ok: true; created: string[]; skipped: string[] } | { ok: false; error: string }> {
   const secret = stripeSecret("test");
   const stripe = stripeFor("test");
   const supabase = getSupabaseAdmin();
@@ -98,11 +129,15 @@ export async function setupTestCatalog(): Promise<{ ok: true; created: string[] 
   if (!supabase) return { ok: false, error: "Database not configured." };
 
   const created: string[] = [];
+  const skipped: string[] = [];
   try {
     for (const meta of productMeta) {
       const row = await getProduct(meta.id);
-      if (!row) continue;
-      const update: Record<string, unknown> = {};
+      if (!row) {
+        skipped.push(`${meta.name}: not in the database yet`);
+        continue;
+      }
+      const update: Record<string, string> = {};
 
       if (!(await priceStillGood(stripe, row.stripe_test_price_id, row.amount))) {
         const synced = await syncProductToStripe({
@@ -110,7 +145,7 @@ export async function setupTestCatalog(): Promise<{ ok: true; created: string[] 
           meta,
           currency: row.currency || "cad",
           amountCents: row.amount,
-          imageUrl: `${business.url}${meta.path}/opengraph-image`,
+          imageUrl: stripeImageUrl(meta),
           existing: { productId: await productStillThere(stripe, row.stripe_test_product_id), priceId: null },
         });
         update.stripe_test_product_id = synced.productId;
@@ -134,6 +169,14 @@ export async function setupTestCatalog(): Promise<{ ok: true; created: string[] 
       if (Object.keys(update).length) {
         const { error } = await supabase.from("products").update(update).eq("id", meta.id);
         if (error) return { ok: false, error: error.message };
+      }
+
+      // A reused sandbox product keeps the wording it was created with, so bring it in line, as a live Save does.
+      const productId = update.stripe_test_product_id ?? row.stripe_test_product_id;
+      if (productId) await reconcileQuietly(meta.name, () => reconcileProductCopy({ secret, meta, productId }));
+      const careProductId = update.stripe_test_monthly_product_id ?? row.stripe_test_monthly_product_id;
+      if (meta.care && careProductId) {
+        await reconcileQuietly(meta.care.name, () => reconcileCareCopy({ secret, meta, productId: careProductId }));
       }
     }
 
@@ -172,17 +215,25 @@ export async function setupTestCatalog(): Promise<{ ok: true; created: string[] 
   } catch (err) {
     return { ok: false, error: err instanceof Error ? err.message : String(err) };
   }
-  return { ok: true, created };
+  return { ok: true, created, skipped };
 }
 
-export type TestPurchase = { created_at: string; email: string | null; business_name: string | null; status: string; amount_total: number | null; currency: string | null };
+export type TestPurchase = {
+  created_at: string;
+  email: string | null;
+  business_name: string | null;
+  product_id: string | null;
+  status: string;
+  amount_total: number | null;
+  currency: string | null;
+};
 
 export async function listTestOrders(limit = 50): Promise<TestPurchase[]> {
   const supabase = getSupabaseAdmin();
   if (!supabase) return [];
   const { data } = await supabase
     .from("orders")
-    .select("created_at,email,business_name,status,amount_total,currency")
+    .select("created_at,email,business_name,product_id,status,amount_total,currency")
     .eq("livemode", false)
     .order("created_at", { ascending: false })
     .limit(limit);

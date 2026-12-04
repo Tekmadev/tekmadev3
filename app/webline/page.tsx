@@ -4,47 +4,43 @@ import { Nav } from "@/components/Nav";
 import { Footer } from "@/components/Footer";
 import { JsonLd } from "@/components/JsonLd";
 import { WeblineHero } from "@/components/webline/Hero";
-import { CheckoutNotice } from "@/components/webline/CheckoutNotice";
+import { Care, Faq, Fit, Included, Process, Proof, Writing } from "@/components/webline/Sections";
+import { Compare } from "@/components/webline/Compare";
+import { GetStarted } from "@/components/webline/GetStarted";
 import { StickyBar } from "@/components/webline/StickyBar";
-import { Bnpl, Bonuses, Care, Compare, Faq, FinalCta, Fit, Guarantee, Problem, Process, Proof, Stack } from "@/components/webline/Sections";
-import { fillWebline, webline, WEBLINE_ID, type WeblineMoney } from "@/config/webline";
+import { getHomePrices } from "@/components/home/ui/prices";
+import { webline, weblineFaqItems, WEBLINE_ID, type WeblineMoney } from "@/config/webline";
+import { goLive, weblineGoLiveBullet } from "@/config/home";
 import { business } from "@/config/site";
 import { getDisplayProduct } from "@/lib/products-data";
-import { formatMoney } from "@/lib/money";
 import { crumbsJsonLd, faqPageJsonLd, productJsonLd } from "@/lib/seo";
 
 /**
- * Public, indexable sales page for Webline. The price is read from the
- * products table (edited in the admin) and cached; saving a new price
+ * Public, indexable sales page for Webline (PHASE4_PLAN 3.1): a website for
+ * any business that needs to be found. Prices come from the products table
+ * through getHomePrices(), the reader the homepage uses: it never prints the
+ * config fallback, and while serving it keeps the last good page if the table
+ * cannot be read. Cached for 10 minutes; saving a price in the admin
  * revalidates this path.
  */
 export const revalidate = 600;
 
 const PATH = "/webline";
+const PAGE_URL = `${business.url}${PATH}`;
 
 export const metadata: Metadata = {
   title: webline.meta.title,
   description: webline.meta.description,
-  keywords: [
-    "startup website",
-    "startup website design",
-    "website for startups Canada",
-    "SEO website for startups",
-    "GEO AEO website",
-    "AI search optimized website",
-    "pay in 4 website design",
-    "Afterpay website design",
-    "Klarna website design",
-    "Webline",
-    "Tekmadev",
-  ],
-  alternates: { canonical: `${business.url}${PATH}` },
+  keywords: [...webline.meta.keywords],
+  alternates: { canonical: PAGE_URL },
+  // The image comes from this route's opengraph-image (and twitter-image).
   openGraph: {
     type: "website",
-    url: `${business.url}${PATH}`,
+    url: PAGE_URL,
     title: webline.meta.title,
     description: webline.meta.description,
     siteName: business.name,
+    locale: "en_US",
   },
   twitter: {
     card: "summary_large_image",
@@ -54,60 +50,77 @@ export const metadata: Metadata = {
 };
 
 export default async function WeblinePage() {
-  const product = await getDisplayProduct(WEBLINE_ID);
+  const [product, prices] = await Promise.all([getDisplayProduct(WEBLINE_ID), getHomePrices()]);
   if (!product) notFound();
 
-  const money: WeblineMoney = {
-    price: formatMoney(product.amount, product.currency),
-    installment: formatMoney(product.installment, product.currency, { cents: true }),
-    currency: product.currency,
-    monthly: product.monthly ? formatMoney(product.monthly.amount, product.currency) : null,
-    trialDays: product.monthly?.trialDays ?? 30,
-  };
-  const buy = { productId: product.id, purchasable: product.purchasable };
+  const trialDays = product.monthly?.trialDays ?? 30;
+  // Built only under a printed price. Every string already says CAD ("$997 CAD").
+  const money: WeblineMoney | null = prices.weblinePrice
+    ? {
+        price: prices.weblinePrice,
+        currency: prices.currency,
+        monthly: prices.careMonthly,
+        trialDays,
+        plusMonthly: prices.plusMonthly,
+        plusSetup: prices.plusSetup,
+      }
+    : null;
+  const goLiveSentence = weblineGoLiveBullet(goLive);
+  // The visible FAQ and its JSON-LD are the same list, so they never differ.
+  const faqs = weblineFaqItems(
+    { monthly: prices.careMonthly, trialDays, plusMonthly: prices.plusMonthly, plusSetup: prices.plusSetup },
+    goLiveSentence,
+  );
+  // The phone buy bar needs a price to show and a checkout to start (PHASE4_PLAN A7).
+  const stickyMoney = money && product.purchasable ? money : null;
 
   return (
-    <main className="relative min-h-screen bg-bg text-ink">
-      <JsonLd
-        data={productJsonLd({
-          id: product.id,
-          name: `${product.name} by ${business.name}`,
-          description: webline.meta.description,
-          path: PATH,
-          priceCents: product.amount,
-          currency: product.currency,
-          image: `${business.url}${PATH}/opengraph-image`,
-          features: webline.stack.items.map((i) => i.title),
-          monthly: product.monthly ? { amountCents: product.monthly.amount, name: product.care?.name ?? "Monthly plan" } : null,
-        })}
-      />
-      <JsonLd data={faqPageJsonLd(webline.faqs.map((f) => ({ q: fillWebline(f.q, money), a: fillWebline(f.a, money) })))} />
+    <>
+      {/* A Product only with a printed price and a working checkout: productJsonLd always says InStock, which is untrue while sales are paused. */}
+      {prices.cents.webline !== null && product.purchasable ? (
+        <JsonLd
+          data={productJsonLd({
+            id: product.id,
+            name: `${product.name} by ${business.name}`,
+            description: webline.meta.description,
+            path: PATH,
+            priceCents: prices.cents.webline,
+            currency: prices.currency,
+            image: `${PAGE_URL}/opengraph-image`,
+            features: webline.stack.items.map((i) => i.title),
+            monthly: prices.cents.care !== null ? { amountCents: prices.cents.care, name: product.care?.name ?? webline.care.label } : null,
+          })}
+        />
+      ) : null}
+      <JsonLd data={faqPageJsonLd(faqs)} />
       <JsonLd
         data={crumbsJsonLd([
           { name: "Home", url: business.url },
-          { name: product.name, url: `${business.url}${PATH}` },
+          { name: product.name, url: PAGE_URL },
         ])}
       />
 
       <Nav />
-      <WeblineHero productId={product.id} purchasable={product.purchasable} money={money} />
-      <CheckoutNotice productId={product.id} />
-      <Problem />
-      <Stack money={money} buy={buy} />
-      <Bonuses />
-      <Process />
-      <Care money={money} />
-      <Proof />
-      <Compare money={money} />
-      <Guarantee />
-      <Bnpl money={money} buy={buy} />
-      <Fit />
-      <Faq money={money} />
-      <FinalCta money={money} buy={buy} />
-      <Footer />
-      {/* Room for the sticky buy bar on phones and tablets. */}
-      <div aria-hidden className="h-20 lg:hidden" />
-      <StickyBar productId={product.id} purchasable={product.purchasable} price={money.price} installment={money.installment} monthly={money.monthly} />
-    </main>
+      <main id="main" className="relative bg-bg text-ink outline-none">
+        <WeblineHero productId={product.id} purchasable={product.purchasable} money={money} goLiveSentence={goLiveSentence} />
+        <Proof />
+        <Included />
+        <Process />
+        <Care prices={prices} trialDays={trialDays} />
+        <Compare money={money} goLiveSentence={goLiveSentence} />
+        <Writing />
+        <Fit />
+        <Faq items={faqs} />
+        <GetStarted productId={product.id} purchasable={product.purchasable} money={money} />
+      </main>
+      <Footer newsletter="after" />
+      {stickyMoney ? (
+        <>
+          {/* Room for the phone buy bar, so it never covers the footer's last line. */}
+          <div aria-hidden className="h-[calc(72px+env(safe-area-inset-bottom))] lg:hidden" />
+          <StickyBar productId={product.id} money={stickyMoney} />
+        </>
+      ) : null}
+    </>
   );
 }

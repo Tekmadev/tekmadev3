@@ -1,0 +1,32 @@
+/* The FAQ disclosure (components/home/HomeFAQ.tsx), motion M5.
+   Opening: the answer settles in from 4px above while it fades up, 200ms with
+   the confident ease-out. Closing is instant. The icon's quarter-turn lives
+   on the icon itself (Tailwind, 180ms).
+
+   Only under the pre-paint motion flag (JavaScript on, reduced motion off),
+   and only for an item the visitor opens: the item that loads open carries
+   data-initial until it is first closed (components/home/b/FaqList.tsx), so
+   no text ever animates on page load. Transform and opacity only. */
+
+.item > summary {
+  list-style: none;
+}
+
+.item > summary::-webkit-details-marker {
+  display: none;
+}
+
+@keyframes answer-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, -4px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+:global(html[data-motion]) .item[open]:not([data-initial]) > .answer {
+  animation: answer-in 200ms cubic-bezier(0.16, 1, 0.3, 1);
+}

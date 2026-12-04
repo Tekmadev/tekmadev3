@@ -1,12 +1,11 @@
 import { revalidatePath } from "next/cache";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { getProductMeta } from "@/config/products";
-import { business } from "@/config/site";
 import { formatMoney } from "@/lib/money";
 import type { PlanFull } from "@/lib/pricing-data";
 import type { ProductRow } from "@/lib/products-data";
 import { archiveStripePrice, createPlanMonthlyPrice, createPlanSetupPrice } from "@/lib/plan-sync";
-import { reconcileProductCopy, syncCarePlanToStripe, syncProductToStripe } from "@/lib/product-sync";
+import { reconcileCareCopy, reconcileProductCopy, stripeImageUrl, syncCarePlanToStripe, syncProductToStripe } from "@/lib/product-sync";
 import { switchSalesTax } from "@/lib/stripe-tax";
 import { stripeSecret, testModeConfigured } from "@/lib/stripe-mode";
 import { ApiError, badRequest, notConfigured, notFound } from "../errors";
@@ -37,6 +36,9 @@ import {
  * archived only after the database points at the new one, so checkout never
  * holds an archived price. A refused price answers 502 `stripe` with a message
  * that says what was and was not saved (pricing.md section 3).
+ *
+ * Admin, Pricing's product form saves through updateProductSettings too, so the
+ * web page and the app follow the same rules for products.
  */
 
 type PriceChange<K extends string> = { key: K; label: string; before: number; value: number };
@@ -177,6 +179,17 @@ export async function updatePlanPrices(db: SupabaseClient, id: string, patch: Pl
 
 type ProductKey = "amount" | "monthly";
 
+/**
+ * Saves a product's settings and prices (PATCH /pricing/products/:id, and the
+ * product form in Admin, Pricing). Every product in config/products.ts takes
+ * the same path; what differs per product comes from its meta: the labels in
+ * messages (`amountLabel`, `care.name`), the Stripe image (`stripe.imagePath`),
+ * the care product's wording, and the pages to revalidate (`path`, `revalidate`).
+ *
+ * A price the product has never had in Stripe is created when the patch names
+ * it, even at the same amount: that is how a product seeded by a migration gets
+ * its first Stripe price from a Save.
+ */
 export async function updateProductSettings(
   db: SupabaseClient,
   id: string,
@@ -222,7 +235,7 @@ export async function updateProductSettings(
   }
 
   const labels: Record<ProductKey, string> = {
-    amount: "one-time fee",
+    amount: meta.amountLabel.toLowerCase(),
     monthly: `${meta.care?.name ?? "care plan"} monthly fee`,
   };
   const changes: PriceChange<ProductKey>[] = [];
@@ -237,6 +250,11 @@ export async function updateProductSettings(
   const failed: PriceChange<ProductKey>[] = [];
   const saved: PriceChange<ProductKey>[] = [];
 
+  // A named price Stripe has never had goes to Stripe even when the amount is unchanged.
+  const firstSync =
+    Boolean(secret) &&
+    ((patch.amount !== undefined && !row.stripe_price_id) || (Boolean(meta.care) && patch.monthly !== undefined && !row.stripe_monthly_price_id));
+
   if (changes.length > 0 && !secret) {
     // Without Stripe the site's price still changes (Admin, Pricing does the same).
     const update: Record<string, number> = {};
@@ -244,7 +262,7 @@ export async function updateProductSettings(
     const { error } = await db.from("products").update(update).eq("id", meta.id);
     if (error) throw dbError("product price save", error);
     row = { ...row, ...update } as ProductRow;
-  } else if (changes.length > 0 && secret) {
+  } else if ((changes.length > 0 || firstSync) && secret) {
     // A product reaches Stripe whole: a price it has never had there goes with this save.
     const touched = new Set(changes.map((c) => c.key));
     if (!touched.has("amount") && !row.stripe_price_id) {
@@ -266,7 +284,7 @@ export async function updateProductSettings(
             meta,
             currency: row.currency || "cad",
             amountCents: change.value,
-            imageUrl: `${business.url}${meta.path}/opengraph-image`,
+            imageUrl: stripeImageUrl(meta),
             existing: { productId: row.stripe_product_id, priceId: null },
           });
           update = { amount: change.value, stripe_product_id: synced.productId, stripe_price_id: synced.priceId };
@@ -301,8 +319,9 @@ export async function updateProductSettings(
     }
   }
 
-  // Keep the wording on Stripe's payment page equal to the site's, as Admin,
-  // Pricing does on every save. Not worth failing a save over, so only logged.
+  // Keep the wording on Stripe's payment pages equal to the site's on every
+  // save: the one-time product, and the care product when there is one. Not
+  // worth failing a save over, so only logged.
   if (secret && row.stripe_product_id) {
     try {
       await reconcileProductCopy({ secret, meta, productId: row.stripe_product_id });
@@ -310,12 +329,17 @@ export async function updateProductSettings(
       console.error("[admin-api] pricing: Stripe product copy sync failed", stripeMessage(err));
     }
   }
+  if (secret && meta.care && row.stripe_monthly_product_id) {
+    try {
+      await reconcileCareCopy({ secret, meta, productId: row.stripe_monthly_product_id });
+    } catch (err) {
+      console.error("[admin-api] pricing: Stripe care product copy sync failed", stripeMessage(err));
+    }
+  }
 
   if (Object.keys(display).length > 0 || saved.length > 0 || (changes.length > 0 && !secret)) {
-    revalidatePath(meta.path);
-    // The home page carries a Webline block with the live price on it.
-    revalidatePath("/");
-    revalidatePath("/llms.txt");
+    // The product's own page, plus every other page that prints its price (meta.revalidate).
+    for (const path of new Set([meta.path, ...meta.revalidate])) revalidatePath(path);
   }
 
   if (failed.length > 0) throw stripeFailure(failed, [...saved.map((c) => savedNote(c, currency)), ...displaySaved], currency);

@@ -1,18 +1,16 @@
 import type { Metadata } from "next";
-import { Check } from "lucide-react";
-import { Section } from "@/components/Section";
-import { JsonLd } from "@/components/JsonLd";
-import { Reveal } from "@/components/webline/Reveal";
-import { CanadianBadge } from "@/components/CanadianBadge";
-import { RevenueLeakCalculator } from "@/components/tools/RevenueLeakCalculator";
 import { business } from "@/config/site";
+import { getLeadMagnet, revenueLeakCopy as c, REVENUE_LEAK_SLUG, TOOLS_PATH } from "@/config/lead-magnets";
 import { crumbsJsonLd, faqPageJsonLd, socialMeta } from "@/lib/seo";
-import {
-  getLeadMagnet,
-  revenueLeakCopy as c,
-  REVENUE_LEAK_SLUG,
-  TOOLS_PATH,
-} from "@/config/lead-magnets";
+import { cn } from "@/lib/cn";
+import { JsonLd } from "@/components/JsonLd";
+import { PageHeader } from "@/components/home/ui/PageHeader";
+import { HomeSection } from "@/components/home/ui/HomeSection";
+import { SectionHead } from "@/components/home/ui/SectionHead";
+import { ButtonLink } from "@/components/home/ui/ButtonLink";
+import { FaqDisclosure } from "@/components/home/ui/FaqDisclosure";
+import { homeType } from "@/components/home/ui/type";
+import { RevenueLeakCalculator } from "@/components/tools/RevenueLeakCalculator";
 
 const magnet = getLeadMagnet(REVENUE_LEAK_SLUG)!;
 const PATH = `${TOOLS_PATH}/${REVENUE_LEAK_SLUG}`;
@@ -41,6 +39,15 @@ const appJsonLd = {
   publisher: { "@type": "Organization", name: business.legalName, url: business.url },
 };
 
+/**
+ * The Revenue Leak Calculator (docs/3.5/PHASE4_PLAN.md 3.6.2): the header,
+ * the calculator itself, what we would do about the leak, the assumptions in
+ * the open, and the FAQ. Every number is computed in the browser from the
+ * maths in lib/revenue-leak.ts; this page only sets the frame.
+ *
+ * Bone and paper alternate from the header down; the last band (the FAQ,
+ * paper) sits on the footer's own top rule, so it drops its bottom rule.
+ */
 export default function RevenueLeakCalculatorPage() {
   return (
     <>
@@ -54,101 +61,74 @@ export default function RevenueLeakCalculatorPage() {
       <JsonLd data={appJsonLd} />
       <JsonLd data={faqPageJsonLd(c.faqs)} />
 
-      <Section className="pb-16 pt-32 sm:pt-40">
-        <div className="max-w-3xl">
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-            <span className="h-px w-8 bg-ink-4" />
-            <span className="eyebrow">{c.eyebrow}</span>
-            <CanadianBadge className="ml-1" />
-          </div>
-          <h1 className="display-xl mt-6 text-balance text-4xl sm:text-5xl lg:text-6xl">
-            {c.headline} <span className="gold-gradient-text">{c.headlineAccent}</span>
-          </h1>
-          <p className="mt-7 text-pretty text-lg leading-relaxed text-ink-2">{c.sub}</p>
-        </div>
-      </Section>
+      <PageHeader id="calculator-top" title={c.title} lede={c.sub}>
+        <p className={homeType.fine}>{c.fine}</p>
+      </PageHeader>
 
-      <Section className="pb-24">
+      <HomeSection id="calculator" labelledBy="calculator-title" tone="bone" size="L" className="pt-0 md:pt-0 lg:pt-0">
+        <h2 id="calculator-title" className="sr-only">
+          {magnet.name}
+        </h2>
         <RevenueLeakCalculator />
-      </Section>
+      </HomeSection>
 
-      {/* What we would do about it */}
-      <div className="border-y border-line bg-bg-2 py-24 sm:py-28">
-        <Section>
-          <div className="max-w-2xl">
-            <Reveal>
-              <p className="eyebrow">{c.plan.eyebrow}</p>
-              <h2 className="display-xl mt-5 text-balance text-3xl sm:text-4xl lg:text-5xl">
-                {c.plan.heading}
-              </h2>
-            </Reveal>
+      <HomeSection id="plan" labelledBy="plan-title" tone="paper" size="L">
+        <SectionHead id="plan-title" title={c.plan.heading} layout="stack" />
+        {/* Each item carries its own rule, so in two columns the rules stop at the gutter like the text. */}
+        <ul role="list" className="grid grid-cols-1 md:grid-cols-2 md:gap-x-6">
+          {c.plan.steps.map((step) => (
+            <li key={step.title} className="border-t border-line-strong py-5">
+              <h3 className="text-[17px] font-semibold leading-[1.35] tracking-[-0.01em] text-ink text-balance">
+                {step.title}
+              </h3>
+              <p className={cn(homeType.body, "mt-2 max-w-[60ch]")}>{step.body}</p>
+            </li>
+          ))}
+        </ul>
+        <div className="mt-10 lg:mt-12">
+          <ButtonLink
+            href={c.plan.ctaHref}
+            size="lg"
+            icon="arrow"
+            track={{ event: "book_call_click", location: "calculator_plan" }}
+            className="w-full sm:w-auto"
+          >
+            {c.plan.cta}
+          </ButtonLink>
+          <p className={cn(homeType.fine, "mt-4 max-w-[34em]")}>{c.plan.ctaNote}</p>
+        </div>
+      </HomeSection>
+
+      <HomeSection id="assumptions" labelledBy="assumptions-title" tone="bone" size="M">
+        <div className="grid grid-cols-1 gap-y-8 lg:grid-cols-12 lg:gap-x-6">
+          <div className="lg:col-span-5 lg:pr-6">
+            <h2 id="assumptions-title" className={cn(homeType.h2, "text-ink")}>
+              {c.assumptions.heading}
+            </h2>
+            <p className={cn(homeType.body, "mt-5 max-w-[34em] lg:mt-6")}>{c.assumptions.body}</p>
           </div>
-
-          <dl className="mt-12 grid grid-cols-1 gap-x-10 gap-y-8 sm:grid-cols-2">
-            {c.plan.steps.map((s, i) => (
-              <Reveal key={s.title} delay={0.06 + i * 0.06}>
-                <dt className="flex items-center gap-2.5 text-base font-semibold text-ink">
-                  <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-gold/15">
-                    <Check className="h-3 w-3 text-gold-deep" />
-                  </span>
-                  {s.title}
-                </dt>
-                <dd className="mt-2 pl-[1.9rem] text-base leading-relaxed text-ink-2">{s.body}</dd>
-              </Reveal>
-            ))}
-          </dl>
-
-          <Reveal delay={0.3} className="mt-12">
-            <a
-              href={c.plan.ctaHref}
-              className="inline-flex items-center gap-2 rounded-full bg-ink px-6 py-3.5 text-sm font-medium text-bg transition-colors hover:bg-ink-2"
-            >
-              {c.plan.cta}
-              <span aria-hidden>→</span>
-            </a>
-            <p className="mt-4 max-w-md text-sm leading-relaxed text-ink-3">{c.plan.ctaNote}</p>
-          </Reveal>
-        </Section>
-      </div>
-
-      {/* Assumptions, in the open */}
-      <Section className="py-24">
-        <div className="grid grid-cols-1 gap-12 lg:grid-cols-12">
-          <div className="lg:col-span-5">
-            <h2 className="display-l text-2xl text-ink sm:text-3xl">{c.assumptions.heading}</h2>
-            <p className="mt-4 max-w-md text-base leading-relaxed text-ink-3">
-              {c.assumptions.body}
-            </p>
-          </div>
-          <ol className="lg:col-span-7">
+          <ol role="list" className="border-t border-line-strong lg:col-span-7 lg:col-start-6">
             {c.assumptions.items.map((item, i) => (
-              <li key={i} className="flex gap-4 border-t border-line py-5 last:border-b">
-                <span className="number-tabular shrink-0 text-sm text-ink-4">
+              <li key={i} className="flex gap-4 border-b border-line py-5 last:border-b-0">
+                <span aria-hidden className="w-7 shrink-0 text-[15px] leading-[1.6] tabular-nums text-ink-3">
                   {String(i + 1).padStart(2, "0")}
                 </span>
-                <p className="text-base leading-relaxed text-ink-2">{item}</p>
+                {/* 34em keeps the long items near 70 characters a line where the column is wider. */}
+                <p className={cn(homeType.body, "max-w-[34em]")}>{item}</p>
               </li>
             ))}
           </ol>
         </div>
-      </Section>
+      </HomeSection>
 
-      {/* FAQ */}
-      <div className="border-t border-line bg-bg-2 py-24">
-        <Section>
-          <div className="mx-auto max-w-3xl">
-            <h2 className="display-l text-2xl text-ink sm:text-3xl">Straight answers</h2>
-            <dl className="mt-10">
-              {c.faqs.map((f) => (
-                <div key={f.q} className="border-t border-line py-6 last:border-b">
-                  <dt className="text-base font-semibold text-ink">{f.q}</dt>
-                  <dd className="mt-2.5 text-base leading-relaxed text-ink-2">{f.a}</dd>
-                </div>
-              ))}
-            </dl>
-          </div>
-        </Section>
-      </div>
+      <HomeSection id="faq" labelledBy="faq-title" tone="paper" size="M" className="border-b-0!">
+        <div className="grid grid-cols-1 gap-y-8 lg:grid-cols-12 lg:gap-x-6">
+          <h2 id="faq-title" className={cn(homeType.h2, "text-ink lg:col-span-4")}>
+            {c.faqHeading}
+          </h2>
+          <FaqDisclosure items={c.faqs} className="border-t border-line-strong lg:col-span-8 lg:col-start-5" />
+        </div>
+      </HomeSection>
     </>
   );
 }
