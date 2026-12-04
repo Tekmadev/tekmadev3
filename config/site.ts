@@ -118,21 +118,16 @@ export const business = {
      * uses it as the agreement version, so moving it asks clients to accept again).
      * Move it only when one of those documents changes.
      *
-     * PENDING, owner decision D7 (Tekmadev 3.5): config/legal.ts and
-     * config/agreements.ts now carry the 3.5 text (the performance guarantee closed
-     * to new engagements, payment plans removed), but this value still names the
-     * previous version, because the go-live day is not decided yet. Before that text
-     * goes live, move this value to the go-live day and set `guaranteeClosedOn` in
-     * config/legal.ts to the same day in long form, in the same commit. Until
-     * both are set, a release guard in config/legal.ts stops every production
-     * build (VERCEL_ENV=production), so the new text cannot go live under this
-     * date or with "[RETIREMENT DATE]" on /terms. The
+     * Set to 2026-12-03, the Tekmadev 3.5 go-live day (owner decision D7), in the
+     * same commit that set `guaranteeClosedOn` in config/legal.ts to "December 3,
+     * 2026" and removed the release guard there. This is the 3.5 text: the
+     * performance guarantee closed to new engagements and payment plans removed. The
      * previous version, 2026-10-06, carried the guarantee; its text is the one at
      * git 9c610c9 and is archived at docs/3.5/archive/legal-2026-10-06.ts.txt.
      * Moving it asks a client to accept again only when provisioning runs for that
      * client.
      */
-    termsLastUpdated: "2026-10-06",
+    termsLastUpdated: "2026-12-03",
     /** The /account-deletion page's first publish date (move it to the day it goes live); the older documents keep `effective`. */
     accountDeletionEffective: "2026-10-08",
   },

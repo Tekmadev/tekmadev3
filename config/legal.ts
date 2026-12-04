@@ -53,27 +53,10 @@ const staffApp = `${business.name} Admin`;
  * 3.5 Terms, to that same day, written the way the page prints "Last updated" (the
  * 2026-10-06 version prints as October 6, 2026). Never point it at termsLastUpdated
  * and never move it again: a later Terms update must not shift this date.
- * Typed as string so the release guard below still compiles once it is set.
+ * Set on 2026-12-03, the Tekmadev 3.5 go-live day (owner decision D7); the
+ * release guard that stopped production builds until then is removed.
  */
-const guaranteeClosedOn: string = "[RETIREMENT DATE]";
-
-/**
- * Release guard (Tekmadev 3.5, owner decision D7). The 3.5 Terms text in this
- * file must never go live with the placeholder above or under the previous
- * version id: /terms would print "[RETIREMENT DATE]" in Section 4, the page
- * would say "Last updated October 6, 2026" over text that differs from that
- * version, and every portal acceptance would be recorded as 2026-10-06, the
- * version that carried the guarantee (config/agreements.ts uses the date as
- * the agreement version). So a production build stops here until both values
- * are set, together, to the go-live day. Previews and local builds are not
- * stopped, so the text can still be reviewed. Delete this block once both are set.
- */
-const termsVersion: string = business.legalDates.termsLastUpdated;
-if (process.env.VERCEL_ENV === "production" && (guaranteeClosedOn === "[RETIREMENT DATE]" || termsVersion === "2026-10-06")) {
-  throw new Error(
-    "config/legal: set guaranteeClosedOn (config/legal.ts) and business.legalDates.termsLastUpdated (config/site.ts) to the Tekmadev 3.5 go-live day, in the same commit, before a production deploy (owner decision D7).",
-  );
-}
+const guaranteeClosedOn: string = "December 3, 2026";
 
 export const privacyPolicy: LegalDoc = {
   slug: "privacy",

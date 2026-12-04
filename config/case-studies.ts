@@ -1,5 +1,5 @@
 import type { ProofBasis } from "@/config/site";
-import { results, reviewMagnet, type ResultVideo } from "@/config/home";
+import { keyfobyReviewNumbersOnFile, results, reviewMagnet, type ResultVideo } from "@/config/home";
 
 /**
  * Case studies: the long-form proof pages at /case-studies (Tekmadev 3.5,
@@ -202,18 +202,28 @@ export const caseStudies: CaseStudy[] = [
         ],
       },
       {
-        // The two review numbers rest on the owner's dated screenshot (owner checklist, go-live
-        // blockers). If they come out, this part and the third FAQ below come out with them.
-        // His disc is called a round tap disc, as its photo shows: never a stand, never with a
-        // QR code, until the owner confirms otherwise (owner checklist).
+        // The two review numbers rest on the owner's dated screenshot (keyfobyReviewNumbersOnFile
+        // in config/home.ts). Without it this part keeps the disc and drops the numbers, and the
+        // third FAQ below drops out. His disc is called a round tap disc, as its photo shows:
+        // never a stand, never with a QR code, until the owner confirms otherwise (owner checklist).
         id: "reviews",
-        heading: "200 reviews took about 18 months. The next 50 took 2 weeks.",
-        answer:
-          "His first 200 Google reviews took about 18 months. The next 50 came in 2 weeks after he got a Review Magnet.",
-        body: [
-          "His Review Magnet is a round tap disc we made for him. A customer taps it with their phone and lands on his Google review page, so asking for a review takes one tap at the end of the job.",
-          reviewMagnet.source,
-        ],
+        ...(keyfobyReviewNumbersOnFile
+          ? {
+              heading: "200 reviews took about 18 months. The next 50 took 2 weeks.",
+              answer:
+                "His first 200 Google reviews took about 18 months. The next 50 came in 2 weeks after he got a Review Magnet.",
+              body: [
+                "His Review Magnet is a round tap disc we made for him. A customer taps it with their phone and lands on his Google review page, so asking for a review takes one tap at the end of the job.",
+                reviewMagnet.source,
+              ],
+            }
+          : {
+              heading: "We also made his Review Magnet.",
+              answer: "A round tap disc that takes his customers straight to his Google review page.",
+              body: [
+                "His Review Magnet is a round tap disc we made for him. A customer taps it with their phone and lands on his Google review page, so asking for a review takes one tap at the end of the job.",
+              ],
+            }),
         image: reviewMagnet.image,
       },
       {
@@ -236,10 +246,15 @@ export const caseStudies: CaseStudy[] = [
         q: "Did KeyFoby run ads?",
         a: "Yes. We helped build his ads, and he ran the ads himself. We built the website and its search rankings, so the result belongs to both, and we say so wherever we print it.",
       },
-      {
-        q: "How did KeyFoby get 50 Google reviews in 2 weeks?",
-        a: "His first 200 Google reviews took about 18 months. After he got a Review Magnet, a round disc his customers tap with their phone to open his Google review page, the next 50 came in 2 weeks. KeyFoby is a client.",
-      },
+      // Only with KeyFoby's dated screenshot on file (keyfobyReviewNumbersOnFile in config/home.ts).
+      ...(keyfobyReviewNumbersOnFile
+        ? [
+            {
+              q: "How did KeyFoby get 50 Google reviews in 2 weeks?",
+              a: "His first 200 Google reviews took about 18 months. After he got a Review Magnet, a round disc his customers tap with their phone to open his Google review page, the next 50 came in 2 weeks. KeyFoby is a client.",
+            },
+          ]
+        : []),
       {
         q: "Can you do the same for my business?",
         a: "Every market is different, and nobody can promise a number of leads. What we can promise is the work: a website built to rank on Google and to be found in AI search, and a Review Magnet that makes asking for a review one tap.",

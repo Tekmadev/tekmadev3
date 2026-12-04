@@ -6,9 +6,9 @@ release; Phase 8 finishes it. Section numbers refer to
 
 ## Going live with Phases 1 to 4
 
-Phases 1 to 4 go live together, before Phase 5. As of 2026-11-30, Phases 1 to
-4 are committed on `release/3.5` (Phase 4 is commit "3.5 Phase 4: the other
-pages") and nothing is pushed. Work down this list in order. "You" is the owner; "the release
+Phases 1 to 4 went live together on 2026-12-03, before Phase 5: steps 1 to
+11 are done (step 3 only in part: the KeyFoby review numbers are switched off
+until the dated screenshot is on file). Steps 12 to 15 remain for you. Work down this list in order. "You" is the owner; "the release
 lead" is the Claude Code session that runs the release. Each step names the
 item further down that holds the details; this list only puts them in order.
 Everything not named here (D1 to D3, D5, D6, D8, photos, quotes, the loader
@@ -133,20 +133,20 @@ decision) can wait: the site is truthful without it.
 
 ## Before 3.5 goes live (blocking)
 
-- [ ] **D7. Pick the go-live day.** In one commit, set `termsLastUpdated` in
+- [x] **D7. Pick the go-live day.** Done 2026-12-03: both dates set to December 3, 2026 and the guard removed, in the go-live commit. In one commit, set `termsLastUpdated` in
       `config/site.ts` (YYYY-MM-DD) and `guaranteeClosedOn` in `config/legal.ts`
       (long form, for example "December 1, 2026") to that day, then delete the
       release guard under `guaranteeClosedOn`. Until both are set, a production
       build fails on purpose and Vercel keeps serving the current site.
-- [ ] **Counsel review of the Terms, and the KeyFoby disclosure question
+- [x] **Counsel review of the Terms, and the KeyFoby disclosure question (you confirmed it on 2026-12-03)
       (Counsel, below).** Every change, with old and new text and the open
       questions, is in `docs/3.5/LEGAL_CHANGES.md`. Start with the Section 4
       grandfather clause.
-- [ ] **Disable Klarna, Afterpay and Affirm in Stripe** (Settings, Payment
+- [x] **Disable Klarna, Afterpay and Affirm in Stripe** (you confirmed it on 2026-12-03) (Settings, Payment
       methods, every payment method configuration on the live account). The
       live account is shared with content.tekmadev.com, so check that site
       first. The code already restricts this site's checkouts to card.
-- [ ] **Apply the migrations** in `supabase/migrations/` dated 2026-11-27 or
+- [x] **Apply the migrations** (both applied by the release lead on 2026-12-03, before the deploy, after checking that none of the templates had been edited) in `supabase/migrations/` dated 2026-11-27 or
       later, on go-live day, in file-name order, and **before** deploying the
       3.5 code: the Phase 2 webhook writes the new order columns that
       `20261127000002_phase2_offers.sql` adds. Before applying that file, check
@@ -163,10 +163,10 @@ decision) can wait: the site is truthful without it.
       `config/agreements.ts` (kind `other`). Then turn on the
       `pilot.welcome.sign_agreement` template in Admin, Clients, Templates.
       Keep Webline Plus, Review Magnet and Pilot paused until this is done.
-- [ ] **Pause or replace every running ad** that mentions payment plans, the
+- [x] **Pause or replace every running ad** (you confirmed it on 2026-12-03) that mentions payment plans, the
       old guarantee, "Ready before you are" or "Recommended by AI", including
       any using the old `docs/ads/webline-ad-v2.png`.
-- [ ] **Keep a dated screenshot of KeyFoby's Google review count** (spec
+- [ ] **Keep a dated screenshot of KeyFoby's Google review count** NOT on file at go-live (2026-12-03), so the review numbers are switched off: `keyfobyReviewNumbersOnFile = false` in `config/home.ts` hides the homepage ledger cell, the Review Magnet heading's numbers, and the KeyFoby study's reviews numbers and third FAQ. Once you save the screenshot, the release lead sets it to true and they come back. (spec
       section 6). The homepage prints "200 reviews took about 18 months. The
       next 50 took 2 weeks." (the Review Magnet heading) and "50 Google reviews
       in 2 weeks" (the proof ledger) on `/` and every `/for/*` page, and the

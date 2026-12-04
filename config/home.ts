@@ -302,45 +302,62 @@ export type LedgerItem = { id: LedgerId; figure: string; label: string; note: st
  * line is "We built the website and its search rankings, and helped build his
  * ads. He ran the ads himself." A short form keeps both halves and never says
  * or implies that we ran his ads. The two review numbers need the owner's
- * dated screenshot (owner checklist, go-live blockers).
+ * dated screenshot: see keyfobyReviewNumbersOnFile below.
  */
+const proofItems: readonly LedgerItem[] = [
+  {
+    id: "keyfoby-leads",
+    figure: "50+",
+    label: "leads a week, up from 2 or 3",
+    note: "KeyFoby, mobile locksmith. Our website and rankings, and help building his ads. He ran them. Relationship: client.",
+  },
+  {
+    id: "keyfoby-reviews",
+    figure: "50",
+    label: "Google reviews in 2 weeks",
+    note: "KeyFoby again, after one Review Magnet. His first 200 took about 18 months. Relationship: client.",
+  },
+  {
+    id: "fixible",
+    figure: "$0",
+    label: "in ads, with calls every day",
+    // "Our own repair shop" holds whichever way owner decision D6 (company or founder) goes.
+    note: "Fixible, our own repair shop. Google and AI search only.",
+  },
+  {
+    id: "built",
+    figure: "20+",
+    label: "websites and systems built",
+    note: `Shipped by our own developers since ${business.foundingYear}, from ${canadian.teamPlaces}.`,
+  },
+];
+
+/**
+ * KeyFoby's two review numbers (his first 200 Google reviews in about 18
+ * months, then 50 in 2 weeks after he got a Review Magnet) may print only
+ * while the owner keeps a dated screenshot of his review count on file (spec
+ * section 6). It was not on file at the 3.5 go-live on 2026-12-03, so they
+ * are off. Set this to true once the screenshot is saved, and the homepage
+ * ledger cell, the Review Magnet heading, and the reviews part and third FAQ
+ * of the KeyFoby case study come back as they were.
+ */
+export const keyfobyReviewNumbersOnFile: boolean = false;
+
 export const proof: { srHeading: string; items: readonly LedgerItem[] } = {
   srHeading: "Proof",
-  items: [
-    {
-      id: "keyfoby-leads",
-      figure: "50+",
-      label: "leads a week, up from 2 or 3",
-      note: "KeyFoby, mobile locksmith. Our website and rankings, and help building his ads. He ran them. Relationship: client.",
-    },
-    {
-      id: "keyfoby-reviews",
-      figure: "50",
-      label: "Google reviews in 2 weeks",
-      note: "KeyFoby again, after one Review Magnet. His first 200 took about 18 months. Relationship: client.",
-    },
-    {
-      id: "fixible",
-      figure: "$0",
-      label: "in ads, with calls every day",
-      // "Our own repair shop" holds whichever way owner decision D6 (company or founder) goes.
-      note: "Fixible, our own repair shop. Google and AI search only.",
-    },
-    {
-      id: "built",
-      figure: "20+",
-      label: "websites and systems built",
-      note: `Shipped by our own developers since ${business.foundingYear}, from ${canadian.teamPlaces}.`,
-    },
-  ],
+  items: proofItems.filter((item) => keyfobyReviewNumbersOnFile || item.id !== "keyfoby-reviews"),
 };
 
-/** Ledger items by id, in the order asked. Throws on an unknown id, so a renamed item fails the build. */
+/**
+ * Ledger items by id, in the order asked. Throws on an unknown id, so a
+ * renamed item fails the build; an item switched off (keyfobyReviewNumbersOnFile)
+ * is left out.
+ */
 export function ledgerItems(ids: readonly LedgerId[]): LedgerItem[] {
-  return ids.map((id) => {
+  return ids.flatMap((id) => {
+    if (!proofItems.some((x) => x.id === id)) throw new Error(`config/home: no proof item with id "${id}"`);
     const item = proof.items.find((x) => x.id === id);
-    if (!item) throw new Error(`config/home: no proof item with id "${id}"`);
-    return item;
+    return item ? [item] : [];
   });
 }
 
@@ -595,11 +612,17 @@ export const reviewMagnet: {
   freeLink: { label: string; toolId: ToolId };
 } = {
   label: "The Review Magnet",
-  heading: "200 reviews took about 18 months. The next 50 took 2 weeks.",
+  // The numbers print only with KeyFoby's dated screenshot on file (keyfobyReviewNumbersOnFile).
+  heading: keyfobyReviewNumbersOnFile
+    ? "200 reviews took about 18 months. The next 50 took 2 weeks."
+    : "Ask every customer for a Google review with one tap.",
   body: "A custom-branded stand we print for your counter or van, with a tap chip and a QR code inside. The customer taps their phone and lands on your Google review page.",
   // Whose numbers these are, and the relationship, labelled as one. KeyFoby is a client (owner
-  // decision of 2026-11-29, docs/3.5/PLAN.md section 4).
-  source: "Those numbers are KeyFoby's. Relationship: client.",
+  // decision of 2026-11-29, docs/3.5/PLAN.md section 4). Without the numbers, it says whose disc
+  // the photo shows, as the image's alt text does.
+  source: keyfobyReviewNumbersOnFile
+    ? "Those numbers are KeyFoby's. Relationship: client."
+    : "The disc in the photo is the one we made for KeyFoby, a client.",
   image: {
     src: "/images/review-magnet/review-magnet.jpg",
     width: 1440,
