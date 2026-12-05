@@ -160,7 +160,7 @@ export function NewsletterSignup({ variant = "block" }: { variant?: "block" | "c
             {/* Honeypot: hidden from users, catches bots that fill every field. */}
             <div aria-hidden="true" className="absolute left-[-9999px] h-0 w-0 overflow-hidden">
               <label>
-                Company website
+                Leave this empty
                 <input type="text" name="website" tabIndex={-1} autoComplete="off" />
               </label>
             </div>

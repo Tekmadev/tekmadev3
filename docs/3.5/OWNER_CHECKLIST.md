@@ -577,7 +577,7 @@ differs from it: its last section, "Integration (as built)".
       same figure goes to the report email and the admin. Say if you want
       "CAD" after its figures (that also changes `lib/revenue-leak.ts`, the
       email and the admin).
-- [ ] **`/start` still has its Phase 2 look.** A gold "Get started" button on
+- [ ] **`/start` still has its Phase 2 look.** A gold "Start Grow" button on
       Grow, a gold "Flagship" chip in 12px text, gold check icons and one
       unlabelled section. Phase 4 changed only its page frame. Schedule a
       restyle of `components/start/StartLadder.tsx`.

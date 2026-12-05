@@ -619,10 +619,11 @@ export const reviewMagnet: {
   body: "A custom-branded stand we print for your counter or van, with a tap chip and a QR code inside. The customer taps their phone and lands on your Google review page.",
   // Whose numbers these are, and the relationship, labelled as one. KeyFoby is a client (owner
   // decision of 2026-11-29, docs/3.5/PLAN.md section 4). Without the numbers, it says whose disc
-  // the photo shows, as the image's alt text does.
+  // the picture shows, as the image's alt text does. Never "photo": it is a generated scene
+  // around his real disc (owner request of 2026-11-27).
   source: keyfobyReviewNumbersOnFile
     ? "Those numbers are KeyFoby's. Relationship: client."
-    : "The disc in the photo is the one we made for KeyFoby, a client.",
+    : "The disc pictured is the one we made for KeyFoby, a client.",
   image: {
     src: "/images/review-magnet/review-magnet.jpg",
     width: 1440,

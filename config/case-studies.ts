@@ -347,7 +347,7 @@ export const caseStudies: CaseStudy[] = [
         body: [
           "Fixible has never run a paid ad. It gets repair calls in Hamilton every day through Google and AI search.",
           "Because Fixible is our own shop, we hear first-hand how customers found it. Some said Google search. Others said they had asked ChatGPT or Gemini for a phone repair place in Hamilton, and Fixible was the answer.",
-          "BrightLocal's Local Consumer Review Survey 2026 found that 45% of consumers now use AI tools to find local business recommendations, up from 6% a year earlier. The customers were already asking, and the assistants could describe Fixible with confidence.",
+          "BrightLocal's Local Consumer Review Survey 2026 found that 45% of US consumers now use AI tools to find local business recommendations, up from 6% a year earlier. The customers were already asking, and the assistants could describe Fixible with confidence.",
         ],
       },
       {
@@ -366,7 +366,7 @@ export const caseStudies: CaseStudy[] = [
         answer:
           "If your website does not state the basics in a way a machine can read, you are hard to find in AI search, which more and more people now use to choose a local business.",
         body: [
-          "Most local business sites were built to look good to a person and say almost nothing a machine can use. That was enough when the only path to you was a Google search and a scroll. Now 45% of consumers also use AI tools to find local business recommendations.",
+          "Most local business sites were built to look good to a person and say almost nothing a machine can use. That was enough when the only path to you was a Google search and a scroll. Now 45% of US consumers also use AI tools to find local business recommendations.",
           // Wherever Grow is described, the ad spend sentence goes with it (spec section 5).
           "This is exactly what Webline is: a website for any business that needs to be found, with the SEO, AEO and GEO work built in. And once the calls come, Convert answers every one of them and books the job. Grow adds Google and Meta ads built and run for you, with the ad spend paid by you straight to Google and Meta.",
         ],
@@ -374,7 +374,7 @@ export const caseStudies: CaseStudy[] = [
     ],
     stats: [
       {
-        text: "45% of consumers now use AI tools such as ChatGPT and Gemini to find local business recommendations, up from 6% in 2025.",
+        text: "45% of US consumers now use AI tools such as ChatGPT and Gemini to find local business recommendations, up from 6% in 2025.",
         source: "BrightLocal, Local Consumer Review Survey 2026 (1,002 US adults, March 2026)",
         sourceUrl: "https://www.brightlocal.com/research/lcrs-ai-trust/",
       },

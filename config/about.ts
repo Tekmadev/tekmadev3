@@ -175,6 +175,8 @@ export const about: {
   facts: [
     { label: "Legal name", value: business.legalName },
     { label: "Founder", value: business.privacyOfficer.name },
+    // The same name as founders.people[1] in config/home.ts: change both together.
+    { label: "Co-founder", value: "Rafi" },
     { label: "Founded", value: String(business.foundingYear) },
     { label: "Head office", value: `${office.city}, ${office.province}, ${office.country}` },
     { label: "Address", value: `${office.line1}, ${office.city}, ${office.province} ${office.postalCode}` },

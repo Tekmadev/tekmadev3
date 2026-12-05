@@ -108,7 +108,7 @@ export const tierMeta: TierMeta[] = [
       "2 Review Magnets made with your business name and review link",
       "Testing, launch, and training for you and your team",
     ],
-    cta: { type: "checkout", label: "Get started" },
+    cta: { type: "checkout", label: "Start Convert" },
   },
   {
     id: "grow",
@@ -139,7 +139,7 @@ export const tierMeta: TierMeta[] = [
       "Landing pages built for your first campaigns",
       "A search plan for Google and AI search, ready for the monthly work",
     ],
-    cta: { type: "checkout", label: "Get started" },
+    cta: { type: "checkout", label: "Start Grow" },
   },
   {
     id: "lets-talk",
