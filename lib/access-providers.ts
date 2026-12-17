@@ -45,6 +45,7 @@ export type AccessProvider = {
 };
 
 const agencyEmail = portal.agencyAccess.email;
+const googleAccessEmail = portal.agencyAccess.googleEmail;
 const metaId = portal.agencyAccess.metaBusinessId || "(we will send you our Business ID)";
 const adsMcc = portal.agencyAccess.googleAdsManagerId || "(we will send you our manager account ID)";
 
@@ -57,7 +58,7 @@ export const ACCESS_PROVIDERS: Record<AccessProviderKey, AccessProvider> = {
     steps: [
       "Go to business.google.com and open your business.",
       "Open the menu (three dots) and choose Business Profile settings, then People and access.",
-      "Click Add, enter " + agencyEmail + ", and set the role to Manager.",
+      "Click Add, enter " + googleAccessEmail + ", and set the role to Manager.",
       "Send the invite. We accept it on our side and verify here.",
     ],
     identifierLabel: "Business name as it appears on Google",
@@ -83,7 +84,7 @@ export const ACCESS_PROVIDERS: Record<AccessProviderKey, AccessProvider> = {
     summary: "Editor access so we can wire up conversion tracking.",
     steps: [
       "Open analytics.google.com, then Admin, then Property access management.",
-      "Add " + agencyEmail + " with the Editor role.",
+      "Add " + googleAccessEmail + " with the Editor role.",
     ],
     identifierLabel: "Property name",
   },
@@ -94,7 +95,7 @@ export const ACCESS_PROVIDERS: Record<AccessProviderKey, AccessProvider> = {
     summary: "Full access so we can submit your sitemap and watch indexing.",
     steps: [
       "Open search.google.com/search-console and pick your property.",
-      "Settings, Users and permissions, Add user: " + agencyEmail + ", permission Full.",
+      "Settings, Users and permissions, Add user: " + googleAccessEmail + ", permission Full.",
     ],
   },
   google_tag_manager: {
@@ -104,7 +105,7 @@ export const ACCESS_PROVIDERS: Record<AccessProviderKey, AccessProvider> = {
     summary: "Publish access for tracking tags.",
     steps: [
       "Open tagmanager.google.com, Admin, User management.",
-      "Add " + agencyEmail + " with Publish permission on the container.",
+      "Add " + googleAccessEmail + " with Publish permission on the container.",
     ],
   },
   meta_business: {
@@ -192,7 +193,7 @@ export const ACCESS_PROVIDERS: Record<AccessProviderKey, AccessProvider> = {
     label: "Calendar",
     method: "delegated",
     summary: "So bookings land straight on your calendar.",
-    steps: ["Share your Google or Outlook calendar with " + agencyEmail + " (make changes to events)."],
+    steps: ["Share your Google or Outlook calendar with " + googleAccessEmail + " (make changes to events)."],
     identifierLabel: "Calendar email",
   },
   crm: {

@@ -46,6 +46,8 @@ export const portal = {
    */
   agencyAccess: {
     email: _email,
+    /** Google account used whenever a client grants manager/editor access on a Google product (hi@tekmadev.com has no Google account attached). */
+    googleEmail: "tekmadev@gmail.com",
     metaBusinessId: "",
     googleAdsManagerId: "",
   },
